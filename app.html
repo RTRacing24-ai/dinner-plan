@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sådan får du madplanen som app</title>
+<meta name="theme-color" content="#5b1a49">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+:root{color-scheme:light;--plum:#5b1a49;--plumhi:#8e2f73;--ink:#1b1419;--mute:#6d6169;--line:#e8e1e6;--panel:#faf7f9}
+*{box-sizing:border-box}
+html{background:var(--plum)}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--plum);color:#fff;padding:28px 20px 26px}
+.w{max-width:640px;margin:0 auto}
+.kick{margin:0 0 6px;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#e6bfd9}
+h1{margin:0;font-size:clamp(30px,8vw,42px);line-height:1.08;letter-spacing:-.02em}
+header p.lead{margin:10px 0 0;color:#f0dcea}
+.appic{display:flex;align-items:center;gap:14px;margin-top:18px}
+.appic img{width:60px;height:60px;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.appic span{font-weight:600}
+main{padding:8px 20px 40px}
+h2{font-size:24px;margin:30px 0 10px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.tag{font-size:13px;font-weight:700;color:#fff;background:var(--plumhi);padding:3px 9px;border-radius:999px;letter-spacing:.02em}
+.qrbox{display:flex;gap:18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:18px}
+.qr{width:132px;height:132px;flex:none}
+.qrbox p{margin:0}
+.link{display:block;word-break:break-all;font-weight:600;color:var(--plumhi);margin-top:6px}
+ol.steps{list-style:none;counter-reset:s;margin:0;padding:0}
+ol.steps li{counter-increment:s;position:relative;padding:12px 0 12px 48px;border-bottom:1px solid var(--line)}
+ol.steps li:last-child{border-bottom:0}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:34px;height:34px;border-radius:50%;background:var(--plum);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.btn{display:inline-flex;align-items:center;gap:6px;font-weight:700;background:#f1edf0;border:1px solid var(--line);border-radius:8px;padding:1px 8px;white-space:nowrap}
+.ic{width:18px;height:18px;fill:currentColor;vertical-align:-3px}
+.note{font-size:15px;color:var(--mute);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 16px;margin-top:8px}
+ul.use{margin:0;padding-left:1.2em}
+ul.use li{margin:6px 0}
+.go{display:flex;justify-content:center;align-items:center;min-height:52px;margin-top:28px;border-radius:999px;background:var(--plum);color:#fff;font-weight:700;text-decoration:none;font-size:18px}
+@media(max-width:420px){.qrbox{flex-direction:column;text-align:center}}
+</style>
+</head>
+<body>
+<header><div class="w">
+ <p class="kick">Til familien</p>
+ <h1>Få madplanen som app på din telefon</h1>
+ <p class="lead">Det tager 1 minut. Bagefter ligger madplanen på din hjemmeskærm som en app, og den opdaterer sig selv hver søndag.</p>
+ <div class="appic"><img src="icons/icon-180.png" alt=""><span>Sådan ser app-ikonet ud: "Madplan"</span></div>
+</div></header>
+<main><div class="w">
+
+ <div class="qrbox">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 296 296" class="qr" role="img" aria-label="QR-kode til madplanen"><g transform="scale(8)"><path fill="#fff" d="M0 0h37v37h-37z"/><path class="qrline" stroke="#5b1a49" d="M2 2.5h7m1 0h3m2 0h4m1 0h3m1 0h2m2 0h7m-33 1h1m5 0h1m1 0h1m1 0h1m1 0h4m1 0h1m1 0h6m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m4 0h1m3 0h1m1 0h1m2 0h2m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m1 0h2m2 0h3m4 0h2m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m3 0h4m1 0h2m1 0h2m1 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m4 0h3m2 0h1m1 0h4m1 0h1m2 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h1m3 0h2m1 0h3m2 0h3m1 0h1m-24 1h2m1 0h1m1 0h2m3 0h2m1 0h4m1 0h3m1 0h2m1 0h1m1 0h5m-33 1h2m5 0h7m6 0h2m2 0h4m3 0h2m-33 1h2m1 0h1m1 0h2m2 0h1m4 0h4m3 0h2m2 0h1m1 0h1m2 0h3m-33 1h1m2 0h1m1 0h1m3 0h1m1 0h1m1 0h1m2 0h1m2 0h1m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m-30 1h2m2 0h4m3 0h2m1 0h1m3 0h3m1 0h1m1 0h1m2 0h1m1 0h2m-32 1h3m1 0h1m1 0h3m2 0h1m3 0h1m7 0h3m2 0h2m1 0h1m-27 1h1m3 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h2m2 0h2m1 0h2m1 0h3m-32 1h1m3 0h1m1 0h2m1 0h1m3 0h1m1 0h3m1 0h2m2 0h1m1 0h3m2 0h1m-32 1h5m1 0h2m1 0h2m1 0h1m2 0h1m1 0h1m1 0h3m1 0h4m2 0h1m-30 1h1m3 0h2m2 0h2m1 0h3m3 0h2m1 0h1m3 0h1m1 0h2m4 0h1m-33 1h8m3 0h4m9 0h2m4 0h3m-29 1h1m2 0h1m2 0h3m6 0h4m3 0h3m-26 1h4m3 0h1m3 0h2m1 0h5m2 0h3m2 0h1m-29 1h1m1 0h3m1 0h2m1 0h2m1 0h1m1 0h1m4 0h3m1 0h3m4 0h2m-33 1h1m1 0h2m2 0h1m1 0h1m1 0h4m7 0h1m4 0h1m2 0h4m-32 1h1m2 0h2m1 0h1m5 0h1m1 0h5m1 0h3m1 0h2m1 0h1m2 0h1m-32 1h1m1 0h2m2 0h1m1 0h1m2 0h1m1 0h1m1 0h2m1 0h1m1 0h9m2 0h1m-24 1h1m1 0h9m2 0h2m1 0h1m3 0h2m1 0h2m-33 1h7m1 0h1m5 0h1m1 0h1m3 0h1m1 0h3m1 0h1m1 0h1m1 0h3m-33 1h1m5 0h1m2 0h1m1 0h2m1 0h2m1 0h1m1 0h3m2 0h1m3 0h1m3 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h2m1 0h1m2 0h1m2 0h2m2 0h6m1 0h2m-33 1h1m1 0h3m1 0h1m2 0h1m1 0h2m5 0h1m1 0h2m1 0h1m4 0h2m1 0h2m-33 1h1m1 0h3m1 0h1m1 0h2m3 0h1m1 0h1m1 0h2m1 0h6m2 0h1m3 0h1m-33 1h1m5 0h1m1 0h1m1 0h2m1 0h2m1 0h1m2 0h3m1 0h2m3 0h2m1 0h1m-32 1h7m3 0h3m1 0h3m2 0h1m1 0h4m1 0h1m1 0h1m2 0h2"/></g></svg>
+
+  <div><p><b>Først: åbn madplanen på din telefon.</b> Scan QR-koden med kameraet, eller tryk på linket:</p>
+  <a class="link" href="https://rtracing24-ai.github.io/dinner-plan/">rtracing24-ai.github.io/dinner-plan</a></div>
+ </div>
+
+ <h2><span class="tag">iPhone</span> Brug Safari</h2>
+ <div class="card"><ol class="steps">
+  <li>Åbn linket i <b>Safari</b> (kompasset).</li>
+  <li>Tryk på <span class="btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg> Del</span>, firkanten med en pil op.<p class="note">Kan du ikke se den? Tryk først på <span class="btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span> nederst til højre.</p></li>
+  <li>Rul lidt ned, og tryk på <span class="btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Føj til hjemmeskærm</span>.</li>
+  <li>Står der <b>Åbn som webapp</b>, så sørg for, at den er slået til.</li>
+  <li>Tryk på <b>Tilføj</b> øverst til højre. Færdig!</li>
+ </ol></div>
+
+ <h2><span class="tag">Android</span> Brug Chrome</h2>
+ <div class="card"><ol class="steps">
+  <li>Åbn linket i <b>Chrome</b>.</li>
+  <li>Tryk på <span class="btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></span> øverst til højre.</li>
+  <li>Tryk på <b>Installer app</b> eller <b>Føj til startskærm</b>.</li>
+  <li>Tryk på <b>Installer</b>. Færdig!</li>
+ </ol></div>
+
+ <h2>Sådan bruger du den</h2>
+ <div class="card"><ul class="use">
+  <li>Tryk på <b>Madplan</b>-ikonet for at se ugens aftensmad.</li>
+  <li>Tryk <b>Hjemme</b> eller <b>Ude</b>, så vi ved, hvem der spiser med.</li>
+  <li>Har du ikke lyst til en ret? Tryk <b>Byt</b>.</li>
+  <li>Tryk <b>Opskrift</b> for at se ingredienser og hvordan man laver den.</li>
+  <li>Hver søndag kommer en ny uge af sig selv. Du skal ikke gøre noget.</li>
+ </ul></div>
+
+ <h2>Hvis noget driller</h2>
+ <div class="card"><ul class="use">
+  <li>Ser du den gamle uge? Luk appen helt, og åbn den igen.</li>
+  <li>Ingen "Føj til hjemmeskærm" på iPhone? Så er linket åbnet i en anden app end Safari. Kopiér linket, og åbn det i Safari.</li>
+ </ul></div>
+
+ <a class="go" href="./">Åbn madplanen</a>
+</div></main>
+</body>
+</html>
