@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="da">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Family Dinner Plan</title>
+<title>Familiens madplan</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -32,14 +32,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 <meta name="theme-color" content="#5b1a49">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Dinner Plan">
+<meta name="apple-mobile-web-app-title" content="Madplan">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <script>(function(){var d=document.documentElement,k={mac:"dinnerplan-showmacros",price:"dinnerplan-showprices",shop:"dinnerplan-showshop"};for(var n in k){var on=false;try{on=localStorage.getItem(k[n])==="1"}catch(e){}if(!on)d.classList.add("no"+n)}})();</script>
 </head>
 <body>
-<nav class="jump" aria-label="Jump to"><a href="#plan">Dinners</a><a href="#nutrition">Macros</a><a href="#compare">Stores</a><a href="#shop">Shopping list</a></nav>
+<nav class="jump" aria-label="Gå til"><a href="#plan">Aftensmad</a><a href="#nutrition">Makroer</a><a href="#compare">Butikker</a><a href="#shop">Indkøbsliste</a></nav>
 
 <style>
 .top{background:var(--plum);color:#fff}
@@ -66,22 +66,22 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 <header class="band top">
  <div class="wrap">
   <div>
-   <h1>Our dinner plan, week 51</h1>
-   <p>Mon 14 – Sun 20 December, built from this week's Netto and REMA 1000 ads. Set who's home each day and swap any dinner. Prices and the shopping list below update as you go.</p>
+   <h1>Vores madplan, uge 51</h1>
+   <p>Mandag 14. – søndag 20. december, lavet ud fra ugens tilbudsaviser fra Netto og REMA 1000. Vælg, hvem der er hjemme hver dag, og byt de retter, I ikke har lyst til.</p>
   </div>
   <div class="tot" aria-live="polite">
-   <div><b id="tDin">0</b><span>dinners at home</span></div>
-   <div><b id="tPor">0</b><span>portions</span></div>
+   <div><b id="tDin">0</b><span>aftener hjemme</span></div>
+   <div><b id="tPor">0</b><span>portioner</span></div>
   </div>
   <div class="bar">
-   <span class="nw" style="color:#f0dcea;font-size:15px">Set everyone to</span>
-   <span class="step"><button type="button" id="allMinus" aria-label="Fewer people">−</button><output id="allN">4</output><button type="button" id="allPlus" aria-label="More people">+</button></span>
-   <button type="button" class="btn" id="applyAll">Apply to all days</button>
-   <label for="tmax" class="nw">Max cooking time</label>
-   <select id="tmax" class="btn"><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="0">Any</option></select>
-   <button type="button" class="btn" id="shuffle">Shuffle dinners</button>
-   <button type="button" class="btn" id="reset">Reset</button>
-   <div class="shows" role="group" aria-label="Show on this phone"><label class="macsw" for="showMac"><input type="checkbox" id="showMac" data-show="mac" role="switch"><span>Macros</span></label><label class="macsw" for="showPrice"><input type="checkbox" id="showPrice" data-show="price" role="switch"><span>Prices</span></label><label class="macsw" for="showShop"><input type="checkbox" id="showShop" data-show="shop" role="switch"><span>Shopping list</span></label></div>
+   <span class="nw" style="color:#f0dcea;font-size:15px">Sæt alle dage til</span>
+   <span class="step"><button type="button" id="allMinus" aria-label="Færre personer">−</button><output id="allN">4</output><button type="button" id="allPlus" aria-label="Flere personer">+</button></span>
+   <button type="button" class="btn" id="applyAll">Brug på alle dage</button>
+   <label for="tmax" class="nw">Maks. tilberedningstid</label>
+   <select id="tmax" class="btn"><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="0">Alle</option></select>
+   <button type="button" class="btn" id="shuffle">Bland retterne</button>
+   <button type="button" class="btn" id="reset">Nulstil</button>
+   <div class="shows" role="group" aria-label="Vis på denne telefon"><label class="macsw" for="showMac"><input type="checkbox" id="showMac" data-show="mac" role="switch"><span>Makroer</span></label><label class="macsw" for="showPrice"><input type="checkbox" id="showPrice" data-show="price" role="switch"><span>Priser</span></label><label class="macsw" for="showShop"><input type="checkbox" id="showShop" data-show="shop" role="switch"><span>Indkøbsliste</span></label></div>
   </div>
  </div>
 </header>
@@ -105,6 +105,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .mctl select{min-height:44px;font-size:16px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);max-width:100%}
 details.rec{margin-top:10px}
 details.rec summary{cursor:pointer;font-weight:600;color:var(--plumhi);min-height:32px;display:flex;align-items:center}
+details.rec h4{font-size:15px;font-weight:700;margin:12px 0 4px}
+details.rec ul.ing{margin:0;padding-left:1.3em;max-width:68ch}
+details.rec ul.ing li{margin:2px 0}
+details.rec ul.ing b{font-variant-numeric:tabular-nums}
+details.rec .ingnote{font-size:14px;color:var(--mute);margin:4px 0 0}
 details.rec ol{margin:6px 0 0;padding-left:1.3em;max-width:68ch}
 .row.off .meal{opacity:.55}
 .row.off{background:var(--out)}
@@ -116,7 +121,7 @@ details.rec ol{margin:6px 0 0;padding-left:1.3em;max-width:68ch}
 <main class="band week" id="plan">
  <div class="wrap">
   <ol class="rows" id="rows"></ol>
-  <p class="fine">Default setup is your usual week: home every day, 2–4 people. Change it to fit your family. Your choices are remembered in this browser.</p>
+  <p class="fine">Udgangspunktet er en almindelig uge: hjemme hver dag, 2–4 personer. Ret det til jeres familie. Dine valg bliver husket i denne browser.</p>
  </div>
 </main>
 
@@ -144,18 +149,18 @@ details.rec ol{margin:6px 0 0;padding-left:1.3em;max-width:68ch}
 </style>
 <section class="band nut" id="nutrition">
  <div class="wrap">
-  <h2>Your macros</h2>
-  <p class="lead">Your daily targets, and how much of them dinner should cover. The starting numbers are an estimate for lean gain at 76 kg and 176 cm, with 3 training days and about 10,000 steps a day. Change them to your own numbers.</p>
+  <h2>Dine makroer</h2>
+  <p class="lead">Dine daglige mål, og hvor stor en del af dem aftensmaden skal dække. Startværdierne er et skøn for lean gain ved 76 kg og 176 cm, med 3 træningsdage og ca. 10.000 skridt om dagen. Ret dem til dine egne tal.</p>
   <div class="ngrid">
-   <label for="tg-kcal">Calories per day<input id="tg-kcal" data-tg="kcal" type="number" inputmode="numeric" min="1000" max="6000" step="50"></label>
+   <label for="tg-kcal">Kalorier pr. dag<input id="tg-kcal" data-tg="kcal" type="number" inputmode="numeric" min="1000" max="6000" step="50"></label>
    <label for="tg-p">Protein, g<input id="tg-p" data-tg="p" type="number" inputmode="numeric" min="0" max="400"></label>
-   <label for="tg-c">Carbs, g<input id="tg-c" data-tg="c" type="number" inputmode="numeric" min="0" max="900"></label>
-   <label for="tg-f">Fat, g<input id="tg-f" data-tg="f" type="number" inputmode="numeric" min="0" max="300"></label>
-   <label for="tg-share">Dinner share of the day, %<input id="tg-share" data-tg="share" type="number" inputmode="numeric" min="10" max="80" step="5"></label>
-   <label for="tg-plate">Your plate vs. a normal portion<input id="tg-plate" data-tg="plate" type="number" inputmode="decimal" min="0.5" max="3" step="0.25"></label>
+   <label for="tg-c">Kulhydrat, g<input id="tg-c" data-tg="c" type="number" inputmode="numeric" min="0" max="900"></label>
+   <label for="tg-f">Fedt, g<input id="tg-f" data-tg="f" type="number" inputmode="numeric" min="0" max="300"></label>
+   <label for="tg-share">Aftensmadens andel af dagen, %<input id="tg-share" data-tg="share" type="number" inputmode="numeric" min="10" max="80" step="5"></label>
+   <label for="tg-plate">Din tallerken i forhold til en normal portion<input id="tg-plate" data-tg="plate" type="number" inputmode="decimal" min="0.5" max="3" step="0.25"></label>
   </div>
   <div id="nutSum"></div>
-  <p class="fine">Nutrition values are approximate, from typical Danish food tables, for raw ingredients. Frying oil isn't counted. "Your plate" multiplies a normal family portion, so 1.5 means you eat half again as much as everyone else.</p>
+  <p class="fine">Næringsværdierne er omtrentlige, fra almindelige danske fødevaretabeller, for rå råvarer. Stegeolie er ikke medregnet. "Din tallerken" ganger en normal familieportion, så 1,5 betyder, at du spiser halvanden gang så meget som de andre.</p>
  </div>
 </section>
 
@@ -191,25 +196,25 @@ tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
 </style>
 <section class="band cmp" id="compare">
  <div class="wrap">
-  <h2>Netto, REMA 1000 or BilkaToGo?</h2>
+  <h2>Netto, REMA 1000 eller BilkaToGo?</h2>
   <p class="verdict" id="verdict"></p>
   <div class="boards" id="boards"></div>
   <div class="knobs">
-   <div class="knob"><span>Only switch store if an item saves more than</span>
-    <span class="step"><button type="button" id="thMinus" aria-label="Lower limit">−</button><output id="thV">10 kr</output><button type="button" id="thPlus" aria-label="Higher limit">+</button></span></div>
-   <div class="knob"><span>Main store</span>
-    <div class="sw" role="group" aria-label="Main store" id="mainSw"><button type="button" data-m="auto">Cheapest</button><button type="button" data-m="netto">Netto</button><button type="button" data-m="rema">REMA 1000</button><button type="button" data-m="bilka">BilkaToGo</button></div></div>
-   <div class="knob"><span>Compare</span><label class="chk"><input type="checkbox" data-use="netto"> Netto</label><label class="chk"><input type="checkbox" data-use="rema"> REMA 1000</label><label class="chk"><input type="checkbox" data-use="bilka"> BilkaToGo</label></div>
-   <label class="knob fee" for="fee"><span>BilkaToGo pick-up fee</span><input id="fee" type="number" inputmode="decimal" min="0" max="200" step="1"> kr</label>
-   <label class="chk"><input type="checkbox" id="pantry"> Rice, flour, spices and sauces are already at home</label>
+   <div class="knob"><span>Skift kun butik, hvis en vare sparer mere end</span>
+    <span class="step"><button type="button" id="thMinus" aria-label="Lavere grænse">−</button><output id="thV">10 kr</output><button type="button" id="thPlus" aria-label="Højere grænse">+</button></span></div>
+   <div class="knob"><span>Hovedbutik</span>
+    <div class="sw" role="group" aria-label="Hovedbutik" id="mainSw"><button type="button" data-m="auto">Billigst</button><button type="button" data-m="netto">Netto</button><button type="button" data-m="rema">REMA 1000</button><button type="button" data-m="bilka">BilkaToGo</button></div></div>
+   <div class="knob"><span>Sammenlign</span><label class="chk"><input type="checkbox" data-use="netto"> Netto</label><label class="chk"><input type="checkbox" data-use="rema"> REMA 1000</label><label class="chk"><input type="checkbox" data-use="bilka"> BilkaToGo</label></div>
+   <label class="knob fee" for="fee"><span>BilkaToGo afhentningsgebyr</span><input id="fee" type="number" inputmode="decimal" min="0" max="200" step="1"> kr</label>
+   <label class="chk"><input type="checkbox" id="pantry"> Ris, mel, krydderier og saucer har vi allerede</label>
   </div>
-  <details class="itemcmp" id="itemCmp"><summary>Price for each item in every store</summary>
+  <details class="itemcmp" id="itemCmp"><summary>Pris på hver vare i hver butik</summary>
   <div class="scroll">
    <table class="stack"><thead id="thead"></thead><tbody id="tbody"></tbody></table>
   </div>
   </details>
   <script>try{if(matchMedia("(min-width:701px)").matches)document.getElementById("itemCmp").open=true}catch(e){}</script>
-  <p class="fine">Prices: Netto and REMA offers are from the week 51 ads; REMA's normal shelf prices are from shop.rema1000.dk, checked 13 Dec, and BilkaToGo's from bilkatogo.dk (meat and fish re-checked 13 Dec). BilkaToGo shows general prices when you're not logged in, and some have extra multi-buy deals not counted here. BilkaToGo is counted as order online, pick up yourself. I couldn't find a current pick-up fee, so it's set to 0 kr; check it at checkout and type it in if there is one. Netto has no online price list, so items Netto doesn't have on offer are marked "not checked" and counted at REMA's price. You buy whole packs, so totals include leftovers. Loose vegetables are priced by weight. Some offers have a per-customer limit, e.g. 6 packs of hakket grisekød per day at Netto and 6 kyllingebrystfilet per day at REMA; REMA's frozen rødspættefileter are a limited "partivare".</p>
+  <p class="fine">Priser: Tilbuddene fra Netto og REMA 1000 er fra uge 51-aviserne. REMAs normale hyldepriser er fra shop.rema1000.dk, tjekket 13. dec., og BilkaToGos fra bilkatogo.dk (kød og fisk tjekket igen 13. dec.). BilkaToGo viser generelle priser, når man ikke er logget ind, og nogle varer har ekstra mængderabat, som ikke er regnet med her. BilkaToGo er regnet som bestil online og hent selv. Jeg kunne ikke finde et aktuelt afhentningsgebyr, så det står til 0 kr. Tjek det ved betalingen, og skriv det ind, hvis der er et. Netto har ingen prisliste online, så varer, Netto ikke har på tilbud, er markeret "ikke tjekket" og regnet med REMAs pris. Man køber hele pakker, så totalerne inkluderer rester. Løse grøntsager er prissat efter vægt. Nogle tilbud har en grænse pr. kunde, fx 6 pakker hakket grisekød pr. dag i Netto og 6 kyllingebrystfilet pr. dag i REMA. REMAs frosne rødspættefileter er en begrænset partivare.</p>
  </div>
 </section>
 
@@ -242,14 +247,14 @@ tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
  <div class="wrap">
   <div class="shophead">
    <div>
-    <h2>Shopping list</h2>
-    <p id="shopSub">Split by where to buy, using your limit above.</p><p style="margin:4px 0 0;color:var(--mute);font-size:14px">Tick what you want, then press the blue button to send it to your REMA basket.</p>
+    <h2>Indkøbsliste</h2>
+    <p id="shopSub">Delt op efter, hvor varerne skal købes, ud fra din grænse ovenfor.</p><p style="margin:4px 0 0;color:var(--mute);font-size:14px">Sæt flueben ved det, du vil købe, og tryk på den blå knap for at sende det til din REMA-kurv.</p>
    </div>
-   <div class="mctl"><button type="button" class="btn rema-btn" id="toRema">Add ticked to REMA basket</button><button type="button" class="btn" id="copy">Copy list</button><button type="button" class="btn" id="uncheck">Clear ticks</button><span class="copied" id="copied" aria-live="polite"></span></div>
+   <div class="mctl"><button type="button" class="btn rema-btn" id="toRema">Læg valgte i REMA-kurven</button><button type="button" class="btn" id="copy">Kopiér liste</button><button type="button" class="btn" id="uncheck">Fjern flueben</button><span class="copied" id="copied" aria-live="polite"></span></div>
   </div>
   <p class="bmsg" id="bmsg" role="status" hidden></p>
   <div class="cols" id="cols"></div>
-  <p class="fine">Netto offers run Sat 12 – Fri 18 Dec, REMA 1000 offers Sun 13 – Sat 19 Dec. BilkaToGo prices are online prices on 13 Dec and can change. Shop for the weekend before they end. Salt, pepper, oil and sugar are assumed at home.</p>
+  <p class="fine">Nettos tilbud gælder lør. 12. – fre. 18. dec., REMA 1000s tilbud søn. 13. – lør. 19. dec. BilkaToGos priser er onlinepriser fra 13. dec. og kan ændre sig. Køb ind til weekenden, før tilbuddene slutter. Salt, peber, olie og sukker regnes som noget, I har.</p>
  </div>
 </section>
 
@@ -333,42 +338,42 @@ const IT={
 };
 // ingredient: [key, qty, perPerson(1) or perMeal(0)]
 const M=[
- {id:"bolognese",t:25,n:"Spaghetti bolognese med magert skinkekød",en:"Lean pork bolognese with pasta and grated carrot",i:[["skinke",200,1],["log",.25,1],["gul",60,1],["htom",100,1],["passata",50,1],["pasta",100,1],["bouillon",.2,0]],s:["Boil the pasta.","Brown the mince well in a hot pan with chopped onion.","Add grated carrot, chopped tomatoes, passata and a little stock; simmer 12–15 min.","Season with salt and pepper and serve over the pasta."]},
- {id:"skinkefrik",t:30,n:"Magre frikadeller med kartofler og rødkål",en:"Lean pork meatballs with boiled potatoes and red cabbage",i:[["skinke",200,1],["log",.25,1],["aeg",.25,1],["mel",15,1],["maelk",.3,1],["kart",300,1],["rodk",75,1],["smor",30,0]],s:["Mix mince, grated onion, egg, flour, milk, salt and pepper; rest 10 min.","Boil the potatoes.","Shape with a wet spoon and fry in butter, about 5 min per side.","Serve with red cabbage and a quick gravy from the pan."]},
- {id:"rodfisk",t:25,n:"Ovnbagte rødspættefileter med kartofler og skyrremoulade",en:"Oven-baked breaded plaice with potatoes and a skyr-remoulade dip",i:[["fisk",200,1],["kart",300,1],["skyr",75,1],["remo",.3,0],["gul",75,1],["citron",1,0]],s:["Boil the potatoes.","Bake the frozen fillets at 220 °C for about 15 min, as the pack says.","Stir skyr with a spoon of remoulade and a squeeze of lemon.","Serve with carrot sticks and lemon wedges."]},
- {id:"karry",t:20,n:"Kylling i karry med ris",en:"Chicken in curry sauce with rice",i:[["kyl",175,1],["log",.25,1],["flode",.5,1],["karry",.25,0],["ris",90,1],["gul",75,1],["smor",20,0]],s:["Cook the rice.","Brown the curry in butter, add chopped onion, then the chicken in strips.","Pour in the cream, simmer 8–10 min and season.","Serve with rice and snack carrots."]},
- {id:"medister",t:25,n:"Julemedister med grønlangkål",en:"Christmas sausage with creamed kale and potatoes",i:[["med",150,1],["gronk",100,1],["kart",300,1],["maelk",1,1],["mel",10,1],["smor",20,1]],s:["Boil the potatoes.","Fry the medister on medium heat, about 15 min, turning often.","Melt butter, whisk in flour and milk to a white sauce, stir in the kale and warm through.","Season with salt, pepper and a pinch of sugar."]},
- {id:"fisk",t:30,n:"Paneret fisk med remoulade og rodfrugter",en:"Breaded fish with remoulade and roasted root veg",i:[["fisk",200,1],["remo",.5,0],["rodfr",250,1],["citron",1,0]],s:["Oven to 220 °C. Cut the root veg in wedges, toss in oil and salt, roast 30 min.","Bake the fish for the last 12–15 min.","Serve with remoulade and lemon."]},
- {id:"morbrad",t:25,n:"Mørbradgryde med ris",en:"Pork tenderloin in creamy mushroom sauce",i:[["morb",175,1],["flode",.5,1],["champ",50,1],["log",.25,1],["ris",90,1],["salat",.25,1],["paprika",.2,0]],s:["Cook the rice.","Slice the tenderloin into medallions and brown them; take out.","Fry onion and mushrooms, add paprika and cream, return the meat and simmer 10 min.","Serve with rice and salad."]},
- {id:"pizza",t:25,n:"Pizza på færdig dej",en:"Quick pizza on ready-made dough",i:[["pizdej",160,1],["passata",50,1],["mozz",.5,1],["tom",100,1],["bacon",30,1],["salat",.25,1]],s:["Oven to 250 °C with the tray inside.","Roll out the dough on baking paper and spread passata.","Top with sliced tomato, bacon and torn mozzarella.","Bake 10–12 min. Serve with a quick salad."]},
- {id:"and",t:30,n:"Andebryst med rødkål og flødekartofler",en:"Duck breast with red cabbage and creamy potatoes",i:[["and",175,1],["rodk",75,1],["flkart",150,1],["sauce",1,0]],s:["Score the skin, salt well and fry skin-side down 8 min on medium heat.","Finish in the oven at 180 °C for 8–10 min, rest 5 min, slice. Frozen duck must thaw first.","Heat the flødekartofler, red cabbage and sauce."]},
- {id:"steg",t:90,n:"Flæskesteg med brunede kartofler",en:"Danish roast pork with caramelised potatoes and red cabbage",i:[["steg",250,1],["kart",300,1],["rodk",75,1],["smor",30,0],["bouillon",.2,0]],s:["Roast the flæskesteg as the pack says, usually 200 °C for about 1½ hours; turn up for crackling at the end.","Boil small potatoes, cool, then caramelise in melted sugar and butter.","Make gravy from the pan juices with stock.","Serve with red cabbage."]},
- {id:"frikadeller",t:30,n:"Frikadeller med kartofler og rødkål",en:"Danish meatballs with potatoes and red cabbage",i:[["gris",175,1],["log",.25,1],["aeg",.25,1],["mel",15,1],["maelk",.3,1],["kart",300,1],["rodk",75,1],["smor",30,0]],s:["Mix mince, grated onion, egg, flour, milk, salt and pepper; rest 15 min.","Boil the potatoes.","Shape with a spoon and fry in butter, about 5 min per side.","Serve with red cabbage and gravy from the pan."]},
- {id:"flaesk",t:30,n:"Stegt flæsk med persillesovs",en:"Crispy pork belly with parsley sauce",i:[["flaesk",200,1],["kart",300,1],["maelk",1,1],["mel",10,1],["persille",1,0],["smor",20,0]],s:["Boil the potatoes.","Fry the slices crisp, or bake at 200 °C on a rack for 30 min.","Make a white sauce of butter, flour and milk; stir in plenty of chopped parsley."]},
- {id:"burger",t:30,n:"Burgere med rodfrugtfritter",en:"Burgers with root-veg fries",i:[["okse",175,1],["boller",1,1],["salat",.25,1],["tom",50,1],["rodfr",200,1],["ketch",.3,0],["log",.25,1]],s:["Oven to 220 °C, cut root veg into fries, roast 30 min.","Shape patties, salt well, fry 3–4 min per side.","Toast the buns and build with salad, tomato, onion and ketchup."]},
- {id:"underl",t:30,n:"Kyllingelår med ovnrodfrugter",en:"Pan-fried chicken thigh with roasted root veg",i:[["underl",175,1],["rodfr",250,1],["salat",.25,1],["vin",1,0],["paprika",.2,0]],s:["Oven to 225 °C. Cut the root veg into small cubes, toss in oil and salt, roast 25 min.","Season the chicken with paprika and salt; fry in a hot pan 10–12 min until cooked through.","Serve with salad and vinaigrette."]},
- {id:"aeggekage",t:20,n:"Æggekage med bacon",en:"Danish omelette with bacon on rye",i:[["aeg",3,1],["bacon",50,1],["maelk",.3,1],["tom",50,1],["purlog",1,0],["rugbrod",2,1],["sennep",.2,0]],s:["Fry the bacon crisp; set aside.","Whisk eggs, milk, a little flour and salt; pour into the pan on low heat with a lid until set.","Top with bacon, tomato and chives. Serve with rye bread and mustard."]},
- {id:"laks",t:25,n:"Ovnbagt laks med kartofler",en:"Oven-baked salmon with potatoes and dill dressing",i:[["laks",175,1],["kart",300,1],["tom",50,1],["fraiche",200,0],["dild",1,0],["citron",1,0]],s:["Boil the potatoes.","Bake the salmon at 200 °C for 12–15 min with salt and lemon.","Stir dill, lemon and salt into the fraiche.","Serve with tomatoes."]},
- {id:"rodsp",t:25,n:"Stegte rødspætter med persillekartofler",en:"Pan-fried plaice with parsley potatoes",i:[["rodsp",250,1],["rasp",15,1],["mel",10,1],["kart",300,1],["remo",.5,0],["persille",1,0],["smor",40,0],["citron",1,0]],s:["Boil the potatoes and toss in butter and parsley.","Turn the fish in flour and breadcrumbs, salt it.","Fry in plenty of butter 3–4 min per side.","Serve with lemon and remoulade."]},
- {id:"kot",t:25,n:"Koteletter i flødesauce med ris",en:"Pork chops in creamy paprika sauce with rice",i:[["kot",225,1],["flode",.5,1],["log",.25,1],["ris",90,1],["paprika",.2,0],["gul",75,1]],s:["Cook the rice.","Fry the chops 3–4 min per side; take out.","Fry onion with paprika in the pan, add cream, put the chops back and simmer 5 min.","Serve with rice and carrots."]},
- {id:"mango",t:20,ins:"RetNemt",n:"Kylling i mangochutney med ris",en:"Chicken in a mango chutney sauce with rice and broccoli",i:[["kyl",175,1],["log",.25,1],["chutney",.5,0],["karry",.2,0],["fraiche",200,0],["ris",90,1],["broc",100,1]],s:["Cook the rice.","Fry the chicken in strips with chopped onion and a little curry, 6–8 min.","Stir in chutney, fraiche and a splash of water and simmer 5 min.","Steam the broccoli and serve."]},
- {id:"citron",t:20,ins:"RetNemt",n:"Citronkylling med pasta og spinat",en:"Lemony chicken thigh with pasta, spinach and parmesan",i:[["underl",175,1],["pasta",100,1],["spinat",75,1],["citron",1,0],["parm",15,1],["smor",20,0]],s:["Boil the pasta.","Fry the chicken 10–12 min with salt, pepper and lemon zest.","Warm the spinach in the pan with butter and lemon juice, toss in the pasta.","Top with chicken and grated parmesan."]},
- {id:"catalan",t:30,ins:"RetNemt",n:"Kyllingegryde med tomat og kikærter",en:"Spanish-style chicken stew with tomato, chickpeas and paprika",i:[["underl",175,1],["log",.25,1],["htom",100,1],["kikaert",60,1],["paprika",.3,0],["ris",75,1]],s:["Cook the rice.","Brown the chicken pieces, add onion and plenty of paprika.","Add chopped tomatoes and chickpeas and simmer 15 min.","Season and serve over rice."]},
- {id:"mexi",t:25,ins:"RetNemt",n:"Pasta med mexi-kødsovs",en:"Pasta with a Tex-Mex beef and bean sauce",i:[["okse",175,1],["log",.25,1],["htom",100,1],["kidney",60,1],["majs",40,1],["taco",.3,0],["pasta",100,1]],s:["Boil the pasta.","Brown the mince with onion and taco spice.","Add tomatoes, beans and corn; simmer 10 min.","Serve over the pasta."]},
- {id:"burrito",t:25,ins:"HelloFresh",n:"Burrito bowl med hakket kylling",en:"Chicken burrito bowl with rice, beans, corn and fraiche",i:[["hkyl",175,1],["ris",90,1],["kidney",60,1],["majs",40,1],["tom",60,1],["salat",.2,1],["fraiche",200,0],["taco",.3,0]],s:["Cook the rice.","Brown the chicken mince with taco spice and a splash of water.","Warm beans and corn; chop tomato and salad.","Build bowls: rice, chicken, beans, corn, salad, a spoon of fraiche."]},
- {id:"schili",t:20,ins:"HelloFresh",n:"Sweet chili-kylling med ris og broccoli",en:"Sweet chili chicken mince bowl with rice and greens",i:[["hkyl",175,1],["ris",90,1],["broc",120,1],["gul",50,1],["schili",.4,0]],s:["Cook the rice.","Brown the chicken mince until golden.","Stir in sweet chili sauce and a splash of water.","Serve with steamed broccoli and carrots."]},
- {id:"tacos",t:20,ins:"HelloFresh",n:"Bløde tacos med svinekød",en:"Soft pork tacos with salad, corn and fraiche",i:[["gris",150,1],["tortilla",2,1],["taco",.3,0],["salat",.2,1],["tom",60,1],["majs",40,1],["fraiche",200,0]],s:["Brown the mince with taco spice and a splash of water.","Warm the tortillas in a dry pan.","Chop salad and tomato.","Fill and fold with fraiche and corn."]},
- {id:"sej",t:25,ins:"RetNemt",n:"Sej i tomat- og kikærtegryde",en:"White fish baked on a tomato and chickpea stew",i:[["sej",200,1],["log",.25,1],["htom",100,1],["kikaert",60,1],["spinat",50,1],["citron",1,0],["ris",75,1]],s:["Cook the rice.","Soften onion, add tomatoes, chickpeas and spinach and simmer 5 min.","Lay the fish on top, cover and cook 8–10 min until it flakes.","Finish with lemon."]},
- {id:"lakspasta",t:20,ins:"RetNemt",n:"Laks med cremet spinatpasta",en:"Salmon with creamy spinach pasta",i:[["laks",150,1],["pasta",90,1],["spinat",75,1],["fraiche",200,0],["citron",1,0],["parm",10,1]],s:["Boil the pasta.","Fry or bake the salmon 8–10 min.","Warm spinach with fraiche, lemon and parmesan; toss with the pasta.","Serve with the salmon on top."]},
- {id:"kebabris",t:25,ins:"Rene Macapili",n:"Cremet kyllingekebab med ris",en:"Kebab-spiced chicken with rice and a skyr dressing",i:[["kyl",175,1],["log",.25,1],["paprika",.3,0],["karry",.2,0],["ris",90,1],["skyr",75,1],["tom",60,1],["salat",.2,1]],s:["Cook the rice.","Fry the chicken in thin strips with onion, paprika, a little curry, salt and pepper.","Stir skyr with a pinch of salt and garlic for the dressing.","Serve chicken over rice with tomato, salad and dressing."]},
- {id:"protpizza",t:20,ins:"Rene Macapili",n:"Proteinpizza på tortilla",en:"Thin protein pizza on tortillas with chicken and mozzarella",i:[["tortilla",2,1],["passata",40,1],["hkyl",125,1],["mozz",.5,1],["peber",.25,1],["paprika",.2,0]],s:["Oven to 225 °C.","Brown the chicken mince with paprika and salt.","Spread passata on the tortillas, add chicken, pepper strips and torn mozzarella.","Bake 8–10 min until crisp."]},
- {id:"taerte",t:30,ins:"Rene Macapili",n:"Proteinrig grøntsagstærte uden bund",en:"Crustless veggie egg bake with cottage cheese, served with rye bread",i:[["aeg",2.5,1],["hytte",100,1],["broc",100,1],["peber",.25,1],["gul",50,1],["cheddar",20,1],["rugbrod",2,1]],s:["Oven to 200 °C.","Chop the vegetables small and spread in a greased dish.","Whisk eggs, cottage cheese, salt and pepper; pour over and top with cheese.","Bake 22–25 min until set. Serve with rye bread."]}
+ {id:"bolognese",t:25,n:"Spaghetti bolognese med magert skinkekød",en:"Mager bolognese af skinkekød med pasta og revet gulerod",i:[["skinke",200,1],["log",.25,1],["gul",60,1],["htom",100,1],["passata",50,1],["pasta",100,1],["bouillon",.2,0]],s:["Kog pastaen.", "Brun kødet godt på en varm pande med hakket løg.", "Tilsæt revet gulerod, hakkede tomater, passata og lidt bouillon, og lad det simre 12–15 min.", "Smag til med salt og peber, og server over pastaen."]},
+ {id:"skinkefrik",t:30,n:"Magre frikadeller med kartofler og rødkål",en:"Magre frikadeller af skinkekød med kogte kartofler og rødkål",i:[["skinke",200,1],["log",.25,1],["aeg",.25,1],["mel",15,1],["maelk",.3,1],["kart",300,1],["rodk",75,1],["smor",30,0]],s:["Rør kød, revet løg, æg, mel, mælk, salt og peber sammen, og lad farsen hvile 10 min.", "Kog kartoflerne.", "Form frikadellerne med en våd ske, og steg dem i smør ca. 5 min på hver side.", "Server med rødkål og en hurtig sovs fra panden."]},
+ {id:"rodfisk",t:25,n:"Ovnbagte rødspættefileter med kartofler og skyrremoulade",en:"Ovnbagte panerede rødspættefileter med kartofler og skyrremoulade",i:[["fisk",200,1],["kart",300,1],["skyr",75,1],["remo",.3,0],["gul",75,1],["citron",1,0]],s:["Kog kartoflerne.", "Bag de frosne fileter ved 220 °C i ca. 15 min, som der står på pakken.", "Rør skyr med en skefuld remoulade og lidt citronsaft.", "Server med gulerodsstave og citronbåde."]},
+ {id:"karry",t:20,n:"Kylling i karry med ris",en:"Kylling i karrysauce med ris",i:[["kyl",175,1],["log",.25,1],["flode",.5,1],["karry",.25,0],["ris",90,1],["gul",75,1],["smor",20,0]],s:["Kog risene.", "Svits karry i smør, tilsæt hakket løg og derefter kyllingen i strimler.", "Hæld fløden i, lad det simre 8–10 min, og smag til.", "Server med ris og snackgulerødder."]},
+ {id:"medister",t:25,n:"Julemedister med grønlangkål",en:"Julemedister med grønlangkål og kartofler",i:[["med",150,1],["gronk",100,1],["kart",300,1],["maelk",1,1],["mel",10,1],["smor",20,1]],s:["Kog kartoflerne.", "Steg medisterpølsen ved middel varme i ca. 15 min, og vend den tit.", "Smelt smør, pisk mel og mælk i til en hvid sovs, rør grønkålen i, og varm igennem.", "Smag til med salt, peber og en knivspids sukker."]},
+ {id:"fisk",t:30,n:"Paneret fisk med remoulade og rodfrugter",en:"Paneret fisk med remoulade og ovnbagte rodfrugter",i:[["fisk",200,1],["remo",.5,0],["rodfr",250,1],["citron",1,0]],s:["Tænd ovnen på 220 °C. Skær rodfrugterne i både, vend dem i olie og salt, og bag dem 30 min.", "Bag fisken de sidste 12–15 min.", "Server med remoulade og citron."]},
+ {id:"morbrad",t:25,n:"Mørbradgryde med ris",en:"Svinemørbrad i cremet champignonsauce",i:[["morb",175,1],["flode",.5,1],["champ",50,1],["log",.25,1],["ris",90,1],["salat",.25,1],["paprika",.2,0]],s:["Kog risene.", "Skær mørbraden i medaljoner, brun dem, og tag dem af panden.", "Steg løg og champignon, tilsæt paprika og fløde, læg kødet tilbage, og lad det simre 10 min.", "Server med ris og salat."]},
+ {id:"pizza",t:25,n:"Pizza på færdig dej",en:"Hurtig pizza på færdig dej",i:[["pizdej",160,1],["passata",50,1],["mozz",.5,1],["tom",100,1],["bacon",30,1],["salat",.25,1]],s:["Tænd ovnen på 250 °C med bagepladen i.", "Rul dejen ud på bagepapir, og smør passata på.", "Fordel skivede tomater, bacon og revet mozzarella.", "Bag 10–12 min. Server med en hurtig salat."]},
+ {id:"and",t:30,n:"Andebryst med rødkål og flødekartofler",en:"Andebryst med rødkål og flødekartofler",i:[["and",175,1],["rodk",75,1],["flkart",150,1],["sauce",1,0]],s:["Rids skindet, salt godt, og steg brysterne med skindsiden nedad i 8 min ved middel varme.", "Gør dem færdige i ovnen ved 180 °C i 8–10 min, lad dem hvile 5 min, og skær i skiver. Frossen and skal tø op først.", "Varm flødekartofler, rødkål og sauce."]},
+ {id:"steg",t:90,n:"Flæskesteg med brunede kartofler",en:"Flæskesteg med brunede kartofler og rødkål",i:[["steg",250,1],["kart",300,1],["rodk",75,1],["smor",30,0],["bouillon",.2,0]],s:["Steg flæskestegen som der står på pakken, normalt ca. 1½ time ved 200 °C. Skru op til sidst for sprød svær.", "Kog små kartofler, lad dem køle af, og brun dem i smeltet sukker og smør.", "Lav sovs af stegeskyen med bouillon.", "Server med rødkål."]},
+ {id:"frikadeller",t:30,n:"Frikadeller med kartofler og rødkål",en:"Frikadeller med kartofler og rødkål",i:[["gris",175,1],["log",.25,1],["aeg",.25,1],["mel",15,1],["maelk",.3,1],["kart",300,1],["rodk",75,1],["smor",30,0]],s:["Rør kød, revet løg, æg, mel, mælk, salt og peber sammen, og lad farsen hvile 15 min.", "Kog kartoflerne.", "Form frikadellerne med en ske, og steg dem i smør ca. 5 min på hver side.", "Server med rødkål og sovs fra panden."]},
+ {id:"flaesk",t:30,n:"Stegt flæsk med persillesovs",en:"Sprødt stegt flæsk med persillesovs",i:[["flaesk",200,1],["kart",300,1],["maelk",1,1],["mel",10,1],["persille",1,0],["smor",20,0]],s:["Kog kartoflerne.", "Steg flæsket sprødt, eller bag det på rist ved 200 °C i 30 min.", "Lav en hvid sovs af smør, mel og mælk, og rør rigeligt hakket persille i."]},
+ {id:"burger",t:30,n:"Burgere med rodfrugtfritter",en:"Burgere med rodfrugtfritter",i:[["okse",175,1],["boller",1,1],["salat",.25,1],["tom",50,1],["rodfr",200,1],["ketch",.3,0],["log",.25,1]],s:["Tænd ovnen på 220 °C, skær rodfrugterne i fritter, og bag dem 30 min.", "Form bøfferne, salt dem godt, og steg dem 3–4 min på hver side.", "Rist bollerne, og byg burgerne med salat, tomat, løg og ketchup."]},
+ {id:"underl",t:30,n:"Kyllingelår med ovnrodfrugter",en:"Stegt kyllingelår med ovnbagte rodfrugter",i:[["underl",175,1],["rodfr",250,1],["salat",.25,1],["vin",1,0],["paprika",.2,0]],s:["Tænd ovnen på 225 °C. Skær rodfrugterne i små tern, vend dem i olie og salt, og bag dem 25 min.", "Krydr kyllingen med paprika og salt, og steg den på en varm pande i 10–12 min, til den er gennemstegt.", "Server med salat og vinaigrette."]},
+ {id:"aeggekage",t:20,n:"Æggekage med bacon",en:"Æggekage med bacon på rugbrød",i:[["aeg",3,1],["bacon",50,1],["maelk",.3,1],["tom",50,1],["purlog",1,0],["rugbrod",2,1],["sennep",.2,0]],s:["Steg baconen sprød, og læg den til side.", "Pisk æg, mælk, lidt mel og salt sammen. Hæld det på panden ved lav varme, og læg låg på, til det er stivnet.", "Top med bacon, tomat og purløg. Server med rugbrød og sennep."]},
+ {id:"laks",t:25,n:"Ovnbagt laks med kartofler",en:"Ovnbagt laks med kartofler og dilddressing",i:[["laks",175,1],["kart",300,1],["tom",50,1],["fraiche",200,0],["dild",1,0],["citron",1,0]],s:["Kog kartoflerne.", "Bag laksen ved 200 °C i 12–15 min med salt og citron.", "Rør dild, citron og salt i fraichen.", "Server med tomater."]},
+ {id:"rodsp",t:25,n:"Stegte rødspætter med persillekartofler",en:"Stegte rødspætter med persillekartofler",i:[["rodsp",250,1],["rasp",15,1],["mel",10,1],["kart",300,1],["remo",.5,0],["persille",1,0],["smor",40,0],["citron",1,0]],s:["Kog kartoflerne, og vend dem i smør og persille.", "Vend fisken i mel og rasp, og salt den.", "Steg den i rigeligt smør 3–4 min på hver side.", "Server med citron og remoulade."]},
+ {id:"kot",t:25,n:"Koteletter i flødesauce med ris",en:"Koteletter i cremet paprikasauce med ris",i:[["kot",225,1],["flode",.5,1],["log",.25,1],["ris",90,1],["paprika",.2,0],["gul",75,1]],s:["Kog risene.", "Steg koteletterne 3–4 min på hver side, og tag dem af panden.", "Steg løg med paprika på panden, tilsæt fløde, læg koteletterne tilbage, og lad det simre 5 min.", "Server med ris og gulerødder."]},
+ {id:"mango",t:20,ins:"RetNemt",n:"Kylling i mangochutney med ris",en:"Kylling i mangochutneysauce med ris og broccoli",i:[["kyl",175,1],["log",.25,1],["chutney",.5,0],["karry",.2,0],["fraiche",200,0],["ris",90,1],["broc",100,1]],s:["Kog risene.", "Steg kyllingen i strimler med hakket løg og lidt karry i 6–8 min.", "Rør chutney, fraiche og et skvæt vand i, og lad det simre 5 min.", "Damp broccolien, og server."]},
+ {id:"citron",t:20,ins:"RetNemt",n:"Citronkylling med pasta og spinat",en:"Citronkyllingelår med pasta, spinat og parmesan",i:[["underl",175,1],["pasta",100,1],["spinat",75,1],["citron",1,0],["parm",15,1],["smor",20,0]],s:["Kog pastaen.", "Steg kyllingen 10–12 min med salt, peber og revet citronskal.", "Varm spinaten på panden med smør og citronsaft, og vend pastaen i.", "Top med kylling og revet parmesan."]},
+ {id:"catalan",t:30,ins:"RetNemt",n:"Kyllingegryde med tomat og kikærter",en:"Spansk inspireret kyllingegryde med tomat, kikærter og paprika",i:[["underl",175,1],["log",.25,1],["htom",100,1],["kikaert",60,1],["paprika",.3,0],["ris",75,1]],s:["Kog risene.", "Brun kyllingestykkerne, og tilsæt løg og rigeligt paprika.", "Tilsæt hakkede tomater og kikærter, og lad det simre 15 min.", "Smag til, og server over ris."]},
+ {id:"mexi",t:25,ins:"RetNemt",n:"Pasta med mexi-kødsovs",en:"Pasta med Tex-Mex-kødsovs med bønner",i:[["okse",175,1],["log",.25,1],["htom",100,1],["kidney",60,1],["majs",40,1],["taco",.3,0],["pasta",100,1]],s:["Kog pastaen.", "Brun kødet med løg og taco-krydderi.", "Tilsæt tomater, bønner og majs, og lad det simre 10 min.", "Server over pastaen."]},
+ {id:"burrito",t:25,ins:"HelloFresh",n:"Burrito bowl med hakket kylling",en:"Burrito bowl med hakket kylling, ris, bønner, majs og fraiche",i:[["hkyl",175,1],["ris",90,1],["kidney",60,1],["majs",40,1],["tom",60,1],["salat",.2,1],["fraiche",200,0],["taco",.3,0]],s:["Kog risene.", "Brun det hakkede kyllingekød med taco-krydderi og et skvæt vand.", "Varm bønner og majs, og hak tomat og salat.", "Byg skålene: ris, kylling, bønner, majs, salat og en skefuld fraiche."]},
+ {id:"schili",t:20,ins:"HelloFresh",n:"Sweet chili-kylling med ris og broccoli",en:"Hakket kylling i sweet chili med ris og grønt",i:[["hkyl",175,1],["ris",90,1],["broc",120,1],["gul",50,1],["schili",.4,0]],s:["Kog risene.", "Brun det hakkede kyllingekød gyldent.", "Rør sweet chili-sauce og et skvæt vand i.", "Server med dampet broccoli og gulerødder."]},
+ {id:"tacos",t:20,ins:"HelloFresh",n:"Bløde tacos med svinekød",en:"Bløde tacos med svinekød, salat, majs og fraiche",i:[["gris",150,1],["tortilla",2,1],["taco",.3,0],["salat",.2,1],["tom",60,1],["majs",40,1],["fraiche",200,0]],s:["Brun kødet med taco-krydderi og et skvæt vand.", "Varm tortillaerne på en tør pande.", "Hak salat og tomat.", "Fyld og fold dem med fraiche og majs."]},
+ {id:"sej",t:25,ins:"RetNemt",n:"Sej i tomat- og kikærtegryde",en:"Hvid fisk bagt på en gryde med tomat og kikærter",i:[["sej",200,1],["log",.25,1],["htom",100,1],["kikaert",60,1],["spinat",50,1],["citron",1,0],["ris",75,1]],s:["Kog risene.", "Svits løget blødt, tilsæt tomater, kikærter og spinat, og lad det simre 5 min.", "Læg fisken ovenpå, læg låg på, og lad den trække 8–10 min, til den let falder fra hinanden.", "Afslut med citron."]},
+ {id:"lakspasta",t:20,ins:"RetNemt",n:"Laks med cremet spinatpasta",en:"Laks med cremet spinatpasta",i:[["laks",150,1],["pasta",90,1],["spinat",75,1],["fraiche",200,0],["citron",1,0],["parm",10,1]],s:["Kog pastaen.", "Steg eller bag laksen 8–10 min.", "Varm spinat med fraiche, citron og parmesan, og vend det med pastaen.", "Server med laksen ovenpå."]},
+ {id:"kebabris",t:25,ins:"Rene Macapili",n:"Cremet kyllingekebab med ris",en:"Kebabkrydret kylling med ris og skyrdressing",i:[["kyl",175,1],["log",.25,1],["paprika",.3,0],["karry",.2,0],["ris",90,1],["skyr",75,1],["tom",60,1],["salat",.2,1]],s:["Kog risene.", "Steg kyllingen i tynde strimler med løg, paprika, lidt karry, salt og peber.", "Rør skyr med en knivspids salt og hvidløg til dressingen.", "Server kyllingen over ris med tomat, salat og dressing."]},
+ {id:"protpizza",t:20,ins:"Rene Macapili",n:"Proteinpizza på tortilla",en:"Tynd proteinpizza på tortillas med kylling og mozzarella",i:[["tortilla",2,1],["passata",40,1],["hkyl",125,1],["mozz",.5,1],["peber",.25,1],["paprika",.2,0]],s:["Tænd ovnen på 225 °C.", "Brun det hakkede kyllingekød med paprika og salt.", "Smør passata på tortillaerne, og fordel kylling, peberfrugtstrimler og revet mozzarella.", "Bag 8–10 min, til de er sprøde."]},
+ {id:"taerte",t:30,ins:"Rene Macapili",n:"Proteinrig grøntsagstærte uden bund",en:"Tærte uden bund med æg, hytteost og grøntsager, serveret med rugbrød",i:[["aeg",2.5,1],["hytte",100,1],["broc",100,1],["peber",.25,1],["gul",50,1],["cheddar",20,1],["rugbrod",2,1]],s:["Tænd ovnen på 200 °C.", "Hak grøntsagerne fint, og fordel dem i et smurt fad.", "Pisk æg, hytteost, salt og peber sammen, hæld det over, og drys ost på.", "Bag 22–25 min, til tærten er stivnet. Server med rugbrød."]}
 ];
 // approx. nutrition [kcal, protein, carbs, fat] per 100 g for g items, per dl for dl, else per unit
 const NUT={gris:[180,19,0,11],okse:[135,21,0,5.5],kyl:[106,23.5,0,1.3],morb:[110,22,0,2.5],flaesk:[290,16,0,25],kot:[190,20,0,12],med:[280,13,1,25],steg:[220,18,0,16],and:[200,19,0,14],fisk:[200,12,15,10],laks:[200,20,0,13],underl:[150,18,0,8.5],rodsp:[85,17,0,1.5],bacon:[300,14,1,27],aeg:[85,7.5,.3,5.8],smor:[740,.6,.6,82],kart:[75,2,16,.1],rodk:[60,1,13,.2],log:[45,1.4,9,.1],rodfr:[40,1,8,.2],tom:[20,.9,3,.2],gul:[35,.8,7,.2],salat:[70,4,10,1],gronk:[45,4,4,.9],champ:[22,3,.5,.3],persille:[0,0,0,0],dild:[0,0,0,0],purlog:[0,0,0,0],citron:[15,.5,3,0],flkart:[130,2.5,13,7.5],flode:[150,3,4,13],maelk:[46,3.5,4.8,1.5],mozz:[250,20,1,18],fraiche:[150,3,4,13],boller:[220,7,38,5],rugbrod:[100,3.5,17,1.5],remo:[1100,2,30,105],sauce:[200,3,20,12],ketch:[460,5,110,.5],vin:[150,0,5,15],mel:[340,10,70,1.5],pizdej:[270,8,50,4],passata:[30,1.5,5,.2],ris:[355,7,79,.6],karry:[0,0,0,0],paprika:[0,0,0,0],rasp:[380,12,74,3],sennep:[400,24,20,24],bouillon:[0,0,0,0],hkyl:[115,20,0,4],skinke:[125,20,0,5],sej:[80,18,0,.8],broc:[34,3,4,.4],spinat:[25,3,1,.4],parm:[390,33,0,28],tortilla:[140,4,23,3.5],kidney:[100,7,14,.5],kikaert:[120,7,16,2.5],htom:[22,1.2,3.5,.2],majs:[80,2.5,15,1],pasta:[355,12,72,1.5],chutney:[600,1,150,1],schili:[900,1,210,3],taco:[80,2,15,1],hytte:[70,12,3.5,1.5],skyr:[62,11,4,.2],cheddar:[400,25,1,33],peber:[30,1,6,.3]};
 const macro=(m,ppl)=>{const t=[0,0,0,0];for(const[k,q,pp]of m.i){const a=pp?q:q/ppl,f=IT[k][1]==="g"?a/100:a,n=NUT[k]||[0,0,0,0];for(let j=0;j<4;j++)t[j]+=n[j]*f}return t};
 const okT=m=>!S.tmax||m.t<=S.tmax;
-const DAYS=[["Mon","14 Dec"],["Tue","15 Dec"],["Wed","16 Dec"],["Thu","17 Dec"],["Fri","18 Dec"],["Sat","19 Dec"],["Sun","20 Dec"]];
+const DAYS=[["Man","14. dec."],["Tir","15. dec."],["Ons","16. dec."],["Tor","17. dec."],["Fre","18. dec."],["Lør","19. dec."],["Søn","20. dec."]];
 const DEF={home:[1,1,1,1,1,1,1],ppl:[2,3,4,2,4,2,2],meal:["bolognese","kebabris","morbrad","burrito","protpizza","skinkefrik","citron"],all:4,tick:{},th:10,main:"rema",pantry:0,fee:0,use:{netto:1,rema:1,bilka:1},tmax:30,tg:{kcal:2750,p:160,c:355,f:75,share:35,plate:1.25}};
 const KEY="familymealplan-w51-v1";const WEEK=51;
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -420,11 +425,11 @@ function analyse(){
 const perMeal=(m,p,store)=>m.i.reduce((s,[k,q,pp])=>{if(S.pantry&&IT[k][2])return s;const pr=prod(k,store).p;return s+(pp?q*p:q)/pr[1]*pr[2]},0);
 
 const rowsEl=document.getElementById("rows");
-const MLAB=[["kcal","kcal",""],["p","Protein"," g"],["c","Carbs"," g"],["f","Fat"," g"]];
+const MLAB=[["kcal","kcal",""],["p","Protein"," g"],["c","Kulhydrat"," g"],["f","Fedt"," g"]];
 const dinT=()=>MLAB.map(([k])=>S.tg[k]*S.tg.share/100);
 function macHTML(m,ppl){
  const v=macro(m,ppl).map(x=>x*S.tg.plate),T=dinT();
- return `<div class="mac" aria-label="Your plate compared with your dinner target">${MLAB.map(([k,l,u],j)=>{const pc=T[j]?Math.round(v[j]/T[j]*100):0;const cls=k==="p"?(pc>=85?"ok":"low"):"";return `<div class="${cls}"><span>${l}</span> <b class="num">${Math.round(v[j])}${u}</b><i><b style="width:${Math.min(100,pc)}%"></b></i><small class="num">${pc}% of dinner target</small></div>`}).join("")}</div>`;
+ return `<div class="mac" aria-label="Din tallerken sammenlignet med dit mål for aftensmaden">${MLAB.map(([k,l,u],j)=>{const pc=T[j]?Math.round(v[j]/T[j]*100):0;const cls=k==="p"?(pc>=85?"ok":"low"):"";return `<div class="${cls}"><span>${l}</span> <b class="num">${Math.round(v[j])}${u}</b><i><b style="width:${Math.min(100,pc)}%"></b></i><small class="num">${pc}% af aftensmålet</small></div>`}).join("")}</div>`;
 }
 function renderNut(){
  const home=S.home.map((h,i)=>h?i:-1).filter(i=>i>=0),T=dinT();
@@ -432,50 +437,51 @@ function renderNut(){
  if(!home.length){el.innerHTML="";return}
  const avg=[0,0,0,0];for(const i of home){const v=macro(byId[S.meal[i]],S.ppl[i]);for(let j=0;j<4;j++)avg[j]+=v[j]*S.tg.plate/home.length}
  const pp=Math.round(avg[1]/T[1]*100),low=home.filter(i=>macro(byId[S.meal[i]],S.ppl[i])[1]*S.tg.plate<T[1]*.85).map(i=>DAYS[i][0]);
- el.innerHTML=`<div class="nsum">${MLAB.map(([k,l,u],j)=>`<div><span>${l}</span><big class="num">${Math.round(avg[j])}${u}</big><small>${Math.round(avg[j]/T[j]*100)}% of dinner target · ${Math.round(avg[j]/S.tg[k]*100)}% of the day</small></div>`).join("")}</div>
- <p class="nnote">${pp>=85?`On average your dinners hit your dinner protein target.`:`Average dinner gives ${pp}% of your dinner protein target.`}${low.length?` Low on protein: ${low.join(", ")}. Take a bigger share of the meat, or raise "your plate".`:""}</p>`;
+ el.innerHTML=`<div class="nsum">${MLAB.map(([k,l,u],j)=>`<div><span>${l}</span><big class="num">${Math.round(avg[j])}${u}</big><small>${Math.round(avg[j]/T[j]*100)}% af aftensmålet · ${Math.round(avg[j]/S.tg[k]*100)}% af dagen</small></div>`).join("")}</div>
+ <p class="nnote">${pp>=85?`I gennemsnit rammer din aftensmad dit proteinmål.`:`En gennemsnitlig aftensmad giver ${pp}% af dit proteinmål til aftensmaden.`}${low.length?` Lavt på protein: ${low.join(", ")}. Tag en større del af kødet, eller hæv "din tallerken".`:""}</p>`;
 }
+function ingHTML(m,ppl){return m.i.map(([k,q,pp])=>{const it=IT[k],t=pp?q*ppl:q;let a;if(it[1]==="pk")a="";else if(it[1]==="g"||it[1]==="dl")a=fmtQ(t,it[1]);else{const v=Math.max(.25,Math.round(t*4)/4);a=dk(v)+" "+(it[1]==="stk"?"stk.":it[1]==="bundt"?(v>1?"bundter":"bundt"):it[1]==="skiver"?(v===1?"skive":"skiver"):it[1])}const nm=a&&!/^Grana/.test(it[0])?it[0].charAt(0).toLowerCase()+it[0].slice(1):it[0];return `<li>${a?`<b class="num">${esc(a)}</b> `:""}${esc(nm)}</li>`}).join("")}
 function renderRows(A){
  rowsEl.innerHTML=DAYS.map((d,i)=>{
   const home=!!S.home[i],m=byId[S.meal[i]];
   const opts=M.filter(okT).map(x=>`<option value="${x.id}"${x.id===m.id?" selected":""}>${esc(x.n)}</option>`).join("");
   const c=perMeal(m,S.ppl[i],A.main);
-  const meal=home?`<h3>${esc(m.n)}</h3><p class="en">${esc(m.en)} · <span class="nw">${m.t} min</span>${m.ins?` · <span class="nw">idea from ${esc(m.ins)}</span>`:""}</p>
+  const meal=home?`<h3>${esc(m.n)}</h3><p class="en">${esc(m.en)} · <span class="nw">${m.t} min</span>${m.ins?` · <span class="nw">idé fra ${esc(m.ins)}</span>`:""}</p>
    ${macHTML(m,S.ppl[i])}
-   <p class="cost">About <b>${kr0(c)}</b> for ${S.ppl[i]}, ${kr0(c/S.ppl[i])} a person, at ${SN[A.main]}</p>
-   <div class="mctl"><label class="sr" for="sel${i}">Dinner for ${d[0]}</label><select id="sel${i}" data-i="${i}">${opts}</select><button type="button" class="btn" data-swap="${i}">Swap</button></div>
-   <details class="rec"><summary>Recipe</summary><ol>${m.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`
-   :`<p class="offnote">Eating out</p>`;
+   <p class="cost">Ca. <b>${kr0(c)}</b> for ${S.ppl[i]}, ${kr0(c/S.ppl[i])} pr. person, i ${SN[A.main]}</p>
+   <div class="mctl"><label class="sr" for="sel${i}">Aftensmad ${d[0]}</label><select id="sel${i}" data-i="${i}">${opts}</select><button type="button" class="btn" data-swap="${i}">Byt</button></div>
+   <details class="rec"><summary>Opskrift</summary><h4>Ingredienser til ${S.ppl[i]} ${S.ppl[i]===1?"person":"personer"}</h4><ul class="ing">${ingHTML(m,S.ppl[i])}</ul><p class="ingnote">Plus salt, peber og olie.</p><h4>Sådan gør du</h4><ol>${m.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`
+   :`<p class="offnote">Spiser ude</p>`;
   return `<li class="row${home?"":" off"}">
    <div class="day"><b>${d[0]}</b><span>${d[1]}</span></div>
    <div class="ctl">
-    <div class="sw" role="group" aria-label="${d[0]} at home?"><button type="button" data-home="${i}" data-v="1" aria-pressed="${home}">Home</button><button type="button" data-home="${i}" data-v="0" aria-pressed="${!home}">Out</button></div>
-    ${home?`<div class="ppl"><span class="step"><button type="button" data-p="${i}" data-d="-1" aria-label="Fewer people on ${d[0]}">−</button><output>${S.ppl[i]}</output><button type="button" data-p="${i}" data-d="1" aria-label="More people on ${d[0]}">+</button></span>people</div>`:""}
+    <div class="sw" role="group" aria-label="Hjemme ${d[0]}?"><button type="button" data-home="${i}" data-v="1" aria-pressed="${home}">Hjemme</button><button type="button" data-home="${i}" data-v="0" aria-pressed="${!home}">Ude</button></div>
+    ${home?`<div class="ppl"><span class="step"><button type="button" data-p="${i}" data-d="-1" aria-label="Færre personer ${d[0]}">−</button><output>${S.ppl[i]}</output><button type="button" data-p="${i}" data-d="1" aria-label="Flere personer ${d[0]}">+</button></span>personer</div>`:""}
    </div>
    <div class="meal">${meal}</div></li>`}).join("");
 }
 
 function renderCompare(A){
  const win=A.used.reduce((a,x)=>A.tot[x]<A.tot[a]?x:a,A.used[0]);
- document.getElementById("boards").innerHTML=A.used.map(s=>`<div class="board ${s}${s===win?" win":""}"><div class="lab"><span class="tag ${s}">${SN[s]}</span>${s===win?`<span class="win-badge">Cheapest</span>`:""}</div><big>${kr0(A.tot[s])}</big><small>Everything at ${SN[s]}${s==="bilka"?(S.fee?`, incl. ${kr0(S.fee)} pick-up fee`:", pick-up"):""}</small></div>`).join("");
+ document.getElementById("boards").innerHTML=A.used.map(s=>`<div class="board ${s}${s===win?" win":""}"><div class="lab"><span class="tag ${s}">${SN[s]}</span>${s===win?`<span class="win-badge">Billigst</span>`:""}</div><big>${kr0(A.tot[s])}</big><small>Alt i ${SN[s]}${s==="bilka"?(S.fee?`, inkl. ${kr0(S.fee)} afhentningsgebyr`:", afhentning"):""}</small></div>`).join("");
  let v;
- if(!A.rows.length)v="Nobody is home this week, so there's nothing to buy.";
+ if(!A.rows.length)v="Ingen er hjemme denne uge, så der er intet at købe.";
  else{
   const gap=A.tot[A.main]-Math.min(...A.used.filter(x=>x!==A.main).map(x=>A.tot[x]).concat([A.tot[A.main]]));
-  const head=A.main===win?`It's the cheapest for the whole week`:`It costs ${kr0(A.tot[A.main]-A.tot[win])} more than ${SN[win]} for the whole week`;
-  if(!A.stops.length)v=`Do it all at <b>${SN[A.main]}</b>. ${head}, and no item saves more than ${S.th} kr elsewhere${A.used.includes("bilka")&&A.main!=="bilka"?" (BilkaToGo savings must also beat its pick-up fee)":""}.`;
-  else v=`Shop at <b>${SN[A.main]}</b> and get ${A.moved} item${A.moved>1?"s":""} at ${A.stops.map(x=>SN[x]).join(" and ")} to save <b>${kr0(A.save)}</b> more (total ${kr0(A.split)}). ${head}. Not worth the extra stop? Raise the limit.`;
+  const head=A.main===win?`Det er billigst for hele ugen`:`Det koster ${kr0(A.tot[A.main]-A.tot[win])} mere end ${SN[win]} for hele ugen`;
+  if(!A.stops.length)v=`Køb det hele i <b>${SN[A.main]}</b>. ${head}, og ingen vare sparer mere end ${S.th} kr andre steder${A.used.includes("bilka")&&A.main!=="bilka"?" (besparelser i BilkaToGo skal også være større end afhentningsgebyret)":""}.`;
+  else v=`Køb ind i <b>${SN[A.main]}</b>, og køb ${A.moved} vare${A.moved>1?"r":""} i ${A.stops.map(x=>SN[x]).join(" og ")} for at spare <b>${kr0(A.save)}</b> mere (i alt ${kr0(A.split)}). ${head}. Er det ikke det ekstra stop værd? Hæv grænsen.`;
  }
  document.getElementById("verdict").innerHTML=v;
  document.getElementById("thV").textContent=S.th+" kr";
  document.querySelectorAll("#mainSw button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===S.main)));
  document.querySelectorAll("[data-use]").forEach(c=>c.checked=!!S.use[c.dataset.use]);
  document.getElementById("pantry").checked=!!S.pantry;
- document.getElementById("thead").innerHTML=`<tr><th>Item</th><th class="r">You need</th>${A.used.map(x=>`<th class="r">${SN[x]}</th>`).join("")}<th>Buy at</th></tr>`;
- const cell=(b,P,best,lab)=>`<td class="r${best?" best":""}" data-l="${lab}"><span class="num">${P.chk?"":"≈ "}${kr(b.cost)}</span><span class="sub">${P.chk?`${b.loose?"":b.n+" × "}${esc(P.p[0])}${P.p[3]==="o"?" (offer)":""}`:"not checked, REMA price"}</span></td>`;
+ document.getElementById("thead").innerHTML=`<tr><th>Vare</th><th class="r">Du skal bruge</th>${A.used.map(x=>`<th class="r">${SN[x]}</th>`).join("")}<th>Køb i</th></tr>`;
+ const cell=(b,P,best,lab)=>`<td class="r${best?" best":""}" data-l="${lab}"><span class="num">${P.chk?"":"≈ "}${kr(b.cost)}</span><span class="sub">${P.chk?`${b.loose?"":b.n+" × "}${esc(P.p[0])}${P.p[3]==="o"?" (tilbud)":""}`:"ikke tjekket, REMA-pris"}</span></td>`;
  document.getElementById("tbody").innerHTML=A.rows.map(r=>{
   const it=IT[r.k],q=fmtQ(r.q,it[1]);
-  return `<tr class="${r.at!==A.main?"move":""}"><td>${esc(it[0])}</td><td class="r num" data-l="You need">${q||"1 pk"}</td>${A.used.map(x=>cell(r.b[x],r.P[x],r.cheaper===x,SN[x])).join("")}<td data-l="Buy at"><span class="tag ${r.at}">${SN[r.at]}</span>${r.at!==A.main?` <span class="diff">−${kr0(r.save)}</span>`:""}</td></tr>`}).join("");
+  return `<tr class="${r.at!==A.main?"move":""}"><td>${esc(it[0])}</td><td class="r num" data-l="Du skal bruge">${q||"1 pk"}</td>${A.used.map(x=>cell(r.b[x],r.P[x],r.cheaper===x,SN[x])).join("")}<td data-l="Køb i"><span class="tag ${r.at}">${SN[r.at]}</span>${r.at!==A.main?` <span class="diff">−${kr0(r.save)}</span>`:""}</td></tr>`}).join("");
 }
 
 const colsEl=document.getElementById("cols");
@@ -484,8 +490,8 @@ function renderList(A){
  const g={netto:[],rema:[],bilka:[]};
  for(const r of A.rows){const b=r.b[r.at],P=r.P[r.at].p;g[r.at].push({k:r.k,name:IT[r.k][0],pack:P[0],n:b.n,loose:b.loose,q:fmtQ(r.q,IT[r.k][1]),cost:b.cost})}
  const order=[A.main,...A.stops].filter(s=>g[s].length);LAST={g,order};
- document.getElementById("shopSub").textContent=order.length>1?`Main shop at ${SN[A.main]}, plus ${order.slice(1).map(x=>SN[x]).join(" and ")} where it saves more than ${S.th} kr.`:`One shop at ${SN[A.main]} covers everything.`;
- colsEl.innerHTML=order.map(s=>{const sum=g[s].reduce((a,x)=>a+x.cost,0)+(s==="bilka"?S.fee:0);return `<div class="col ${s}"><h3><span>${SN[s]}<small>${s===A.main?"Main shop":"Worth the extra stop"}${s==="bilka"?(S.fee?`, incl. ${kr0(S.fee)} pick-up fee`:", order online and pick up"):""}</small></span><span class="num">${kr0(sum)}</span></h3>${s==="rema"?`<p class="hint">Tap an item to find it on REMA's site and add it to your REMA list.</p>`:s==="bilka"?`<p class="hint">Tap an item to open it on BilkaToGo and add it to your basket.</p>`:""}<ul>${g[s].map(x=>{const on=!!S.tick[x.k];return `<li class="${on?"done":""}"><label><input type="checkbox" data-t="${x.k}"${on?" checked":""}><span class="n">${SRCH[s]?`<a class="slink" href="${SRCH[s]}${encodeURIComponent(x.pack.split(",")[0])}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)}<span class="p">${x.loose?esc(x.q)+" loose":x.n+" × "+esc(x.pack)}</span></span><span class="q">${kr(x.cost)}</span></label></li>`}).join("")}</ul></div>`}).join("");
+ document.getElementById("shopSub").textContent=order.length>1?`Hovedindkøb i ${SN[A.main]}, plus ${order.slice(1).map(x=>SN[x]).join(" og ")}, hvor det sparer mere end ${S.th} kr.`:`Ét indkøb i ${SN[A.main]} dækker det hele.`;
+ colsEl.innerHTML=order.map(s=>{const sum=g[s].reduce((a,x)=>a+x.cost,0)+(s==="bilka"?S.fee:0);return `<div class="col ${s}"><h3><span>${SN[s]}<small>${s===A.main?"Hovedbutik":"Værd at tage et ekstra stop"}${s==="bilka"?(S.fee?`, inkl. ${kr0(S.fee)} afhentningsgebyr`:", bestil online og hent selv"):""}</small></span><span class="num">${kr0(sum)}</span></h3>${s==="rema"?`<p class="hint">Tryk på en vare for at finde den på REMAs side og lægge den på din REMA-liste.</p>`:s==="bilka"?`<p class="hint">Tryk på en vare for at åbne den på BilkaToGo og lægge den i kurven.</p>`:""}<ul>${g[s].map(x=>{const on=!!S.tick[x.k];return `<li class="${on?"done":""}"><label><input type="checkbox" data-t="${x.k}"${on?" checked":""}><span class="n">${SRCH[s]?`<a class="slink" href="${SRCH[s]}${encodeURIComponent(x.pack.split(",")[0])}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)}<span class="p">${x.loose?esc(x.q)+" i løs vægt":x.n+" × "+esc(x.pack)}</span></span><span class="q">${kr(x.cost)}</span></label></li>`}).join("")}</ul></div>`}).join("");
 }
 function totals(){
  let d=0,p=0;S.home.forEach((h,i)=>{if(h){d++;p+=S.ppl[i]}});
@@ -528,7 +534,7 @@ document.getElementById("copy").onclick=async()=>{
  const L=LAST||{g:{},order:[]},g=L.g;
  const txt=L.order.map(s=>SN[s].toUpperCase()+"\n"+g[s].map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack} (${kr(x.cost)})`).join("\n")).join("\n\n");
  const out=document.getElementById("copied");
- try{await navigator.clipboard.writeText(txt);out.textContent="Copied"}catch(e){out.textContent="Copy blocked"}
+ try{await navigator.clipboard.writeText(txt);out.textContent="Kopieret"}catch(e){out.textContent="Kopiering blokeret"}
  setTimeout(()=>out.textContent="",2500)};
 document.getElementById("tmax").onchange=e=>{S.tmax=+e.target.value;all()};
 document.querySelectorAll("[data-tg]").forEach(inp=>{inp.value=S.tg[inp.dataset.tg];inp.addEventListener("input",()=>{const v=parseFloat(inp.value);if(isFinite(v)&&v>0){S.tg[inp.dataset.tg]=v;all()}})});
@@ -538,11 +544,11 @@ const say=t=>{bmsg.hidden=false;bmsg.textContent=t};
 document.getElementById("toRema").onclick=async()=>{
  const A=LASTA;if(!A)return;
  const rows=A.rows.filter(r=>S.tick[r.k]);
- if(!rows.length){say("Tick the items you want in the shopping list first.");return}
+ if(!rows.length){say("Sæt først flueben ved de varer på indkøbslisten, du vil købe.");return}
  const items=rows.map(r=>{const P=prod(r.k,"rema").p,b=buy(P,r.q);return{key:r.k,item:IT[r.k][0],product:P[0],packs:b.loose?Math.max(1,Math.round(r.q/120)):b.n,loose:!!b.loose,need:fmtQ(r.q,IT[r.k][1])||"1 pk",price:Math.round(b.cost*100)/100}});
  const total=items.reduce((a,x)=>a+x.price,0);
- if(!DB){const txt="Fill my REMA basket with:\n"+items.map(x=>`- ${x.packs} × ${x.product}`).join("\n");try{await navigator.clipboard.writeText(txt);say(`Copied ${items.length} items. Paste them into the chat with Claude and ask it to fill your REMA basket.`)}catch(e){say("Couldn't save or copy the list here. Use Copy list and paste it to Claude.")}return}
- try{await DB.doc("basket/rema").set({items:JSON.stringify(items),count:items.length,total:Math.round(total),status:"waiting",savedAt:new Date().toLocaleString("da-DK")});say(`Saved ${items.length} items (about ${kr0(total)} at REMA prices). Now write "fill my REMA basket" to Claude in the chat, and it will add them to your REMA basket in Chrome. You check out and pay yourself.`)}catch(e){say("Couldn't save the list just now. Try again in a moment.")}
+ if(!DB){const txt="Fyld min REMA-kurv med:\n"+items.map(x=>`- ${x.packs} × ${x.product}`).join("\n");try{await navigator.clipboard.writeText(txt);say(`Kopierede ${items.length} varer. Indsæt dem i chatten med Claude, og bed den om at fylde din REMA-kurv.`)}catch(e){say("Kunne ikke gemme eller kopiere listen her. Brug Kopiér liste, og indsæt den til Claude.")}return}
+ try{await DB.doc("basket/rema").set({items:JSON.stringify(items),count:items.length,total:Math.round(total),status:"waiting",savedAt:new Date().toLocaleString("da-DK")});say(`Gemte ${items.length} varer (ca. ${kr0(total)} med REMA-priser). Skriv nu "fyld min REMA-kurv" til Claude i chatten, så lægger den dem i din REMA-kurv i Chrome. Du går selv til kassen og betaler.`)}catch(e){say("Kunne ikke gemme listen lige nu. Prøv igen om lidt.")}
 };
 (async()=>{try{const d=await window.claude?.use?.("db");if(!d)return;DB=d;let had=false;try{had=!!localStorage.getItem(KEY)}catch(e){}if(!had){const snap=await DB.doc("plan/state").get();const v=snap&&(snap.data?snap.data():snap);if(v&&v.state){const o=JSON.parse(v.state);if(v.week!==WEEK){o.meal=clone(DEF.meal);o.tick={}}if(o.meal&&o.meal.length===7){S=Object.assign(clone(DEF),o);S.tg=Object.assign(clone(DEF.tg),o.tg||{});S.use=Object.assign(clone(DEF.use),o.use||{});document.querySelectorAll("[data-tg]").forEach(x=>x.value=S.tg[x.dataset.tg]);document.getElementById("tmax").value=String(S.tmax);feeEl.value=S.fee;all();return}}}syncDB()}catch(e){}})();
 all();
@@ -584,7 +590,7 @@ html.noprice .cost,html.noprice #compare,html.noprice .jump a[href="#compare"]{d
 html.noshop #shop,html.noshop .jump a[href="#shop"]{display:none}
 html.nomac.noprice.noshop .jump{display:none}
 .shows{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px}
-.shows::before{content:"Show:";color:#f0dcea;font-size:15px;font-weight:600}
+.shows::before{content:"Vis:";color:#f0dcea;font-size:15px;font-weight:600}
 .macsw{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:#f0dcea;font-size:15px;user-select:none}
 .macsw input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:#ffffff33;border:1px solid #ffffff55;position:relative;margin:0;cursor:pointer;transition:background .15s}
 .macsw input::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}

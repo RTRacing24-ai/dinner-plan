@@ -1,7 +1,7 @@
 {
-  "name": "Family Dinner Plan",
-  "short_name": "Dinner Plan",
-  "description": "This week's family dinners, macros, store comparison and shopping list.",
+  "name": "Familiens madplan",
+  "short_name": "Madplan",
+  "description": "Ugens aftensmad, makroer, butikssammenligning og indkøbsliste.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
