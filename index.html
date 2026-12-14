@@ -36,6 +36,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<script>try{if(localStorage.getItem("dinnerplan-showmacros")!=="1")document.documentElement.classList.add("nomac")}catch(e){document.documentElement.classList.add("nomac")}</script>
 </head>
 <body>
 <nav class="jump" aria-label="Jump to"><a href="#plan">Dinners</a><a href="#nutrition">Macros</a><a href="#compare">Stores</a><a href="#shop">Shopping list</a></nav>
@@ -80,6 +81,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
    <select id="tmax" class="btn"><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="0">Any</option></select>
    <button type="button" class="btn" id="shuffle">Shuffle dinners</button>
    <button type="button" class="btn" id="reset">Reset</button>
+   <label class="macsw" for="showMac"><input type="checkbox" id="showMac" role="switch"><span>Show macros</span></label>
   </div>
  </div>
 </header>
@@ -576,5 +578,17 @@ html{scroll-behavior:smooth}
 }
 </style>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
+<style>
+html.nomac .mac,html.nomac #nutrition,html.nomac .jump a[href="#nutrition"]{display:none}
+.macsw{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:#f0dcea;font-size:15px;user-select:none}
+.macsw input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:#ffffff33;border:1px solid #ffffff55;position:relative;margin:0;cursor:pointer;transition:background .15s}
+.macsw input::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.macsw input:checked{background:var(--plumhi)}
+.macsw input:checked::after{transform:translateX(18px)}
+.macsw input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:700px){.top .bar .macsw{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.macsw input,.macsw input::after{transition:none}}
+</style>
+<script>(function(){var c=document.getElementById("showMac");if(!c)return;c.checked=!document.documentElement.classList.contains("nomac");c.addEventListener("change",function(){document.documentElement.classList.toggle("nomac",!c.checked);try{localStorage.setItem("dinnerplan-showmacros",c.checked?"1":"0")}catch(e){}})})();</script>
 </body>
 </html>
