@@ -29,6 +29,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .sr{position:absolute;left:-9999px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<meta name="theme-color" content="#5b1a49">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dinner Plan">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 </head>
 <body>
 <nav class="jump" aria-label="Jump to"><a href="#plan">Dinners</a><a href="#nutrition">Macros</a><a href="#compare">Stores</a><a href="#shop">Shopping list</a></nav>
@@ -561,5 +568,6 @@ html{scroll-behavior:smooth}
  .rec>summary{min-height:44px;display:flex;align-items:center}
 }
 </style>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
 </body>
 </html>
