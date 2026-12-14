@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Dinner Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, warm and practical: the plan on the fridge
+   IDEA a Danish kitchen week planner, rows per day, with the two store ads' colours as tags
+   PICTURE the week itself, then a two-receipt comparison: Netto total vs REMA total
+   COLOUR white ground, red-cabbage plum band, Netto yellow and REMA blue as store marks
+   TYPE Familjen Grotesk throughout, heavy for days and totals
+   LAYOUT plum header band, day rows, store verdict with two big totals, item table, shopping list; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141015);--ink:light-dark(#1b1419,#f3eef2);--mute:light-dark(#6d6169,#b3a7b0);--line:light-dark(#e8e1e6,#2d2530);--panel:light-dark(#faf7f9,#1c171d);--plum:light-dark(#5b1a49,#3a0f2f);--plumhi:light-dark(#8e2f73,#d77fbf);--netto:#ffd950;--bilka:#4cc3f0;--rema:light-dark(#014693,#4d8fe0);--out:light-dark(#f1edf0,#221c23);--good:light-dark(#1d7a46,#5fd08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Familjen Grotesk",system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--plumhi);outline-offset:2px}
+.nw{white-space:nowrap}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:4px;white-space:nowrap;line-height:1.5}
+.tag.netto{background:var(--netto);color:#2a2200}.tag.bilka{background:var(--bilka);color:#04263d}.tag.rema{background:var(--rema);color:#fff}
+.sr{position:absolute;left:-9999px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--plum);color:#fff}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:end}
+.top h1{font-size:clamp(32px,5vw,48px);font-weight:700}
+.top p{margin:10px 0 0;color:#f0dcea;max-width:60ch}
+.tot{display:flex;gap:28px;flex-wrap:wrap}
+.tot div{display:flex;flex-direction:column}
+.tot b{font-size:clamp(36px,5vw,52px);line-height:1;font-weight:700}
+.tot span{font-size:14px;color:#f0dcea}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:22px;grid-column:1/-1}
+.bar label{font-size:15px;color:#f0dcea}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;cursor:pointer}
+.btn:hover{border-color:var(--plumhi)}
+.top .btn{background:#ffffff1a;border-color:#ffffff55;color:#fff}
+.top .btn:hover{background:#ffffff2e}
+.top select option{color:#1b1419;background:#fff}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden}
+.top .step{border-color:#ffffff55;background:#ffffff1a}
+.step button{width:44px;height:44px;border:0;background:none;font-size:20px;cursor:pointer}
+.step output{min-width:2.4em;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.top .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band top">
+ <div class="wrap">
+  <div>
+   <h1>Our dinner plan, week 51</h1>
+   <p>Mon 14 – Sun 20 December, built from this week's Netto and REMA 1000 ads. Set who's home each day and swap any dinner. Prices and the shopping list below update as you go.</p>
+  </div>
+  <div class="tot" aria-live="polite">
+   <div><b id="tDin">0</b><span>dinners at home</span></div>
+   <div><b id="tPor">0</b><span>portions</span></div>
+  </div>
+  <div class="bar">
+   <span class="nw" style="color:#f0dcea;font-size:15px">Set everyone to</span>
+   <span class="step"><button type="button" id="allMinus" aria-label="Fewer people">−</button><output id="allN">4</output><button type="button" id="allPlus" aria-label="More people">+</button></span>
+   <button type="button" class="btn" id="applyAll">Apply to all days</button>
+   <label for="tmax" class="nw">Max cooking time</label>
+   <select id="tmax" class="btn"><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="0">Any</option></select>
+   <button type="button" class="btn" id="shuffle">Shuffle dinners</button>
+   <button type="button" class="btn" id="reset">Reset</button>
+  </div>
+ </div>
+</header>
+
+<style>
+.week{padding-top:clamp(20px,3vw,36px)}
+.rows{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:7.5em 13em minmax(0,1fr);gap:12px 24px;padding:18px 0;border-bottom:1px solid var(--line);align-items:start}
+.day b{display:block;font-size:30px;font-weight:700;line-height:1}
+.day span{color:var(--mute);font-size:15px}
+.ctl{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.sw{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sw button{min-height:40px;padding:0 14px;border:0;background:none;cursor:pointer;font-weight:600;color:var(--mute)}
+.sw button[aria-pressed=true]{background:var(--plum);color:#fff}
+.ppl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.meal h3{font-size:22px;font-weight:700}
+.meal .en{color:var(--mute);margin:2px 0 8px}
+.meal .cost{font-size:15px;margin:0 0 10px}
+.meal .cost b{font-variant-numeric:tabular-nums}
+.mctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mctl select{min-height:44px;font-size:16px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);max-width:100%}
+details.rec{margin-top:10px}
+details.rec summary{cursor:pointer;font-weight:600;color:var(--plumhi);min-height:32px;display:flex;align-items:center}
+details.rec ol{margin:6px 0 0;padding-left:1.3em;max-width:68ch}
+.row.off .meal{opacity:.55}
+.row.off{background:var(--out)}
+.offnote{font-size:20px;font-weight:600;color:var(--mute);padding-top:4px}
+.fine{font-size:14px;color:var(--mute);margin:14px 0 0;max-width:80ch}
+@media(max-width:820px){.row{grid-template-columns:6.5em minmax(0,1fr)}.meal{grid-column:1/-1}.ctl{flex-direction:row;flex-wrap:wrap;align-items:center}}
+@media(max-width:600px){.row.off{padding-inline:8px}.day b{font-size:26px}}
+</style>
+<main class="band week">
+ <div class="wrap">
+  <ol class="rows" id="rows"></ol>
+  <p class="fine">Default setup is your usual week: home every day, 2–4 people. Change it to fit your family. Your choices are remembered in this browser.</p>
+ </div>
+</main>
+
+<style>
+.mac{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 10px;max-width:560px}
+.mac div{font-size:13px;color:var(--mute)}
+.mac div b.num{color:var(--ink);font-size:15px}
+.mac i{display:block;height:6px;border-radius:3px;background:var(--line);margin:4px 0 2px;overflow:hidden}
+.mac i b{display:block;height:100%;background:var(--plumhi)}
+.mac .ok i b{background:var(--good)}.mac .low i b{background:#d9822b}
+.mac small{display:block;font-size:12px}
+.nut{border-top:1px solid var(--line)}
+.nut h2{font-size:clamp(28px,4vw,38px)}
+.nut .lead{color:var(--mute);margin:8px 0 18px;max-width:70ch}
+.ngrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+.ngrid label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.ngrid input{min-height:44px;font-size:16px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);width:100%;font-variant-numeric:tabular-nums}
+.nsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.nsum div{background:var(--panel);border-radius:10px;padding:14px}
+.nsum span{font-size:14px;color:var(--mute)}
+.nsum big{display:block;font-size:clamp(26px,4vw,36px);font-weight:700;line-height:1.1}
+.nsum small{font-size:13px;color:var(--mute)}
+.nnote{margin:12px 0 0;max-width:75ch}
+@media(max-width:600px){.mac,.nsum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band nut" id="nutrition">
+ <div class="wrap">
+  <h2>Your macros</h2>
+  <p class="lead">Your daily targets, and how much of them dinner should cover. The starting numbers are an estimate for lean gain at 76 kg and 176 cm, with 3 training days and about 10,000 steps a day. Change them to your own numbers.</p>
+  <div class="ngrid">
+   <label for="tg-kcal">Calories per day<input id="tg-kcal" data-tg="kcal" type="number" inputmode="numeric" min="1000" max="6000" step="50"></label>
+   <label for="tg-p">Protein, g<input id="tg-p" data-tg="p" type="number" inputmode="numeric" min="0" max="400"></label>
+   <label for="tg-c">Carbs, g<input id="tg-c" data-tg="c" type="number" inputmode="numeric" min="0" max="900"></label>
+   <label for="tg-f">Fat, g<input id="tg-f" data-tg="f" type="number" inputmode="numeric" min="0" max="300"></label>
+   <label for="tg-share">Dinner share of the day, %<input id="tg-share" data-tg="share" type="number" inputmode="numeric" min="10" max="80" step="5"></label>
+   <label for="tg-plate">Your plate vs. a normal portion<input id="tg-plate" data-tg="plate" type="number" inputmode="decimal" min="0.5" max="3" step="0.25"></label>
+  </div>
+  <div id="nutSum"></div>
+  <p class="fine">Nutrition values are approximate, from typical Danish food tables, for raw ingredients. Frying oil isn't counted. "Your plate" multiplies a normal family portion, so 1.5 means you eat half again as much as everyone else.</p>
+ </div>
+</section>
+
+<style>
+.cmp{background:var(--panel);border-top:1px solid var(--line)}
+.cmp h2{font-size:clamp(28px,4vw,40px)}
+.verdict{font-size:clamp(18px,2.2vw,22px);margin:10px 0 0;max-width:60ch}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px;margin:22px 0}
+.board{border-radius:12px;padding:18px 20px;border:3px solid transparent;background:var(--bg)}
+.board.netto{border-color:var(--netto)}.board.rema{border-color:var(--rema)}.board.bilka{border-color:var(--bilka)}
+.board .lab{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.board big{display:block;font-size:clamp(40px,7vw,64px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;margin-top:8px}
+.board small{color:var(--mute);font-size:14px}
+.board.win{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--good)}
+.win-badge{font-size:13px;font-weight:700;color:#fff;background:var(--good);padding:2px 8px;border-radius:4px}
+.knobs{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.knob{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.knob>span{font-weight:600}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--plum)}
+.scroll{overflow-x:auto;margin-top:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:14px;color:var(--mute);font-weight:600;padding:8px;border-bottom:2px solid var(--ink)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:right}
+td .sub{display:block;font-size:13px;color:var(--mute)}
+td.best{font-weight:700}
+tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
+.diff{font-weight:700;color:var(--good)}
+@media(max-width:700px){.boards{gap:10px}.board{padding:14px}}
+.fee{display:inline-flex;align-items:center;gap:6px}.fee input{width:5.5em;min-height:44px;font-size:16px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left;flex:none}.stack td:first-child{font-weight:700;text-align:left}.stack td:first-child::before{content:none}}
+</style>
+<section class="band cmp" id="compare">
+ <div class="wrap">
+  <h2>Netto, REMA 1000 or BilkaToGo?</h2>
+  <p class="verdict" id="verdict"></p>
+  <div class="boards" id="boards"></div>
+  <div class="knobs">
+   <div class="knob"><span>Only switch store if an item saves more than</span>
+    <span class="step"><button type="button" id="thMinus" aria-label="Lower limit">−</button><output id="thV">10 kr</output><button type="button" id="thPlus" aria-label="Higher limit">+</button></span></div>
+   <div class="knob"><span>Main store</span>
+    <div class="sw" role="group" aria-label="Main store" id="mainSw"><button type="button" data-m="auto">Cheapest</button><button type="button" data-m="netto">Netto</button><button type="button" data-m="rema">REMA 1000</button><button type="button" data-m="bilka">BilkaToGo</button></div></div>
+   <div class="knob"><span>Compare</span><label class="chk"><input type="checkbox" data-use="netto"> Netto</label><label class="chk"><input type="checkbox" data-use="rema"> REMA 1000</label><label class="chk"><input type="checkbox" data-use="bilka"> BilkaToGo</label></div>
+   <label class="knob fee" for="fee"><span>BilkaToGo pick-up fee</span><input id="fee" type="number" inputmode="decimal" min="0" max="200" step="1"> kr</label>
+   <label class="chk"><input type="checkbox" id="pantry"> Rice, flour, spices and sauces are already at home</label>
+  </div>
+  <div class="scroll">
+   <table class="stack"><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+  </div>
+  <p class="fine">Prices: Netto and REMA offers are from the week 51 ads; REMA's normal shelf prices are from shop.rema1000.dk, checked 13 Dec, and BilkaToGo's from bilkatogo.dk (meat and fish re-checked 13 Dec). BilkaToGo shows general prices when you're not logged in, and some have extra multi-buy deals not counted here. BilkaToGo is counted as order online, pick up yourself. I couldn't find a current pick-up fee, so it's set to 0 kr; check it at checkout and type it in if there is one. Netto has no online price list, so items Netto doesn't have on offer are marked "not checked" and counted at REMA's price. You buy whole packs, so totals include leftovers. Loose vegetables are priced by weight. Some offers have a per-customer limit, e.g. 6 packs of hakket grisekød per day at Netto and 6 kyllingebrystfilet per day at REMA; REMA's frozen rødspættefileter are a limited "partivare".</p>
+ </div>
+</section>
+
+<style>
+.shophead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:end;margin-bottom:22px}
+.shophead h2{font-size:clamp(28px,4vw,38px)}
+.shophead p{margin:6px 0 0;color:var(--mute)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.col{background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.col h3{font-size:20px;padding:14px 16px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.col.netto h3{background:var(--netto);color:#2a2200}
+.col.rema h3{background:var(--rema);color:#fff}
+.col.bilka h3{background:var(--bilka);color:#04263d}
+.col h3 small{font-size:14px;font-weight:500;letter-spacing:0;opacity:.85;display:block;margin-top:4px}
+.col ul{list-style:none;margin:0;padding:4px 0}
+.col li label{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;padding:9px 16px;align-items:start;cursor:pointer}
+.col li input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--plum)}
+.col li .q{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.col li .p{display:block;font-size:13px;color:var(--mute)}
+.col li.done .n{text-decoration:line-through;color:var(--mute)}
+.copied{font-size:14px;color:var(--plumhi);min-width:5em}
+.rema-btn{background:var(--rema);color:#fff;border-color:var(--rema)}
+.rema-btn:hover{filter:brightness(1.15)}
+.bmsg{margin:-8px 0 18px;padding:12px 14px;border-radius:8px;background:color-mix(in srgb,var(--rema) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--rema) 35%,transparent);max-width:75ch}
+.bmsg[hidden]{display:none}
+.slink{color:inherit;text-decoration:underline;text-decoration-color:var(--plumhi);text-underline-offset:3px}
+.col .hint{font-size:13px;color:var(--mute);padding:8px 16px 0;margin:0}
+</style>
+<section class="band shop">
+ <div class="wrap">
+  <div class="shophead">
+   <div>
+    <h2>Shopping list</h2>
+    <p id="shopSub">Split by where to buy, using your limit above.</p><p style="margin:4px 0 0;color:var(--mute);font-size:14px">Tick what you want, then press the blue button to send it to your REMA basket.</p>
+   </div>
+   <div class="mctl"><button type="button" class="btn rema-btn" id="toRema">Add ticked to REMA basket</button><button type="button" class="btn" id="copy">Copy list</button><button type="button" class="btn" id="uncheck">Clear ticks</button><span class="copied" id="copied" aria-live="polite"></span></div>
+  </div>
+  <p class="bmsg" id="bmsg" role="status" hidden></p>
+  <div class="cols" id="cols"></div>
+  <p class="fine">Netto offers run Sat 12 – Fri 18 Dec, REMA 1000 offers Sun 13 – Sat 19 Dec. BilkaToGo prices are online prices on 13 Dec and can change. Shop for the weekend before they end. Salt, pepper, oil and sugar are assumed at home.</p>
+ </div>
+</section>
+
+<script>
+{
+const SN={netto:"Netto",rema:"REMA 1000",bilka:"BilkaToGo"};
+const ST=["netto","rema","bilka"];
+const SRCH={rema:"https://shop.rema1000.dk/soeg?q=",bilka:"https://www.bilkatogo.dk/s/?query="};
+// BilkaToGo prices, bilkatogo.dk 6 Dec 2026, meat/fish spot-checked 13 Dec (not logged in)
+const BK={gris:["Hakket grisekød 8-12%, 500 g",500,27.95,"r"],okse:["Hakket oksekød 4-7%, 350 g",350,44.95,"r"],kyl:["Salling kyllingebrystfilet, 650 g",650,64.95,"r"],morb:["Mørbrad af gris, 1 kg",1000,135,"r"],flaesk:["Flæsk i skiver, 1,2 kg",1200,135,"r"],kot:["Koteletter, 400 g",400,39.95,"r"],med:["Medister, 500 g",500,27.95,"r"],steg:["Flæskesteg, 4,2 kg",4200,79,"r"],and:["Salling andebryst, 160 g",160,24.95,"r"],fisk:["Salling panerede fisk, 400 g",400,26,"r"],laks:["Skagen food laksestykke, 600 g",600,99,"r"],underl:["Kyllingelårfilet u. skind, 700 g",700,64.95,"r"],rodsp:["Rødspættefileter, 225 g",225,49,"r"],bacon:["Salling bacon i skiver, 300 g",300,19.95,"r"],aeg:["Dava skrabeæg, 15 stk",15,26,"r"],smor:["Egelykke smør, 200 g",200,9.95,"r"],kart:["Samsø kartofler, 1,5 kg",1500,20,"r"],rodk:["Samsø syltet rødkål, 690 g",690,14.95,"r"],log:["Løg, 1 kg (ca. 8 stk)",8,12,"r"],rodfr:["Blandede rodfrugter øko, 1,3 kg",1300,18,"r"],tom:["Tomater, 500 g",500,16,"r"],gul:["Orangerødder, 200 g",200,9,"r"],salat:["Icebergsalat, 1 stk",1,13,"r"],gronk:["Grønkål øko, 400 g",400,20,"r"],champ:["Champignon, 250 g",250,16,"r"],persille:["Persille, 1 bundt",1,10,"r"],dild:["Dild, 1 bundt",1,10,"r"],purlog:["Purløg, 1 bundt",1,10,"r"],citron:["Citron, 1 stk",1,5,"r"],flkart:["Salling flødekartofler, 700 g",700,18,"r"],flode:["Arla madlavningsfløde 8%, 250 ml",2.5,13.95,"r"],maelk:["Salling letmælk, 1 l",10,11.05,"r"],mozz:["Fellino mozzarella, 125 g",1,7.95,"r"],fraiche:["Arla fraiche 13%, 200 g",200,13.75,"r"],boller:["Hatting brioche burgerboller, 300 g (ca. 4 stk)",4,18,"r"],rugbrod:["Kohberg solsikkerugbrød, 750 g (ca. 20 skiver)",20,22.5,"r"],remo:["Salling remoulade, 400 g",1,12.12,"r"],sauce:["Salling brun sauce, 390 ml",1,16.75,"r"],hkyl:["Rose hakket kylling 7-10%, 1 kg",1000,39,"o"],skinke:["Slagteren hakket grisekød 4-7%, 400 g",400,29.95,"r"],sej:["Alaska sej loin (frost), 400 g",400,49,"r"],broc:["Broccolibuketter øko, 400 g",400,13.95,"r"],spinat:["Salling hakket spinat, 900 g",900,15.95,"r"],parm:["Zanetti Grana Padano, 200 g",200,38,"r"],tortilla:["Salling tortillas, 370 g (ca. 8 stk)",8,10.95,"r"],kidney:["Røde kidneybønner, 240 g",240,7.15,"r"],kikaert:["Kikærter øko, 240 g",240,7,"r"],htom:["Hakkede tomater, 400 g",400,6.95,"r"],majs:["Majs, 285 g",285,7.95,"r"],pasta:["Penne rigate, 500 g",500,8.72,"r"],chutney:["Salling mangochutney, 370 g",1,21,"r"],schili:["Santa Maria sød chilisauce, 200 ml",1,16,"o"],taco:["Salling taco-krydderi, 40 g",1,6,"r"],hytte:["Salling hytteost 1,5%, 450 g",450,21.94,"r"],skyr:["Salling skyr naturel, 1 kg",1000,19.95,"r"],cheddar:["Salling revet cheddar, 150 g",150,16,"r"],peber:["Rød peberfrugt, 1 stk",1,9,"r"],ketch:["Heinz ketchup, 460 g",1,15,"r"],vin:["Svansø dijon vinaigrette, 300 ml",1,20,"r"],mel:["Hvedemel, 2 kg",2000,9.95,"r"],pizdej:["Salling pizzadej, 400 g",400,10.95,"r"],passata:["Salling passata, 500 g",500,8.69,"r"],ris:["Jasminris, 1 kg",1000,16.52,"r"],karry:["Karry, 90 g",1,6,"r"],paprika:["Sød paprika, 100 g",1,6.75,"r"],rasp:["Salling rasp, 500 g",500,7.5,"r"],sennep:["Salling sennep, 400 g",1,9.25,"r"],bouillon:["Salling bouillon, 100 g",1,5.5,"r"]};
+// key: [name, unit, pantry, Netto product or null, REMA product]; product: [label, pack size in unit, price, flag] flag o=offer r=shelf price l=loose (price per size)
+const IT={
+ gris:["Hakket grisekød 8-12%","g",0,["Hakket dansk grisekød 8-12%, 300 g",300,10,"o"],["HK grisekød 8-12%, 500 g",500,24.95,"r"]],
+ skinke:["Hakket skinkekød 4-7%","g",0,null,["HK skinkekød 4-7% (frilandsgris), 400 g",400,20,"o"]],
+ okse:["Hakket oksekød 4-7%","g",0,null,["HK oksekød 4-7%, 350 g",350,39.95,"r"]],
+ kyl:["Kyllingebrystfilet","g",0,["Dansk kyllingefilet, 800 g",800,59,"o"],["REMA 1000 kyllingebrystfilet, 450 g",450,29,"o"]],
+ morb:["Svinemørbrad","g",0,null,["Frilandsgris mørbrad 400-500 g",400,36,"o"]],
+ flaesk:["Stegeflæsk i skiver","g",0,["Flæsk i skiver, 1000 g",1000,45,"o"],["Frilandsgris stegeflæsk, 300 g",300,29,"o"]],
+ kot:["Koteletter","g",0,["Koteletter, 1000 g",1000,45,"o"],["Frilandsgris herregårds koteletter, 340 g",340,29,"o"]],
+ med:["Medister","g",0,["Julemedister, 400 g",400,10,"o"],["Julemedister, 500 g",500,24.95,"r"]],
+ steg:["Flæskesteg","g",0,["Ovnklar flæskesteg, pr. ½ kg",500,7.95,"o"],["Flæskesteg ovnklar (frost), 2,25 kg",2250,31.28,"r"]],
+ and:["Andebryst","g",0,["Salling Princip berberi andebryst, 300 g",300,59,"o"],["Andebryst (frost), 160 g",160,15,"o"]],
+ fisk:["Paneret fisk","g",0,["Navito panerede fisk, 400 g",400,15,"o"],["Ovnklare danske rødspættefileter (frost), 300 g",300,15,"o"]],
+ laks:["Laks","g",0,["Netto fersk laksestykke, 600 g",600,89,"o"],["Laksefileter, 225 g",225,43.95,"r"]],
+ underl:["Kyllingelårkød","g",0,["Udbenede kyllingeoverlår, 400 g",400,25,"o"],["Kyllingelårfilet, 400 g",400,29.95,"r"]],
+ rodsp:["Rødspætter","g",0,null,["Store vesterhavsrødspætter (frost), 500 g",500,59.95,"r"]],
+ bacon:["Bacon","g",0,["Brunchy bacon i skiver, 100 g",100,5,"o"],["Bacon i skiver, 150 g",150,9.97,"r"]],
+ aeg:["Æg","stk",0,null,["Skrabeæg, 10 stk",10,31.95,"r"]],
+ smor:["Smør","g",0,["Kærgården, 200 g",200,7.5,"o"],["Lurpak smør, 200 g",200,7,"o"]],
+ kart:["Kartofler","g",0,null,["Skrællekartofler, 2 kg",2000,18,"r"]],
+ rodk:["Rødkål","g",0,["Beauvais herregårds rødkål, 720 g",720,10,"o"],["REMA 1000 klassisk rødkål, 950 g",950,15,"o"]],
+ log:["Løg","stk",0,["Danske løg, 1 kg (ca. 8 stk)",8,5,"o"],["Danske rødløg, 500 g (ca. 4 stk)",4,5,"o"]],
+ rodfr:["Rodfrugter","g",0,null,["Øko. rodfrugter, løs vægt",1000,15,"l"]],
+ tom:["Tomater","g",0,null,["Tomater, løs vægt",1000,30,"l"]],
+ gul:["Gulerødder","g",0,["ØGO danske gulerødder, 800 g",800,14,"o"],["Danske gulerødder, 1 kg",1000,6,"o"]],
+ salat:["Salat","stk",0,null,["Icebergsalat, 1 stk",1,13,"r"]],
+ gronk:["Grønkål","g",0,null,["Snittet grønkål, 250 g",250,15,"o"]],
+ champ:["Champignon","g",0,null,["Champignon, 250 g",250,15,"r"]],
+ persille:["Persille","bundt",0,null,["Persille, 1 bundt",1,10,"r"]],
+ dild:["Dild","bundt",0,null,["Dild, 1 bundt",1,10,"r"]],
+ purlog:["Purløg","bundt",0,null,["Purløg, 1 bundt",1,10,"r"]],
+ citron:["Citron","stk",0,null,["Øko. citroner, 250 g (ca. 2 stk)",2,7,"o"]],
+ flkart:["Flødekartofler","g",0,["Næmt flødekartofler, 700 g",700,15,"o"],["REMA 1000 flødekartofler, 700 g",700,15,"o"]],
+ flode:["Madlavningsfløde","dl",0,["Løgismose økologisk fløde, 250 ml",2.5,15,"o"],["Karolines Køkken madlavningsfløde 15%, 250 ml",2.5,13.95,"r"]],
+ maelk:["Mælk","dl",0,null,["REMA 1000 letmælk, 1 l",10,10.95,"r"]],
+ mozz:["Mozzarella","stk",0,null,["Mozzarella, 125 g",1,6.95,"r"]],
+ fraiche:["Fraiche","g",0,null,["REMA 1000 fraiche 9%, 500 g",500,17.95,"r"]],
+ boller:["Brioche burgerboller","stk",0,null,["Brioche burgerboller, 360 g (ca. 4 stk)",4,18,"r"]],
+ rugbrod:["Rugbrød","skiver",0,["Kohberg rugbrød, 750 g (ca. 20 skiver)",20,9,"o"],["Schulstad solsikkerugbrød, 950 g (ca. 24 skiver)",24,8,"o"]],
+ remo:["Remoulade","pk",0,["Graasten remoulade i tube, 150 g",1,9,"o"],["Graasten remoulade, 375 g",1,12,"o"]],
+ sauce:["Sauce til and","pk",0,["Løgismose andesauce",1,18,"o"],["REMA 1000 andesauce, 300 g",1,12,"o"]],
+ hkyl:["Hakket kyllingekød","g",0,["Dansk hakket kyllingekød 7-10%, 800 g",800,49,"o"],["REMA 1000 HK kyllingekød 4-7%, 400 g",400,20,"o"]],
+ sej:["Mørksejfilet","g",0,null,["Fersk mørksejfilet, 225 g",225,42.95,"r"]],
+ broc:["Broccoli","g",0,null,["Øko. broccoli (frost), 400 g",400,13.95,"r"]],
+ spinat:["Hakket spinat (frost)","g",0,null,["Hakket spinat, 750 g",750,9.95,"r"]],
+ parm:["Grana Padano","g",0,["Zanetti Grana Padano, 200 g",200,35,"o"],["Ambrosi Grana Padano, 200 g",200,37.95,"r"]],
+ tortilla:["Tortillas","stk",0,null,["Hvedetortillas, 370 g (ca. 8 stk)",8,10.7,"r"]],
+ kidney:["Kidneybønner","g",1,null,["Kidneybønner i lage, 240 g",240,7.15,"r"]],
+ kikaert:["Kikærter","g",1,null,["Øko. kikærter, 240 g",240,7.86,"r"]],
+ htom:["Hakkede tomater","g",1,["Mutti hakkede tomater 3-pak, 1200 g",1200,33,"o"],["Hakkede tomater, 400 g",400,6.37,"r"]],
+ majs:["Majs","g",1,null,["Majs, 285 g",285,7.91,"r"]],
+ pasta:["Pasta","g",1,null,["Penne rigate, 500 g",500,8.72,"r"]],
+ chutney:["Mango chutney","pk",1,null,["Mango chutney, 250 g",1,13.66,"r"]],
+ schili:["Sweet chili sauce","pk",1,null,["Sweet chili, 430 g",1,12.74,"r"]],
+ taco:["Taco-krydderi","pk",1,null,["Taco spice mix, 40 g",1,5.25,"r"]],
+ hytte:["Hytteost 1,5%","g",0,null,["Mammen hytteost 1,5%, 450 g",450,14.92,"r"]],
+ skyr:["Skyr naturel","g",0,["Cheasy skyr, 1 kg",1000,22,"o"],["REMA 1000 skyr naturel, 1 kg",1000,19.95,"r"]],
+ cheddar:["Revet ost","g",0,null,["Revet cheddar, 150 g",150,14.95,"r"]],
+ peber:["Peberfrugt","stk",0,null,["Rød peberfrugt, 1 stk",1,9,"r"]],
+ ketch:["Ketchup","pk",1,null,["REMA 1000 tomatketchup, 520 g",1,8.8,"r"]],
+ vin:["Vinaigrette","pk",1,null,["Nemt & Grønt fransk vinaigrette",1,5,"r"]],
+ mel:["Hvedemel","g",1,null,["Hvedemel, 2 kg",2000,9.95,"r"]],
+ pizdej:["Pizzadej","g",0,null,["Pizzadej (Humlum), 400 g",400,10.95,"r"]],
+ passata:["Passata","g",1,null,["Tomat passata, 500 g",500,8.69,"r"]],
+ ris:["Ris","g",1,["Kitchen Joy jasminris, 750 g",750,10,"o"],["Jasminris, 1 kg",1000,15.02,"r"]],
+ karry:["Karry","pk",1,null,["Madras karry, 80 g",1,5.25,"r"]],
+ paprika:["Paprika","pk",1,null,["Sød paprika, 60 g",1,12.75,"r"]],
+ rasp:["Rasp","g",1,null,["Rasp, 500 g",500,7.5,"r"]],
+ sennep:["Sennep","pk",1,null,["Sennep, 400 g",1,9.15,"r"]],
+ bouillon:["Bouillon","pk",1,null,["Bouillon, 100 g",1,5.5,"r"]]
+};
+// ingredient: [key, qty, perPerson(1) or perMeal(0)]
+const M=[
+ {id:"bolognese",t:25,n:"Spaghetti bolognese med magert skinkekød",en:"Lean pork bolognese with pasta and grated carrot",i:[["skinke",200,1],["log",.25,1],["gul",60,1],["htom",100,1],["passata",50,1],["pasta",100,1],["bouillon",.2,0]],s:["Boil the pasta.","Brown the mince well in a hot pan with chopped onion.","Add grated carrot, chopped tomatoes, passata and a little stock; simmer 12–15 min.","Season with salt and pepper and serve over the pasta."]},
+ {id:"skinkefrik",t:30,n:"Magre frikadeller med kartofler og rødkål",en:"Lean pork meatballs with boiled potatoes and red cabbage",i:[["skinke",200,1],["log",.25,1],["aeg",.25,1],["mel",15,1],["maelk",.3,1],["kart",300,1],["rodk",75,1],["smor",30,0]],s:["Mix mince, grated onion, egg, flour, milk, salt and pepper; rest 10 min.","Boil the potatoes.","Shape with a wet spoon and fry in butter, about 5 min per side.","Serve with red cabbage and a quick gravy from the pan."]},
+ {id:"rodfisk",t:25,n:"Ovnbagte rødspættefileter med kartofler og skyrremoulade",en:"Oven-baked breaded plaice with potatoes and a skyr-remoulade dip",i:[["fisk",200,1],["kart",300,1],["skyr",75,1],["remo",.3,0],["gul",75,1],["citron",1,0]],s:["Boil the potatoes.","Bake the frozen fillets at 220 °C for about 15 min, as the pack says.","Stir skyr with a spoon of remoulade and a squeeze of lemon.","Serve with carrot sticks and lemon wedges."]},
+ {id:"karry",t:20,n:"Kylling i karry med ris",en:"Chicken in curry sauce with rice",i:[["kyl",175,1],["log",.25,1],["flode",.5,1],["karry",.25,0],["ris",90,1],["gul",75,1],["smor",20,0]],s:["Cook the rice.","Brown the curry in butter, add chopped onion, then the chicken in strips.","Pour in the cream, simmer 8–10 min and season.","Serve with rice and snack carrots."]},
+ {id:"medister",t:25,n:"Julemedister med grønlangkål",en:"Christmas sausage with creamed kale and potatoes",i:[["med",150,1],["gronk",100,1],["kart",300,1],["maelk",1,1],["mel",10,1],["smor",20,1]],s:["Boil the potatoes.","Fry the medister on medium heat, about 15 min, turning often.","Melt butter, whisk in flour and milk to a white sauce, stir in the kale and warm through.","Season with salt, pepper and a pinch of sugar."]},
+ {id:"fisk",t:30,n:"Paneret fisk med remoulade og rodfrugter",en:"Breaded fish with remoulade and roasted root veg",i:[["fisk",200,1],["remo",.5,0],["rodfr",250,1],["citron",1,0]],s:["Oven to 220 °C. Cut the root veg in wedges, toss in oil and salt, roast 30 min.","Bake the fish for the last 12–15 min.","Serve with remoulade and lemon."]},
+ {id:"morbrad",t:25,n:"Mørbradgryde med ris",en:"Pork tenderloin in creamy mushroom sauce",i:[["morb",175,1],["flode",.5,1],["champ",50,1],["log",.25,1],["ris",90,1],["salat",.25,1],["paprika",.2,0]],s:["Cook the rice.","Slice the tenderloin into medallions and brown them; take out.","Fry onion and mushrooms, add paprika and cream, return the meat and simmer 10 min.","Serve with rice and salad."]},
+ {id:"pizza",t:25,n:"Pizza på færdig dej",en:"Quick pizza on ready-made dough",i:[["pizdej",160,1],["passata",50,1],["mozz",.5,1],["tom",100,1],["bacon",30,1],["salat",.25,1]],s:["Oven to 250 °C with the tray inside.","Roll out the dough on baking paper and spread passata.","Top with sliced tomato, bacon and torn mozzarella.","Bake 10–12 min. Serve with a quick salad."]},
+ {id:"and",t:30,n:"Andebryst med rødkål og flødekartofler",en:"Duck breast with red cabbage and creamy potatoes",i:[["and",175,1],["rodk",75,1],["flkart",150,1],["sauce",1,0]],s:["Score the skin, salt well and fry skin-side down 8 min on medium heat.","Finish in the oven at 180 °C for 8–10 min, rest 5 min, slice. Frozen duck must thaw first.","Heat the flødekartofler, red cabbage and sauce."]},
+ {id:"steg",t:90,n:"Flæskesteg med brunede kartofler",en:"Danish roast pork with caramelised potatoes and red cabbage",i:[["steg",250,1],["kart",300,1],["rodk",75,1],["smor",30,0],["bouillon",.2,0]],s:["Roast the flæskesteg as the pack says, usually 200 °C for about 1½ hours; turn up for crackling at the end.","Boil small potatoes, cool, then caramelise in melted sugar and butter.","Make gravy from the pan juices with stock.","Serve with red cabbage."]},
+ {id:"frikadeller",t:30,n:"Frikadeller med kartofler og rødkål",en:"Danish meatballs with potatoes and red cabbage",i:[["gris",175,1],["log",.25,1],["aeg",.25,1],["mel",15,1],["maelk",.3,1],["kart",300,1],["rodk",75,1],["smor",30,0]],s:["Mix mince, grated onion, egg, flour, milk, salt and pepper; rest 15 min.","Boil the potatoes.","Shape with a spoon and fry in butter, about 5 min per side.","Serve with red cabbage and gravy from the pan."]},
+ {id:"flaesk",t:30,n:"Stegt flæsk med persillesovs",en:"Crispy pork belly with parsley sauce",i:[["flaesk",200,1],["kart",300,1],["maelk",1,1],["mel",10,1],["persille",1,0],["smor",20,0]],s:["Boil the potatoes.","Fry the slices crisp, or bake at 200 °C on a rack for 30 min.","Make a white sauce of butter, flour and milk; stir in plenty of chopped parsley."]},
+ {id:"burger",t:30,n:"Burgere med rodfrugtfritter",en:"Burgers with root-veg fries",i:[["okse",175,1],["boller",1,1],["salat",.25,1],["tom",50,1],["rodfr",200,1],["ketch",.3,0],["log",.25,1]],s:["Oven to 220 °C, cut root veg into fries, roast 30 min.","Shape patties, salt well, fry 3–4 min per side.","Toast the buns and build with salad, tomato, onion and ketchup."]},
+ {id:"underl",t:30,n:"Kyllingelår med ovnrodfrugter",en:"Pan-fried chicken thigh with roasted root veg",i:[["underl",175,1],["rodfr",250,1],["salat",.25,1],["vin",1,0],["paprika",.2,0]],s:["Oven to 225 °C. Cut the root veg into small cubes, toss in oil and salt, roast 25 min.","Season the chicken with paprika and salt; fry in a hot pan 10–12 min until cooked through.","Serve with salad and vinaigrette."]},
+ {id:"aeggekage",t:20,n:"Æggekage med bacon",en:"Danish omelette with bacon on rye",i:[["aeg",3,1],["bacon",50,1],["maelk",.3,1],["tom",50,1],["purlog",1,0],["rugbrod",2,1],["sennep",.2,0]],s:["Fry the bacon crisp; set aside.","Whisk eggs, milk, a little flour and salt; pour into the pan on low heat with a lid until set.","Top with bacon, tomato and chives. Serve with rye bread and mustard."]},
+ {id:"laks",t:25,n:"Ovnbagt laks med kartofler",en:"Oven-baked salmon with potatoes and dill dressing",i:[["laks",175,1],["kart",300,1],["tom",50,1],["fraiche",200,0],["dild",1,0],["citron",1,0]],s:["Boil the potatoes.","Bake the salmon at 200 °C for 12–15 min with salt and lemon.","Stir dill, lemon and salt into the fraiche.","Serve with tomatoes."]},
+ {id:"rodsp",t:25,n:"Stegte rødspætter med persillekartofler",en:"Pan-fried plaice with parsley potatoes",i:[["rodsp",250,1],["rasp",15,1],["mel",10,1],["kart",300,1],["remo",.5,0],["persille",1,0],["smor",40,0],["citron",1,0]],s:["Boil the potatoes and toss in butter and parsley.","Turn the fish in flour and breadcrumbs, salt it.","Fry in plenty of butter 3–4 min per side.","Serve with lemon and remoulade."]},
+ {id:"kot",t:25,n:"Koteletter i flødesauce med ris",en:"Pork chops in creamy paprika sauce with rice",i:[["kot",225,1],["flode",.5,1],["log",.25,1],["ris",90,1],["paprika",.2,0],["gul",75,1]],s:["Cook the rice.","Fry the chops 3–4 min per side; take out.","Fry onion with paprika in the pan, add cream, put the chops back and simmer 5 min.","Serve with rice and carrots."]},
+ {id:"mango",t:20,ins:"RetNemt",n:"Kylling i mangochutney med ris",en:"Chicken in a mango chutney sauce with rice and broccoli",i:[["kyl",175,1],["log",.25,1],["chutney",.5,0],["karry",.2,0],["fraiche",200,0],["ris",90,1],["broc",100,1]],s:["Cook the rice.","Fry the chicken in strips with chopped onion and a little curry, 6–8 min.","Stir in chutney, fraiche and a splash of water and simmer 5 min.","Steam the broccoli and serve."]},
+ {id:"citron",t:20,ins:"RetNemt",n:"Citronkylling med pasta og spinat",en:"Lemony chicken thigh with pasta, spinach and parmesan",i:[["underl",175,1],["pasta",100,1],["spinat",75,1],["citron",1,0],["parm",15,1],["smor",20,0]],s:["Boil the pasta.","Fry the chicken 10–12 min with salt, pepper and lemon zest.","Warm the spinach in the pan with butter and lemon juice, toss in the pasta.","Top with chicken and grated parmesan."]},
+ {id:"catalan",t:30,ins:"RetNemt",n:"Kyllingegryde med tomat og kikærter",en:"Spanish-style chicken stew with tomato, chickpeas and paprika",i:[["underl",175,1],["log",.25,1],["htom",100,1],["kikaert",60,1],["paprika",.3,0],["ris",75,1]],s:["Cook the rice.","Brown the chicken pieces, add onion and plenty of paprika.","Add chopped tomatoes and chickpeas and simmer 15 min.","Season and serve over rice."]},
+ {id:"mexi",t:25,ins:"RetNemt",n:"Pasta med mexi-kødsovs",en:"Pasta with a Tex-Mex beef and bean sauce",i:[["okse",175,1],["log",.25,1],["htom",100,1],["kidney",60,1],["majs",40,1],["taco",.3,0],["pasta",100,1]],s:["Boil the pasta.","Brown the mince with onion and taco spice.","Add tomatoes, beans and corn; simmer 10 min.","Serve over the pasta."]},
+ {id:"burrito",t:25,ins:"HelloFresh",n:"Burrito bowl med hakket kylling",en:"Chicken burrito bowl with rice, beans, corn and fraiche",i:[["hkyl",175,1],["ris",90,1],["kidney",60,1],["majs",40,1],["tom",60,1],["salat",.2,1],["fraiche",200,0],["taco",.3,0]],s:["Cook the rice.","Brown the chicken mince with taco spice and a splash of water.","Warm beans and corn; chop tomato and salad.","Build bowls: rice, chicken, beans, corn, salad, a spoon of fraiche."]},
+ {id:"schili",t:20,ins:"HelloFresh",n:"Sweet chili-kylling med ris og broccoli",en:"Sweet chili chicken mince bowl with rice and greens",i:[["hkyl",175,1],["ris",90,1],["broc",120,1],["gul",50,1],["schili",.4,0]],s:["Cook the rice.","Brown the chicken mince until golden.","Stir in sweet chili sauce and a splash of water.","Serve with steamed broccoli and carrots."]},
+ {id:"tacos",t:20,ins:"HelloFresh",n:"Bløde tacos med svinekød",en:"Soft pork tacos with salad, corn and fraiche",i:[["gris",150,1],["tortilla",2,1],["taco",.3,0],["salat",.2,1],["tom",60,1],["majs",40,1],["fraiche",200,0]],s:["Brown the mince with taco spice and a splash of water.","Warm the tortillas in a dry pan.","Chop salad and tomato.","Fill and fold with fraiche and corn."]},
+ {id:"sej",t:25,ins:"RetNemt",n:"Sej i tomat- og kikærtegryde",en:"White fish baked on a tomato and chickpea stew",i:[["sej",200,1],["log",.25,1],["htom",100,1],["kikaert",60,1],["spinat",50,1],["citron",1,0],["ris",75,1]],s:["Cook the rice.","Soften onion, add tomatoes, chickpeas and spinach and simmer 5 min.","Lay the fish on top, cover and cook 8–10 min until it flakes.","Finish with lemon."]},
+ {id:"lakspasta",t:20,ins:"RetNemt",n:"Laks med cremet spinatpasta",en:"Salmon with creamy spinach pasta",i:[["laks",150,1],["pasta",90,1],["spinat",75,1],["fraiche",200,0],["citron",1,0],["parm",10,1]],s:["Boil the pasta.","Fry or bake the salmon 8–10 min.","Warm spinach with fraiche, lemon and parmesan; toss with the pasta.","Serve with the salmon on top."]},
+ {id:"kebabris",t:25,ins:"Rene Macapili",n:"Cremet kyllingekebab med ris",en:"Kebab-spiced chicken with rice and a skyr dressing",i:[["kyl",175,1],["log",.25,1],["paprika",.3,0],["karry",.2,0],["ris",90,1],["skyr",75,1],["tom",60,1],["salat",.2,1]],s:["Cook the rice.","Fry the chicken in thin strips with onion, paprika, a little curry, salt and pepper.","Stir skyr with a pinch of salt and garlic for the dressing.","Serve chicken over rice with tomato, salad and dressing."]},
+ {id:"protpizza",t:20,ins:"Rene Macapili",n:"Proteinpizza på tortilla",en:"Thin protein pizza on tortillas with chicken and mozzarella",i:[["tortilla",2,1],["passata",40,1],["hkyl",125,1],["mozz",.5,1],["peber",.25,1],["paprika",.2,0]],s:["Oven to 225 °C.","Brown the chicken mince with paprika and salt.","Spread passata on the tortillas, add chicken, pepper strips and torn mozzarella.","Bake 8–10 min until crisp."]},
+ {id:"taerte",t:30,ins:"Rene Macapili",n:"Proteinrig grøntsagstærte uden bund",en:"Crustless veggie egg bake with cottage cheese, served with rye bread",i:[["aeg",2.5,1],["hytte",100,1],["broc",100,1],["peber",.25,1],["gul",50,1],["cheddar",20,1],["rugbrod",2,1]],s:["Oven to 200 °C.","Chop the vegetables small and spread in a greased dish.","Whisk eggs, cottage cheese, salt and pepper; pour over and top with cheese.","Bake 22–25 min until set. Serve with rye bread."]}
+];
+// approx. nutrition [kcal, protein, carbs, fat] per 100 g for g items, per dl for dl, else per unit
+const NUT={gris:[180,19,0,11],okse:[135,21,0,5.5],kyl:[106,23.5,0,1.3],morb:[110,22,0,2.5],flaesk:[290,16,0,25],kot:[190,20,0,12],med:[280,13,1,25],steg:[220,18,0,16],and:[200,19,0,14],fisk:[200,12,15,10],laks:[200,20,0,13],underl:[150,18,0,8.5],rodsp:[85,17,0,1.5],bacon:[300,14,1,27],aeg:[85,7.5,.3,5.8],smor:[740,.6,.6,82],kart:[75,2,16,.1],rodk:[60,1,13,.2],log:[45,1.4,9,.1],rodfr:[40,1,8,.2],tom:[20,.9,3,.2],gul:[35,.8,7,.2],salat:[70,4,10,1],gronk:[45,4,4,.9],champ:[22,3,.5,.3],persille:[0,0,0,0],dild:[0,0,0,0],purlog:[0,0,0,0],citron:[15,.5,3,0],flkart:[130,2.5,13,7.5],flode:[150,3,4,13],maelk:[46,3.5,4.8,1.5],mozz:[250,20,1,18],fraiche:[150,3,4,13],boller:[220,7,38,5],rugbrod:[100,3.5,17,1.5],remo:[1100,2,30,105],sauce:[200,3,20,12],ketch:[460,5,110,.5],vin:[150,0,5,15],mel:[340,10,70,1.5],pizdej:[270,8,50,4],passata:[30,1.5,5,.2],ris:[355,7,79,.6],karry:[0,0,0,0],paprika:[0,0,0,0],rasp:[380,12,74,3],sennep:[400,24,20,24],bouillon:[0,0,0,0],hkyl:[115,20,0,4],skinke:[125,20,0,5],sej:[80,18,0,.8],broc:[34,3,4,.4],spinat:[25,3,1,.4],parm:[390,33,0,28],tortilla:[140,4,23,3.5],kidney:[100,7,14,.5],kikaert:[120,7,16,2.5],htom:[22,1.2,3.5,.2],majs:[80,2.5,15,1],pasta:[355,12,72,1.5],chutney:[600,1,150,1],schili:[900,1,210,3],taco:[80,2,15,1],hytte:[70,12,3.5,1.5],skyr:[62,11,4,.2],cheddar:[400,25,1,33],peber:[30,1,6,.3]};
+const macro=(m,ppl)=>{const t=[0,0,0,0];for(const[k,q,pp]of m.i){const a=pp?q:q/ppl,f=IT[k][1]==="g"?a/100:a,n=NUT[k]||[0,0,0,0];for(let j=0;j<4;j++)t[j]+=n[j]*f}return t};
+const okT=m=>!S.tmax||m.t<=S.tmax;
+const DAYS=[["Mon","14 Dec"],["Tue","15 Dec"],["Wed","16 Dec"],["Thu","17 Dec"],["Fri","18 Dec"],["Sat","19 Dec"],["Sun","20 Dec"]];
+const DEF={home:[1,1,1,1,1,1,1],ppl:[2,3,4,2,4,2,2],meal:["bolognese","kebabris","morbrad","burrito","protpizza","skinkefrik","citron"],all:4,tick:{},th:10,main:"rema",pantry:0,fee:0,use:{netto:1,rema:1,bilka:1},tmax:30,tg:{kcal:2750,p:160,c:355,f:75,share:35,plate:1.25}};
+const KEY="familymealplan-w51-v1";const WEEK=51;
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S=clone(DEF);
+try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&v.meal&&v.meal.length===7&&v.meal.every(id=>M.some(m=>m.id===id))){S=Object.assign(clone(DEF),v);S.tg=Object.assign(clone(DEF.tg),v.tg||{});S.use=Object.assign(clone(DEF.use),v.use||{})}}catch(e){}
+let DB=null,dbT=null,dbBusy=false,dbAgain=false;
+const syncDB=async()=>{if(!DB)return;if(dbBusy){dbAgain=true;return}dbBusy=true;try{await DB.doc("plan/state").set({state:JSON.stringify(S),week:WEEK,savedAt:new Date().toLocaleString("da-DK")})}catch(e){}dbBusy=false;if(dbAgain){dbAgain=false;syncDB()}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(dbT);dbT=setTimeout(syncDB,1500)};
+const byId=Object.fromEntries(M.map(m=>[m.id,m]));
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const kr=n=>(Math.round(n*100)/100).toFixed(2).replace(".",",")+" kr";
+const kr0=n=>Math.round(n)+" kr";
+const dk=n=>String(Math.round(n*10)/10).replace(".",",");
+const fmtQ=(q,u)=>u==="g"?(q>=1000?dk(q/1000)+" kg":Math.round(q)+" g"):u==="dl"?dk(q)+" dl":u==="pk"?"":dk(Math.ceil(q*4)/4)+" "+u;
+// product for a store; Netto falls back to REMA's product, marked unchecked
+const prod=(k,s)=>{const it=IT[k];if(s==="rema")return{p:it[4],chk:1};if(s==="bilka")return BK[k]?{p:BK[k],chk:1}:{p:it[4],chk:0};return it[3]?{p:it[3],chk:1}:{p:it[4],chk:0}};
+const buy=(p,q)=>{const[l,size,price,f]=p;if(f==="l"){return{n:q/size,cost:q/size*price,loose:1}}const n=Math.max(1,Math.ceil(q/size-1e-9));return{n,cost:n*price}};
+
+function need(){
+ const agg={};
+ DAYS.forEach((d,i)=>{if(!S.home[i])return;const p=S.ppl[i];for(const[k,q,pp]of byId[S.meal[i]].i){agg[k]=(agg[k]||0)+(pp?q*p:q)}});
+ return agg;
+}
+function analyse(){
+ const agg=need(),rows=[],tot={netto:0,rema:0,bilka:0};
+ let used=ST.filter(x=>S.use[x]);if(!used.length)used=ST.slice();
+ for(const k in agg){
+  if(S.pantry&&IT[k][2])continue;
+  const q=agg[k],P={},b={};
+  for(const x of ST){P[x]=prod(k,x);b[x]=buy(P[x].p,q);tot[x]+=b[x].cost}
+  rows.push({k,q,P,b});
+ }
+ if(rows.length)tot.bilka+=S.fee;
+ const main=(S.main!=="auto"&&used.includes(S.main))?S.main:used.reduce((a,x)=>tot[x]<tot[a]?x:a,used[0]);
+ const others=used.filter(x=>x!==main);
+ for(const r of rows){
+  const c=x=>r.b[x].cost;
+  const ck=used.filter(x=>r.P[x].chk),mn=Math.min(...ck.map(c)),bestS=ck.filter(x=>c(x)<mn+.005);r.cheaper=bestS.length===1&&ck.length>1?bestS[0]:"";
+  r.diff=Math.max(...used.map(c))-Math.min(...used.map(c));
+  let o=null;for(const x of others){if(!r.P[x].chk)continue;if(o===null||c(x)<c(o))o=x}
+  r.at=(o&&c(main)-c(o)>S.th)?o:main;r.save=r.at===main?0:c(main)-c(r.at);
+ }
+ if(main!=="bilka"){const bs=rows.filter(r=>r.at==="bilka");const sv=bs.reduce((a,r)=>a+r.save,0);if(bs.length&&sv<=S.fee)for(const r of bs){r.at=main;r.save=0}}
+ const stops=[...new Set(rows.map(r=>r.at))].filter(x=>x!==main);
+ let split=rows.reduce((a,r)=>a+r.b[r.at].cost,0)+((main==="bilka"||stops.includes("bilka"))&&rows.length?S.fee:0);
+ rows.sort((a,b)=>b.diff-a.diff||IT[a.k][0].localeCompare(IT[b.k][0],"da"));
+ return{rows,tot,used,main,others,stops,split,moved:rows.filter(r=>r.at!==main).length,save:tot[main]-split};
+}
+const perMeal=(m,p,store)=>m.i.reduce((s,[k,q,pp])=>{if(S.pantry&&IT[k][2])return s;const pr=prod(k,store).p;return s+(pp?q*p:q)/pr[1]*pr[2]},0);
+
+const rowsEl=document.getElementById("rows");
+const MLAB=[["kcal","kcal",""],["p","Protein"," g"],["c","Carbs"," g"],["f","Fat"," g"]];
+const dinT=()=>MLAB.map(([k])=>S.tg[k]*S.tg.share/100);
+function macHTML(m,ppl){
+ const v=macro(m,ppl).map(x=>x*S.tg.plate),T=dinT();
+ return `<div class="mac" aria-label="Your plate compared with your dinner target">${MLAB.map(([k,l,u],j)=>{const pc=T[j]?Math.round(v[j]/T[j]*100):0;const cls=k==="p"?(pc>=85?"ok":"low"):"";return `<div class="${cls}"><span>${l}</span> <b class="num">${Math.round(v[j])}${u}</b><i><b style="width:${Math.min(100,pc)}%"></b></i><small class="num">${pc}% of dinner target</small></div>`}).join("")}</div>`;
+}
+function renderNut(){
+ const home=S.home.map((h,i)=>h?i:-1).filter(i=>i>=0),T=dinT();
+ const el=document.getElementById("nutSum");
+ if(!home.length){el.innerHTML="";return}
+ const avg=[0,0,0,0];for(const i of home){const v=macro(byId[S.meal[i]],S.ppl[i]);for(let j=0;j<4;j++)avg[j]+=v[j]*S.tg.plate/home.length}
+ const pp=Math.round(avg[1]/T[1]*100),low=home.filter(i=>macro(byId[S.meal[i]],S.ppl[i])[1]*S.tg.plate<T[1]*.85).map(i=>DAYS[i][0]);
+ el.innerHTML=`<div class="nsum">${MLAB.map(([k,l,u],j)=>`<div><span>${l}</span><big class="num">${Math.round(avg[j])}${u}</big><small>${Math.round(avg[j]/T[j]*100)}% of dinner target · ${Math.round(avg[j]/S.tg[k]*100)}% of the day</small></div>`).join("")}</div>
+ <p class="nnote">${pp>=85?`On average your dinners hit your dinner protein target.`:`Average dinner gives ${pp}% of your dinner protein target.`}${low.length?` Low on protein: ${low.join(", ")}. Take a bigger share of the meat, or raise "your plate".`:""}</p>`;
+}
+function renderRows(A){
+ rowsEl.innerHTML=DAYS.map((d,i)=>{
+  const home=!!S.home[i],m=byId[S.meal[i]];
+  const opts=M.filter(okT).map(x=>`<option value="${x.id}"${x.id===m.id?" selected":""}>${esc(x.n)}</option>`).join("");
+  const c=perMeal(m,S.ppl[i],A.main);
+  const meal=home?`<h3>${esc(m.n)}</h3><p class="en">${esc(m.en)} · <span class="nw">${m.t} min</span>${m.ins?` · <span class="nw">idea from ${esc(m.ins)}</span>`:""}</p>
+   ${macHTML(m,S.ppl[i])}
+   <p class="cost">About <b>${kr0(c)}</b> for ${S.ppl[i]}, ${kr0(c/S.ppl[i])} a person, at ${SN[A.main]}</p>
+   <div class="mctl"><label class="sr" for="sel${i}">Dinner for ${d[0]}</label><select id="sel${i}" data-i="${i}">${opts}</select><button type="button" class="btn" data-swap="${i}">Swap</button></div>
+   <details class="rec"><summary>Recipe</summary><ol>${m.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`
+   :`<p class="offnote">Eating out</p>`;
+  return `<li class="row${home?"":" off"}">
+   <div class="day"><b>${d[0]}</b><span>${d[1]}</span></div>
+   <div class="ctl">
+    <div class="sw" role="group" aria-label="${d[0]} at home?"><button type="button" data-home="${i}" data-v="1" aria-pressed="${home}">Home</button><button type="button" data-home="${i}" data-v="0" aria-pressed="${!home}">Out</button></div>
+    ${home?`<div class="ppl"><span class="step"><button type="button" data-p="${i}" data-d="-1" aria-label="Fewer people on ${d[0]}">−</button><output>${S.ppl[i]}</output><button type="button" data-p="${i}" data-d="1" aria-label="More people on ${d[0]}">+</button></span>people</div>`:""}
+   </div>
+   <div class="meal">${meal}</div></li>`}).join("");
+}
+
+function renderCompare(A){
+ const win=A.used.reduce((a,x)=>A.tot[x]<A.tot[a]?x:a,A.used[0]);
+ document.getElementById("boards").innerHTML=A.used.map(s=>`<div class="board ${s}${s===win?" win":""}"><div class="lab"><span class="tag ${s}">${SN[s]}</span>${s===win?`<span class="win-badge">Cheapest</span>`:""}</div><big>${kr0(A.tot[s])}</big><small>Everything at ${SN[s]}${s==="bilka"?(S.fee?`, incl. ${kr0(S.fee)} pick-up fee`:", pick-up"):""}</small></div>`).join("");
+ let v;
+ if(!A.rows.length)v="Nobody is home this week, so there's nothing to buy.";
+ else{
+  const gap=A.tot[A.main]-Math.min(...A.used.filter(x=>x!==A.main).map(x=>A.tot[x]).concat([A.tot[A.main]]));
+  const head=A.main===win?`It's the cheapest for the whole week`:`It costs ${kr0(A.tot[A.main]-A.tot[win])} more than ${SN[win]} for the whole week`;
+  if(!A.stops.length)v=`Do it all at <b>${SN[A.main]}</b>. ${head}, and no item saves more than ${S.th} kr elsewhere${A.used.includes("bilka")&&A.main!=="bilka"?" (BilkaToGo savings must also beat its pick-up fee)":""}.`;
+  else v=`Shop at <b>${SN[A.main]}</b> and get ${A.moved} item${A.moved>1?"s":""} at ${A.stops.map(x=>SN[x]).join(" and ")} to save <b>${kr0(A.save)}</b> more (total ${kr0(A.split)}). ${head}. Not worth the extra stop? Raise the limit.`;
+ }
+ document.getElementById("verdict").innerHTML=v;
+ document.getElementById("thV").textContent=S.th+" kr";
+ document.querySelectorAll("#mainSw button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===S.main)));
+ document.querySelectorAll("[data-use]").forEach(c=>c.checked=!!S.use[c.dataset.use]);
+ document.getElementById("pantry").checked=!!S.pantry;
+ document.getElementById("thead").innerHTML=`<tr><th>Item</th><th class="r">You need</th>${A.used.map(x=>`<th class="r">${SN[x]}</th>`).join("")}<th>Buy at</th></tr>`;
+ const cell=(b,P,best,lab)=>`<td class="r${best?" best":""}" data-l="${lab}"><span class="num">${P.chk?"":"≈ "}${kr(b.cost)}</span><span class="sub">${P.chk?`${b.loose?"":b.n+" × "}${esc(P.p[0])}${P.p[3]==="o"?" (offer)":""}`:"not checked, REMA price"}</span></td>`;
+ document.getElementById("tbody").innerHTML=A.rows.map(r=>{
+  const it=IT[r.k],q=fmtQ(r.q,it[1]);
+  return `<tr class="${r.at!==A.main?"move":""}"><td>${esc(it[0])}</td><td class="r num" data-l="You need">${q||"1 pk"}</td>${A.used.map(x=>cell(r.b[x],r.P[x],r.cheaper===x,SN[x])).join("")}<td data-l="Buy at"><span class="tag ${r.at}">${SN[r.at]}</span>${r.at!==A.main?` <span class="diff">−${kr0(r.save)}</span>`:""}</td></tr>`}).join("");
+}
+
+const colsEl=document.getElementById("cols");
+let LAST=null;
+function renderList(A){
+ const g={netto:[],rema:[],bilka:[]};
+ for(const r of A.rows){const b=r.b[r.at],P=r.P[r.at].p;g[r.at].push({k:r.k,name:IT[r.k][0],pack:P[0],n:b.n,loose:b.loose,q:fmtQ(r.q,IT[r.k][1]),cost:b.cost})}
+ const order=[A.main,...A.stops].filter(s=>g[s].length);LAST={g,order};
+ document.getElementById("shopSub").textContent=order.length>1?`Main shop at ${SN[A.main]}, plus ${order.slice(1).map(x=>SN[x]).join(" and ")} where it saves more than ${S.th} kr.`:`One shop at ${SN[A.main]} covers everything.`;
+ colsEl.innerHTML=order.map(s=>{const sum=g[s].reduce((a,x)=>a+x.cost,0)+(s==="bilka"?S.fee:0);return `<div class="col ${s}"><h3><span>${SN[s]}<small>${s===A.main?"Main shop":"Worth the extra stop"}${s==="bilka"?(S.fee?`, incl. ${kr0(S.fee)} pick-up fee`:", order online and pick up"):""}</small></span><span class="num">${kr0(sum)}</span></h3>${s==="rema"?`<p class="hint">Tap an item to find it on REMA's site and add it to your REMA list.</p>`:s==="bilka"?`<p class="hint">Tap an item to open it on BilkaToGo and add it to your basket.</p>`:""}<ul>${g[s].map(x=>{const on=!!S.tick[x.k];return `<li class="${on?"done":""}"><label><input type="checkbox" data-t="${x.k}"${on?" checked":""}><span class="n">${SRCH[s]?`<a class="slink" href="${SRCH[s]}${encodeURIComponent(x.pack.split(",")[0])}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)}<span class="p">${x.loose?esc(x.q)+" loose":x.n+" × "+esc(x.pack)}</span></span><span class="q">${kr(x.cost)}</span></label></li>`}).join("")}</ul></div>`}).join("");
+}
+function totals(){
+ let d=0,p=0;S.home.forEach((h,i)=>{if(h){d++;p+=S.ppl[i]}});
+ document.getElementById("tDin").textContent=d;document.getElementById("tPor").textContent=p;
+ document.getElementById("allN").textContent=S.all;
+}
+let LASTA=null;
+function all(){S.meal.forEach((id,i)=>{if(!okT(byId[id]))S.meal[i]=nextMeal(i)});const A=analyse();LASTA=A;renderNut();renderRows(A);renderCompare(A);renderList(A);totals();save()}
+
+function nextMeal(i){
+ const used=new Set(S.meal.filter((m,j)=>j!==i&&S.home[j]));
+ const start=M.findIndex(m=>m.id===S.meal[i]);
+ for(let k=1;k<=M.length;k++){const c=M[(start+k)%M.length];if(okT(c)&&!used.has(c.id))return c.id}
+ for(let k=1;k<=M.length;k++){const c=M[(start+k)%M.length];if(okT(c))return c.id}
+ return S.meal[i];
+}
+rowsEl.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.home){S.home[+b.dataset.home]=+b.dataset.v;all()}
+ else if(b.dataset.p){const i=+b.dataset.p;S.ppl[i]=Math.max(1,Math.min(12,S.ppl[i]+ +b.dataset.d));all()}
+ else if(b.dataset.swap){const i=+b.dataset.swap;S.meal[i]=nextMeal(i);all();document.querySelector(`[data-swap="${i}"]`)?.focus()}
+});
+rowsEl.addEventListener("change",e=>{const s=e.target.closest("select");if(s){S.meal[+s.dataset.i]=s.value;all();document.getElementById("sel"+s.dataset.i)?.focus()}});
+colsEl.addEventListener("change",e=>{const c=e.target.closest("input[data-t]");if(!c)return;if(c.checked)S.tick[c.dataset.t]=1;else delete S.tick[c.dataset.t];c.closest("li").classList.toggle("done",c.checked);save()});
+document.getElementById("thMinus").onclick=()=>{S.th=Math.max(0,S.th-5);all()};
+document.getElementById("thPlus").onclick=()=>{S.th=Math.min(100,S.th+5);all()};
+document.getElementById("mainSw").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(b){S.main=b.dataset.m;all()}});
+document.querySelectorAll("[data-use]").forEach(c=>c.onchange=()=>{S.use[c.dataset.use]=c.checked?1:0;all()});
+const feeEl=document.getElementById("fee");feeEl.value=S.fee;feeEl.oninput=()=>{const v=parseFloat(feeEl.value);if(isFinite(v)&&v>=0){S.fee=v;all()}};
+document.getElementById("pantry").onchange=e=>{S.pantry=e.target.checked?1:0;all()};
+document.getElementById("allMinus").onclick=()=>{S.all=Math.max(1,S.all-1);totals();save()};
+document.getElementById("allPlus").onclick=()=>{S.all=Math.min(12,S.all+1);totals();save()};
+document.getElementById("applyAll").onclick=()=>{S.ppl=S.ppl.map(()=>S.all);all()};
+document.getElementById("shuffle").onclick=()=>{
+ const pool=M.filter(okT).map(m=>m.id);for(let k=pool.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[pool[k],pool[j]]=[pool[j],pool[k]]}
+ S.meal=DAYS.map((d,i)=>pool[i%pool.length]);all()};
+document.getElementById("reset").onclick=()=>{S=clone(DEF);feeEl.value=S.fee;document.querySelectorAll("[data-tg]").forEach(x=>x.value=S.tg[x.dataset.tg]);document.getElementById("tmax").value=String(S.tmax);all()};
+document.getElementById("uncheck").onclick=()=>{S.tick={};all()};
+document.getElementById("copy").onclick=async()=>{
+ const L=LAST||{g:{},order:[]},g=L.g;
+ const txt=L.order.map(s=>SN[s].toUpperCase()+"\n"+g[s].map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack} (${kr(x.cost)})`).join("\n")).join("\n\n");
+ const out=document.getElementById("copied");
+ try{await navigator.clipboard.writeText(txt);out.textContent="Copied"}catch(e){out.textContent="Copy blocked"}
+ setTimeout(()=>out.textContent="",2500)};
+document.getElementById("tmax").onchange=e=>{S.tmax=+e.target.value;all()};
+document.querySelectorAll("[data-tg]").forEach(inp=>{inp.value=S.tg[inp.dataset.tg];inp.addEventListener("input",()=>{const v=parseFloat(inp.value);if(isFinite(v)&&v>0){S.tg[inp.dataset.tg]=v;all()}})});
+document.getElementById("tmax").value=String(S.tmax);
+const bmsg=document.getElementById("bmsg");
+const say=t=>{bmsg.hidden=false;bmsg.textContent=t};
+document.getElementById("toRema").onclick=async()=>{
+ const A=LASTA;if(!A)return;
+ const rows=A.rows.filter(r=>S.tick[r.k]);
+ if(!rows.length){say("Tick the items you want in the shopping list first.");return}
+ const items=rows.map(r=>{const P=prod(r.k,"rema").p,b=buy(P,r.q);return{key:r.k,item:IT[r.k][0],product:P[0],packs:b.loose?Math.max(1,Math.round(r.q/120)):b.n,loose:!!b.loose,need:fmtQ(r.q,IT[r.k][1])||"1 pk",price:Math.round(b.cost*100)/100}});
+ const total=items.reduce((a,x)=>a+x.price,0);
+ if(!DB){const txt="Fill my REMA basket with:\n"+items.map(x=>`- ${x.packs} × ${x.product}`).join("\n");try{await navigator.clipboard.writeText(txt);say(`Copied ${items.length} items. Paste them into the chat with Claude and ask it to fill your REMA basket.`)}catch(e){say("Couldn't save or copy the list here. Use Copy list and paste it to Claude.")}return}
+ try{await DB.doc("basket/rema").set({items:JSON.stringify(items),count:items.length,total:Math.round(total),status:"waiting",savedAt:new Date().toLocaleString("da-DK")});say(`Saved ${items.length} items (about ${kr0(total)} at REMA prices). Now write "fill my REMA basket" to Claude in the chat, and it will add them to your REMA basket in Chrome. You check out and pay yourself.`)}catch(e){say("Couldn't save the list just now. Try again in a moment.")}
+};
+(async()=>{try{const d=await window.claude?.use?.("db");if(!d)return;DB=d;let had=false;try{had=!!localStorage.getItem(KEY)}catch(e){}if(!had){const snap=await DB.doc("plan/state").get();const v=snap&&(snap.data?snap.data():snap);if(v&&v.state){const o=JSON.parse(v.state);if(v.week!==WEEK){o.meal=clone(DEF.meal);o.tick={}}if(o.meal&&o.meal.length===7){S=Object.assign(clone(DEF),o);S.tg=Object.assign(clone(DEF.tg),o.tg||{});S.use=Object.assign(clone(DEF.use),o.use||{});document.querySelectorAll("[data-tg]").forEach(x=>x.value=S.tg[x.dataset.tg]);document.getElementById("tmax").value=String(S.tmax);feeEl.value=S.fee;all();return}}}syncDB()}catch(e){}})();
+all();
+}
+</script>
+</body>
+</html>
