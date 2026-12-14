@@ -36,7 +36,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<script>(function(){var d=document.documentElement,k={mac:"dinnerplan-showmacros",price:"dinnerplan-showprices",shop:"dinnerplan-showshop"};for(var n in k){var on=false;try{on=localStorage.getItem(k[n])==="1"}catch(e){}if(!on)d.classList.add("no"+n)}})();</script>
+<script>(function(){var d=document.documentElement,k={mac:"dinnerplan-showmacros",price:"dinnerplan-showprices",shop:"dinnerplan-showshop"};try{if(!localStorage.getItem("dinnerplan-ghtoken"))d.classList.add("ro")}catch(e){d.classList.add("ro")}for(var n in k){var on=false;try{on=localStorage.getItem(k[n])==="1"}catch(e){}if(!on)d.classList.add("no"+n)}})();</script>
 </head>
 <body>
 <nav class="jump" aria-label="Gå til"><a href="#plan">Aftensmad</a><a href="#nutrition">Makroer</a><a href="#compare">Butikker</a><a href="#shop">Indkøbsliste</a></nav>
@@ -67,13 +67,16 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
  <div class="wrap hero">
   <p class="kicker">Uge 51 · 14.–20. december</p>
   <h1>Vores madplan</h1>
+  <p class="estat" id="editStat" role="status"></p>
   <p class="sum" aria-live="polite"><b id="tDin">0</b> aftener hjemme <span aria-hidden="true">·</span> <b id="tPor">0</b> portioner</p>
   <details class="settings" id="settings">
    <summary>Indstillinger</summary>
    <div class="set">
-    <div class="srow"><span>Personer pr. dag</span><span class="sctl"><span class="step"><button type="button" id="allMinus" aria-label="Færre personer">−</button><output id="allN">4</output><button type="button" id="allPlus" aria-label="Flere personer">+</button></span><button type="button" class="mini" id="applyAll">Brug</button></span></div>
-    <div class="srow"><label for="tmax">Maks. tilberedningstid</label><select id="tmax" class="pick"><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="0">Alle</option></select></div>
-    <div class="srow"><span>Retter</span><span class="sctl"><button type="button" class="mini" id="shuffle">Bland</button><button type="button" class="mini" id="reset">Nulstil</button></span></div>
+    <div class="srow" id="rowPpl"><span>Personer pr. dag</span><span class="sctl"><span class="step"><button type="button" id="allMinus" aria-label="Færre personer">−</button><output id="allN">4</output><button type="button" id="allPlus" aria-label="Flere personer">+</button></span><button type="button" class="mini" id="applyAll">Brug</button></span></div>
+    <div class="srow" id="rowTmax"><label for="tmax">Maks. tilberedningstid</label><select id="tmax" class="pick"><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="0">Alle</option></select></div>
+    <div class="srow" id="rowRet"><span>Retter</span><span class="sctl"><button type="button" class="mini" id="shuffle">Bland</button><button type="button" class="mini" id="reset">Nulstil</button></span></div>
+    <div class="srow edit" id="rowEdit"><span id="editLab">Redigér for familien</span><span class="sctl"><button type="button" class="mini" id="editBtn">Lås op</button></span>
+     <div class="editbox" id="editBox" hidden><label for="tokIn">Indsæt din GitHub-nøgle</label><span class="sctl"><input id="tokIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="mini" id="tokSave">Gem</button></span><p class="emsg" id="tokMsg" role="status"></p></div></div>
     <div class="srow vis"><span>Vis på denne telefon</span><div class="shows" role="group" aria-label="Vis på denne telefon"><label class="macsw" for="showMac"><input type="checkbox" id="showMac" data-show="mac" role="switch"><span>Makroer</span></label><label class="macsw" for="showPrice"><input type="checkbox" id="showPrice" data-show="price" role="switch"><span>Priser</span></label><label class="macsw" for="showShop"><input type="checkbox" id="showShop" data-show="shop" role="switch"><span>Indkøbsliste</span></label></div></div>
    </div>
   </details>
@@ -115,7 +118,7 @@ details.rec ol{margin:6px 0 0;padding-left:1.3em;max-width:68ch}
 <main class="band week" id="plan">
  <div class="wrap">
   <ol class="rows" id="rows"></ol>
-  <p class="fine">Udgangspunktet er en almindelig uge: hjemme hver dag, 2–4 personer. Ret det til jeres familie. Dine valg bliver husket i denne browser.</p>
+  <p class="fine">Planen, og hvem der er hjemme, er den samme på hele familiens telefoner.</p>
  </div>
 </main>
 <p class="applink"><a href="app.html">📱 Sådan får du madplanen som app på telefonen</a></p>
@@ -376,7 +379,7 @@ let S=clone(DEF);
 try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&v.meal&&v.meal.length===7&&v.meal.every(id=>M.some(m=>m.id===id))){S=Object.assign(clone(DEF),v);S.tg=Object.assign(clone(DEF.tg),v.tg||{});S.use=Object.assign(clone(DEF.use),v.use||{})}}catch(e){}
 let DB=null,dbT=null,dbBusy=false,dbAgain=false;
 const syncDB=async()=>{if(!DB)return;if(dbBusy){dbAgain=true;return}dbBusy=true;try{await DB.doc("plan/state").set({state:JSON.stringify(S),week:WEEK,savedAt:new Date().toLocaleString("da-DK")})}catch(e){}dbBusy=false;if(dbAgain){dbAgain=false;syncDB()}};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(dbT);dbT=setTimeout(syncDB,1500)};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof queuePush==="function")queuePush();clearTimeout(dbT);dbT=setTimeout(syncDB,1500)};
 const byId=Object.fromEntries(M.map(m=>[m.id,m]));
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const kr=n=>(Math.round(n*100)/100).toFixed(2).replace(".",",")+" kr";
@@ -494,7 +497,7 @@ function totals(){
  document.getElementById("allN").textContent=S.all;
 }
 let LASTA=null;
-function all(){S.meal.forEach((id,i)=>{if(!okT(byId[id]))S.meal[i]=nextMeal(i)});const A=analyse();LASTA=A;renderNut();renderRows(A);renderCompare(A);renderList(A);totals();save()}
+function all(){if(!document.documentElement.classList.contains("ro"))S.meal.forEach((id,i)=>{if(!okT(byId[id]))S.meal[i]=nextMeal(i)});const A=analyse();LASTA=A;renderNut();renderRows(A);renderCompare(A);renderList(A);totals();save()}
 
 function nextMeal(i){
  const used=new Set(S.meal.filter((m,j)=>j!==i&&S.home[j]));
@@ -547,6 +550,71 @@ document.getElementById("toRema").onclick=async()=>{
 };
 (async()=>{try{const d=await window.claude?.use?.("db");if(!d)return;DB=d;let had=false;try{had=!!localStorage.getItem(KEY)}catch(e){}if(!had){const snap=await DB.doc("plan/state").get();const v=snap&&(snap.data?snap.data():snap);if(v&&v.state){const o=JSON.parse(v.state);if(v.week!==WEEK){o.meal=clone(DEF.meal);o.tick={}}if(o.meal&&o.meal.length===7){S=Object.assign(clone(DEF),o);S.tg=Object.assign(clone(DEF.tg),o.tg||{});S.use=Object.assign(clone(DEF.use),o.use||{});document.querySelectorAll("[data-tg]").forEach(x=>x.value=S.tg[x.dataset.tg]);document.getElementById("tmax").value=String(S.tmax);feeEl.value=S.fee;all();return}}}syncDB()}catch(e){}})();
 all();
+
+// ---- Shared plan: one editor phone (with a GitHub key) writes plan.json; everyone else reads it
+var REPO="RTRacing24-ai/dinner-plan",TKEY="dinnerplan-ghtoken",API=`https://api.github.com/repos/${REPO}/contents/plan.json`;
+var TOKEN=null;try{TOKEN=localStorage.getItem(TKEY)}catch(e){}
+var lastPushed=null,pushT=null,sha=null,pushing=false,loaded=false;
+const htmlEl=document.documentElement;
+const hdr=()=>Object.assign({Accept:"application/vnd.github+json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{});
+const shared=()=>JSON.stringify({week:WEEK,meal:S.meal,home:S.home,ppl:S.ppl});
+const stat=t=>{const el=document.getElementById("editStat");if(el)el.textContent=t};
+const hhmm=()=>new Date().toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit"});
+function editUI(){
+ htmlEl.classList.toggle("ro",!TOKEN);
+ document.getElementById("editLab").textContent=TOKEN?"Du redigerer for familien":"Redigér for familien";
+ document.getElementById("editBtn").textContent=TOKEN?"Lås":"Lås op";
+ if(!TOKEN)stat("");
+}
+const b64=t=>btoa(unescape(encodeURIComponent(t)));
+const unb64=t=>decodeURIComponent(escape(atob(t.replace(/\s/g,""))));
+async function loadShared(){
+ let v=null;
+ try{const r=await fetch(API+"?ref=main&t="+Date.now(),{headers:hdr(),cache:"no-store"});if(r.ok){const j=await r.json();sha=j.sha;v=JSON.parse(unb64(j.content))}}catch(e){}
+ if(!v){try{const r=await fetch("plan.json?t="+Date.now(),{cache:"no-store"});if(r.ok)v=await r.json()}catch(e){}}
+ if(v&&v.week===WEEK&&Array.isArray(v.meal)&&v.meal.length===7&&v.meal.every(id=>byId[id])){
+  S.meal=v.meal.slice();
+  if(Array.isArray(v.home)&&v.home.length===7)S.home=v.home.map(x=>x?1:0);
+  if(Array.isArray(v.ppl)&&v.ppl.length===7)S.ppl=v.ppl.map(x=>Math.max(1,Math.min(12,+x||1)));
+  lastPushed=shared();loaded=true;all();
+ }else{loaded=true;if(TOKEN)queuePush()}
+}
+function queuePush(){if(!TOKEN||!loaded)return;clearTimeout(pushT);if(shared()!==lastPushed){stat("Gemmer om lidt…");pushT=setTimeout(pushShared,2000)}}
+async function pushShared(retry){
+ const body=shared();if(!TOKEN||body===lastPushed)return;
+ if(pushing){pushT=setTimeout(pushShared,1500);return}
+ pushing=true;stat("Gemmer for familien…");
+ try{
+  if(!sha){const r=await fetch(API+"?ref=main&t="+Date.now(),{headers:hdr(),cache:"no-store"});if(r.ok)sha=(await r.json()).sha}
+  const r=await fetch(API,{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},hdr()),body:JSON.stringify({message:"Plan opdateret fra telefonen",content:b64(body+"\n"),branch:"main",...(sha?{sha}:{})})});
+  if((r.status===409||r.status===422)&&!retry){sha=null;pushing=false;return pushShared(true)}
+  if(r.status===401||r.status===403){stat("Nøglen virker ikke længere. Lås op igen under Indstillinger.");pushing=false;return}
+  if(!r.ok)throw new Error(r.status);
+  const j=await r.json();sha=j.content&&j.content.sha;lastPushed=body;
+  stat("✓ Gemt for familien kl. "+hhmm()+". De andre ser det om ca. 1 minut.");
+ }catch(e){stat("Kunne ikke gemme lige nu. Prøver igen om lidt…");pushT=setTimeout(pushShared,15000)}
+ pushing=false;
+}
+document.getElementById("editBtn").onclick=()=>{
+ if(TOKEN){TOKEN=null;try{localStorage.removeItem(TKEY)}catch(e){}editUI();all();return}
+ const box=document.getElementById("editBox");box.hidden=!box.hidden;if(!box.hidden)document.getElementById("tokIn").focus();
+};
+document.getElementById("tokSave").onclick=async()=>{
+ const t=document.getElementById("tokIn").value.trim(),msg=document.getElementById("tokMsg");
+ if(!t){msg.textContent="Indsæt nøglen først.";return}
+ msg.textContent="Tjekker nøglen…";
+ try{
+  const r=await fetch(`https://api.github.com/repos/${REPO}`,{headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+t},cache:"no-store"});
+  const j=r.ok?await r.json():null;
+  if(!j||!j.permissions||!j.permissions.push){msg.textContent="Nøglen giver ikke lov til at skrive i dinner-plan. Tjek at den har Contents: Read and write.";return}
+ }catch(e){msg.textContent="Kunne ikke tjekke nøglen. Er du på nettet?";return}
+ TOKEN=t;try{localStorage.setItem(TKEY,t)}catch(e){}
+ document.getElementById("tokIn").value="";msg.textContent="";document.getElementById("editBox").hidden=true;
+ editUI();stat("✓ Låst op. Dine ændringer gemmes for hele familien.");
+ await loadShared();
+};
+editUI();
+loadShared();
 }
 </script>
 <style>
@@ -623,5 +691,25 @@ html{background:var(--plum)}
 @media (prefers-reduced-motion:reduce){.settings>summary::after{transition:none}}
 </style>
 <style>.applink{text-align:center;margin:0;padding:18px 20px 8px}.applink a{color:var(--plumhi);font-weight:600;text-underline-offset:3px}</style>
+<style>
+/* Shared plan: read-only for family, editor on one phone */
+html.ro .ctl,html.ro .mctl,html.ro #rowPpl,html.ro #rowTmax,html.ro #rowRet{display:none}
+html.ro .row{grid-template-columns:6.5em minmax(0,1fr)}
+@media(min-width:821px){html.ro .row{grid-template-columns:7.5em minmax(0,1fr)}}
+html.ro .meal{grid-column:auto}
+@media(max-width:820px){html.ro .meal{grid-column:1/-1}}
+html.ro #rowEdit{border-top:0}
+.estat{margin:8px 0 0!important;font-size:14px;color:#fff!important;font-weight:600}
+.estat:empty{display:none}
+.srow.edit{flex-wrap:wrap}
+.editbox{flex-basis:100%;padding:4px 0 12px;display:flex;flex-direction:column;gap:8px}
+.editbox[hidden]{display:none}
+.editbox label{font-size:14px}
+.editbox .sctl{width:100%}
+.editbox input{flex:1 1 auto;min-width:0;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #ffffff40;background:#ffffff12;color:#fff;font:inherit;font-size:16px}
+.editbox input::placeholder{color:#ffffff80}
+.emsg{margin:0;font-size:14px;color:#ffd7ef}
+.emsg:empty{display:none}
+</style>
 </body>
 </html>
