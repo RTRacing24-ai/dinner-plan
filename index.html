@@ -36,7 +36,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<script>try{if(localStorage.getItem("dinnerplan-showmacros")!=="1")document.documentElement.classList.add("nomac")}catch(e){document.documentElement.classList.add("nomac")}</script>
+<script>(function(){var d=document.documentElement,k={mac:"dinnerplan-showmacros",price:"dinnerplan-showprices",shop:"dinnerplan-showshop"};for(var n in k){var on=false;try{on=localStorage.getItem(k[n])==="1"}catch(e){}if(!on)d.classList.add("no"+n)}})();</script>
 </head>
 <body>
 <nav class="jump" aria-label="Jump to"><a href="#plan">Dinners</a><a href="#nutrition">Macros</a><a href="#compare">Stores</a><a href="#shop">Shopping list</a></nav>
@@ -81,7 +81,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
    <select id="tmax" class="btn"><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="0">Any</option></select>
    <button type="button" class="btn" id="shuffle">Shuffle dinners</button>
    <button type="button" class="btn" id="reset">Reset</button>
-   <label class="macsw" for="showMac"><input type="checkbox" id="showMac" role="switch"><span>Show macros</span></label>
+   <div class="shows" role="group" aria-label="Show on this phone"><label class="macsw" for="showMac"><input type="checkbox" id="showMac" data-show="mac" role="switch"><span>Macros</span></label><label class="macsw" for="showPrice"><input type="checkbox" id="showPrice" data-show="price" role="switch"><span>Prices</span></label><label class="macsw" for="showShop"><input type="checkbox" id="showShop" data-show="shop" role="switch"><span>Shopping list</span></label></div>
   </div>
  </div>
 </header>
@@ -580,15 +580,20 @@ html{scroll-behavior:smooth}
 <script>if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
 <style>
 html.nomac .mac,html.nomac #nutrition,html.nomac .jump a[href="#nutrition"]{display:none}
+html.noprice .cost,html.noprice #compare,html.noprice .jump a[href="#compare"]{display:none}
+html.noshop #shop,html.noshop .jump a[href="#shop"]{display:none}
+html.nomac.noprice.noshop .jump{display:none}
+.shows{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px}
+.shows::before{content:"Show:";color:#f0dcea;font-size:15px;font-weight:600}
 .macsw{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:#f0dcea;font-size:15px;user-select:none}
 .macsw input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:#ffffff33;border:1px solid #ffffff55;position:relative;margin:0;cursor:pointer;transition:background .15s}
 .macsw input::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
 .macsw input:checked{background:var(--plumhi)}
 .macsw input:checked::after{transform:translateX(18px)}
 .macsw input:focus-visible{outline:2px solid #fff;outline-offset:2px}
-@media(max-width:700px){.top .bar .macsw{grid-column:1/-1}}
+@media(max-width:700px){.top .bar .shows{grid-column:1/-1;gap:2px 16px}.shows::before{flex-basis:100%}}
 @media (prefers-reduced-motion:reduce){.macsw input,.macsw input::after{transition:none}}
 </style>
-<script>(function(){var c=document.getElementById("showMac");if(!c)return;c.checked=!document.documentElement.classList.contains("nomac");c.addEventListener("change",function(){document.documentElement.classList.toggle("nomac",!c.checked);try{localStorage.setItem("dinnerplan-showmacros",c.checked?"1":"0")}catch(e){}})})();</script>
+<script>(function(){var d=document.documentElement,k={mac:"dinnerplan-showmacros",price:"dinnerplan-showprices",shop:"dinnerplan-showshop"};document.querySelectorAll("[data-show]").forEach(function(c){var n=c.getAttribute("data-show");c.checked=!d.classList.contains("no"+n);c.addEventListener("change",function(){d.classList.toggle("no"+n,!c.checked);try{localStorage.setItem(k[n],c.checked?"1":"0")}catch(e){}})})})();</script>
 </body>
 </html>
