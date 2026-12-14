@@ -557,7 +557,7 @@ html{scroll-behavior:smooth}
 .itemcmp[open]>summary::after{content:"−"}
 @media(max-width:700px){
  .jump{display:flex;position:sticky;top:0;z-index:20;background:var(--plum);gap:2px;padding:6px max(3vw,8px);overflow-x:auto;box-shadow:0 2px 8px rgba(0,0,0,.18)}
- .jump a{flex:1 0 auto;color:#fff;text-decoration:none;font-weight:600;font-size:15px;min-height:40px;display:flex;align-items:center;justify-content:center;padding:0 10px;border-radius:8px}
+ .jump a{flex:1 0 auto;color:#fff;text-decoration:none;font-weight:600;font-size:15px;min-height:40px;display:flex;align-items:center;justify-content:center;padding:0 clamp(6px,2.4vw,10px);border-radius:8px;white-space:nowrap}
  .jump a:active{background:rgba(255,255,255,.18)}
  .mctl select{flex:1 1 0;min-width:0}
  #mainSw{display:grid;grid-template-columns:1fr 1fr;width:100%}
@@ -566,6 +566,13 @@ html{scroll-behavior:smooth}
  .slink{display:inline-block;padding-block:6px}
  small.num{font-size:13px}
  .rec>summary{min-height:44px;display:flex;align-items:center}
+ .top .bar{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px;align-items:center;width:100%;padding-top:16px;border-top:1px solid #ffffff33}
+ .top .bar>.nw,.top .bar>label{color:#f0dcea;font-size:15px;white-space:normal}
+ .top .bar .step,.top #tmax{justify-self:end}
+ .top #tmax{min-width:7.5em;font-size:16px}
+ .top #applyAll{grid-column:1/-1;width:100%}
+ .top #shuffle,.top #reset{width:100%;padding:0 8px;white-space:nowrap}
+ .top .tot{margin-top:-4px}
 }
 </style>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
