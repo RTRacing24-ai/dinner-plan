@@ -31,6 +31,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 </style>
 </head>
 <body>
+<nav class="jump" aria-label="Jump to"><a href="#plan">Dinners</a><a href="#nutrition">Macros</a><a href="#compare">Stores</a><a href="#shop">Shopping list</a></nav>
 
 <style>
 .top{background:var(--plum);color:#fff}
@@ -103,7 +104,7 @@ details.rec ol{margin:6px 0 0;padding-left:1.3em;max-width:68ch}
 @media(max-width:820px){.row{grid-template-columns:6.5em minmax(0,1fr)}.meal{grid-column:1/-1}.ctl{flex-direction:row;flex-wrap:wrap;align-items:center}}
 @media(max-width:600px){.row.off{padding-inline:8px}.day b{font-size:26px}}
 </style>
-<main class="band week">
+<main class="band week" id="plan">
  <div class="wrap">
   <ol class="rows" id="rows"></ol>
   <p class="fine">Default setup is your usual week: home every day, 2–4 people. Change it to fit your family. Your choices are remembered in this browser.</p>
@@ -193,9 +194,12 @@ tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
    <label class="knob fee" for="fee"><span>BilkaToGo pick-up fee</span><input id="fee" type="number" inputmode="decimal" min="0" max="200" step="1"> kr</label>
    <label class="chk"><input type="checkbox" id="pantry"> Rice, flour, spices and sauces are already at home</label>
   </div>
+  <details class="itemcmp" id="itemCmp"><summary>Price for each item in every store</summary>
   <div class="scroll">
    <table class="stack"><thead id="thead"></thead><tbody id="tbody"></tbody></table>
   </div>
+  </details>
+  <script>try{if(matchMedia("(min-width:701px)").matches)document.getElementById("itemCmp").open=true}catch(e){}</script>
   <p class="fine">Prices: Netto and REMA offers are from the week 51 ads; REMA's normal shelf prices are from shop.rema1000.dk, checked 13 Dec, and BilkaToGo's from bilkatogo.dk (meat and fish re-checked 13 Dec). BilkaToGo shows general prices when you're not logged in, and some have extra multi-buy deals not counted here. BilkaToGo is counted as order online, pick up yourself. I couldn't find a current pick-up fee, so it's set to 0 kr; check it at checkout and type it in if there is one. Netto has no online price list, so items Netto doesn't have on offer are marked "not checked" and counted at REMA's price. You buy whole packs, so totals include leftovers. Loose vegetables are priced by weight. Some offers have a per-customer limit, e.g. 6 packs of hakket grisekød per day at Netto and 6 kyllingebrystfilet per day at REMA; REMA's frozen rødspættefileter are a limited "partivare".</p>
  </div>
 </section>
@@ -225,7 +229,7 @@ tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
 .slink{color:inherit;text-decoration:underline;text-decoration-color:var(--plumhi);text-underline-offset:3px}
 .col .hint{font-size:13px;color:var(--mute);padding:8px 16px 0;margin:0}
 </style>
-<section class="band shop">
+<section class="band shop" id="shop">
  <div class="wrap">
   <div class="shophead">
    <div>
@@ -535,5 +539,27 @@ document.getElementById("toRema").onclick=async()=>{
 all();
 }
 </script>
+<style>
+/* Phone-friendly layout */
+.jump{display:none}
+html{scroll-behavior:smooth}
+#plan,#nutrition,#compare,#shop{scroll-margin-top:56px}
+.itemcmp>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center;gap:8px;list-style:none;border-top:1px solid var(--line);margin-top:16px}
+.itemcmp>summary::-webkit-details-marker{display:none}
+.itemcmp>summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--plumhi)}
+.itemcmp[open]>summary::after{content:"−"}
+@media(max-width:700px){
+ .jump{display:flex;position:sticky;top:0;z-index:20;background:var(--plum);gap:2px;padding:6px max(3vw,8px);overflow-x:auto;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+ .jump a{flex:1 0 auto;color:#fff;text-decoration:none;font-weight:600;font-size:15px;min-height:40px;display:flex;align-items:center;justify-content:center;padding:0 10px;border-radius:8px}
+ .jump a:active{background:rgba(255,255,255,.18)}
+ .mctl select{flex:1 1 0;min-width:0}
+ #mainSw{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ #mainSw button{min-height:44px;padding:0 8px}
+ .chk input,.col li input,input[type=checkbox]{width:24px;height:24px}
+ .slink{display:inline-block;padding-block:6px}
+ small.num{font-size:13px}
+ .rec>summary{min-height:44px;display:flex;align-items:center}
+}
+</style>
 </body>
 </html>
