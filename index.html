@@ -451,7 +451,7 @@ function renderRows(A){
    <details class="rec"><summary>Opskrift</summary><h4>Ingredienser til ${S.ppl[i]} ${S.ppl[i]===1?"person":"personer"}</h4><ul class="ing">${ingHTML(m,S.ppl[i])}</ul><p class="ingnote">Plus salt, peber og olie.</p><h4>Sådan gør du</h4><ol>${m.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`
    :`<p class="offnote">Spiser ude</p>`;
   return `<li class="row${home?"":" off"}">
-   <div class="day"><b>${d[0]}</b><span>${d[1]}</span></div>
+   <div class="day"><b>${d[0]}</b><span>${d[1]}</span>${home?`<span class="pplro">${S.ppl[i]} ${S.ppl[i]===1?"person":"personer"}</span>`:""}</div>
    <div class="ctl">
     <div class="sw" role="group" aria-label="Hjemme ${d[0]}?"><button type="button" data-home="${i}" data-v="1" aria-pressed="${home}">Hjemme</button><button type="button" data-home="${i}" data-v="0" aria-pressed="${!home}">Ude</button></div>
     ${home?`<div class="ppl"><span class="step"><button type="button" data-p="${i}" data-d="-1" aria-label="Færre personer ${d[0]}">−</button><output>${S.ppl[i]}</output><button type="button" data-p="${i}" data-d="1" aria-label="Flere personer ${d[0]}">+</button></span>personer</div>`:""}
@@ -710,6 +710,15 @@ html.ro #rowEdit{border-top:0}
 .editbox input::placeholder{color:#ffffff80}
 .emsg{margin:0;font-size:14px;color:#ffd7ef}
 .emsg:empty{display:none}
+</style>
+<style>
+.pplro{display:none}
+html.ro .day .pplro{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:3px 10px 3px 8px;border-radius:999px;background:color-mix(in srgb,var(--plumhi) 12%,transparent);color:var(--plumhi);font-size:14px;font-weight:700;white-space:nowrap}
+html.ro .day .pplro::before{content:"";width:15px;height:15px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='9' cy='8' r='4'/%3E%3Cpath d='M1 21c0-4.4 3.6-7 8-7s8 2.6 8 7z'/%3E%3Ccircle cx='17.5' cy='9' r='3'/%3E%3Cpath d='M17 14.2c3.6.3 6 2.6 6 6.8h-4.6c0-2.6-.5-4.9-1.4-6.8z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='9' cy='8' r='4'/%3E%3Cpath d='M1 21c0-4.4 3.6-7 8-7s8 2.6 8 7z'/%3E%3Ccircle cx='17.5' cy='9' r='3'/%3E%3Cpath d='M17 14.2c3.6.3 6 2.6 6 6.8h-4.6c0-2.6-.5-4.9-1.4-6.8z'/%3E%3C/svg%3E") center/contain no-repeat}
+html.ro .day span{display:block}
+html.ro .day .pplro{display:inline-flex}
+html.ro .day .pplro::before{flex:none}
+@media(max-width:820px){html.ro .day{display:flex;flex-wrap:nowrap;align-items:baseline;gap:10px;grid-column:1/-1}html.ro .day span{display:inline}html.ro .day .pplro{margin:0 0 0 auto;align-self:center}}
 </style>
 </body>
 </html>
