@@ -64,25 +64,19 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 @media(max-width:700px){.top .wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <header class="band top">
- <div class="wrap">
-  <div>
-   <h1>Vores madplan, uge 51</h1>
-   <p>Mandag 14. – søndag 20. december, lavet ud fra ugens tilbudsaviser fra Netto og REMA 1000. Vælg, hvem der er hjemme hver dag, og byt de retter, I ikke har lyst til.</p>
-  </div>
-  <div class="tot" aria-live="polite">
-   <div><b id="tDin">0</b><span>aftener hjemme</span></div>
-   <div><b id="tPor">0</b><span>portioner</span></div>
-  </div>
-  <div class="bar">
-   <span class="nw" style="color:#f0dcea;font-size:15px">Sæt alle dage til</span>
-   <span class="step"><button type="button" id="allMinus" aria-label="Færre personer">−</button><output id="allN">4</output><button type="button" id="allPlus" aria-label="Flere personer">+</button></span>
-   <button type="button" class="btn" id="applyAll">Brug på alle dage</button>
-   <label for="tmax" class="nw">Maks. tilberedningstid</label>
-   <select id="tmax" class="btn"><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="0">Alle</option></select>
-   <button type="button" class="btn" id="shuffle">Bland retterne</button>
-   <button type="button" class="btn" id="reset">Nulstil</button>
-   <div class="shows" role="group" aria-label="Vis på denne telefon"><label class="macsw" for="showMac"><input type="checkbox" id="showMac" data-show="mac" role="switch"><span>Makroer</span></label><label class="macsw" for="showPrice"><input type="checkbox" id="showPrice" data-show="price" role="switch"><span>Priser</span></label><label class="macsw" for="showShop"><input type="checkbox" id="showShop" data-show="shop" role="switch"><span>Indkøbsliste</span></label></div>
-  </div>
+ <div class="wrap hero">
+  <p class="kicker">Uge 51 · 14.–20. december</p>
+  <h1>Vores madplan</h1>
+  <p class="sum" aria-live="polite"><b id="tDin">0</b> aftener hjemme <span aria-hidden="true">·</span> <b id="tPor">0</b> portioner</p>
+  <details class="settings" id="settings">
+   <summary>Indstillinger</summary>
+   <div class="set">
+    <div class="srow"><span>Personer pr. dag</span><span class="sctl"><span class="step"><button type="button" id="allMinus" aria-label="Færre personer">−</button><output id="allN">4</output><button type="button" id="allPlus" aria-label="Flere personer">+</button></span><button type="button" class="mini" id="applyAll">Brug</button></span></div>
+    <div class="srow"><label for="tmax">Maks. tilberedningstid</label><select id="tmax" class="pick"><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="0">Alle</option></select></div>
+    <div class="srow"><span>Retter</span><span class="sctl"><button type="button" class="mini" id="shuffle">Bland</button><button type="button" class="mini" id="reset">Nulstil</button></span></div>
+    <div class="srow vis"><span>Vis på denne telefon</span><div class="shows" role="group" aria-label="Vis på denne telefon"><label class="macsw" for="showMac"><input type="checkbox" id="showMac" data-show="mac" role="switch"><span>Makroer</span></label><label class="macsw" for="showPrice"><input type="checkbox" id="showPrice" data-show="price" role="switch"><span>Priser</span></label><label class="macsw" for="showShop"><input type="checkbox" id="showShop" data-show="shop" role="switch"><span>Indkøbsliste</span></label></div></div>
+   </div>
+  </details>
  </div>
 </header>
 
@@ -574,13 +568,6 @@ html{scroll-behavior:smooth}
  .slink{display:inline-block;padding-block:6px}
  small.num{font-size:13px}
  .rec>summary{min-height:44px;display:flex;align-items:center}
- .top .bar{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px;align-items:center;width:100%;padding-top:16px;border-top:1px solid #ffffff33}
- .top .bar>.nw,.top .bar>label{color:#f0dcea;font-size:15px;white-space:normal}
- .top .bar .step,.top #tmax{justify-self:end}
- .top #tmax{min-width:7.5em;font-size:16px}
- .top #applyAll{grid-column:1/-1;width:100%}
- .top #shuffle,.top #reset{width:100%;padding:0 8px;white-space:nowrap}
- .top .tot{margin-top:-4px}
 }
 </style>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
@@ -590,16 +577,49 @@ html.noprice .cost,html.noprice #compare,html.noprice .jump a[href="#compare"]{d
 html.noshop #shop,html.noshop .jump a[href="#shop"]{display:none}
 html.nomac.noprice.noshop .jump{display:none}
 .shows{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px}
-.shows::before{content:"Vis:";color:#f0dcea;font-size:15px;font-weight:600}
 .macsw{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:#f0dcea;font-size:15px;user-select:none}
 .macsw input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:#ffffff33;border:1px solid #ffffff55;position:relative;margin:0;cursor:pointer;transition:background .15s}
 .macsw input::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
 .macsw input:checked{background:var(--plumhi)}
 .macsw input:checked::after{transform:translateX(18px)}
 .macsw input:focus-visible{outline:2px solid #fff;outline-offset:2px}
-@media(max-width:700px){.top .bar .shows{grid-column:1/-1;gap:2px 16px}.shows::before{flex-basis:100%}}
 @media (prefers-reduced-motion:reduce){.macsw input,.macsw input::after{transition:none}}
 </style>
 <script>(function(){var d=document.documentElement,k={mac:"dinnerplan-showmacros",price:"dinnerplan-showprices",shop:"dinnerplan-showshop"};document.querySelectorAll("[data-show]").forEach(function(c){var n=c.getAttribute("data-show");c.checked=!d.classList.contains("no"+n);c.addEventListener("change",function(){d.classList.toggle("no"+n,!c.checked);try{localStorage.setItem(k[n],c.checked?"1":"0")}catch(e){}})})})();</script>
+<style>
+/* Top section v2 */
+html{background:var(--plum)}
+.top{padding-top:clamp(20px,4vw,44px);padding-bottom:clamp(18px,3vw,32px)}
+.top .hero{display:block}
+.settings{max-width:560px}
+.kicker{margin:0 0 6px!important;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#e6bfd9!important}
+.top h1{font-size:clamp(36px,7vw,52px)}
+.sum{margin:10px 0 0!important;font-size:17px;color:#f0dcea!important}
+.sum b{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+.settings{margin-top:20px;border-radius:14px;background:#ffffff14;border:1px solid #ffffff26}
+.settings>summary{list-style:none;cursor:pointer;min-height:50px;display:flex;align-items:center;gap:10px;padding:0 16px;font-weight:600;color:#fff}
+.settings>summary::-webkit-details-marker{display:none}
+.settings>summary::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0'/%3E%3Ccircle cx='16' cy='6' r='2'/%3E%3Ccircle cx='10' cy='12' r='2'/%3E%3Ccircle cx='18' cy='18' r='2'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0'/%3E%3Ccircle cx='16' cy='6' r='2'/%3E%3Ccircle cx='10' cy='12' r='2'/%3E%3Ccircle cx='18' cy='18' r='2'/%3E%3C/svg%3E") center/contain no-repeat}
+.settings>summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(45deg) translateY(-3px);transition:transform .15s;opacity:.8}
+.settings[open]>summary::after{transform:rotate(-135deg) translateY(-3px)}
+.set{padding:0 16px 6px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-top:1px solid #ffffff1f;color:#f0dcea;font-size:15px}
+.srow>span:first-child,.srow>label{flex:1 1 auto}
+.sctl{display:flex;align-items:center;gap:8px;flex:none}
+.top .step{border-color:#ffffff40;background:#ffffff12}
+.top .step button{width:40px;height:40px;color:#fff}
+.top .step output{color:#fff;min-width:1.8em}
+.mini{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #ffffff40;background:#ffffff12;color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.mini:active{background:#ffffff2e}
+.pick{min-height:40px;padding:0 10px;border-radius:999px;border:1px solid #ffffff40;background:#ffffff12;color:#fff;font:inherit;font-size:16px;font-weight:600}
+.pick option{color:#1b1419;background:#fff}
+.srow.vis{flex-wrap:wrap;padding:12px 0 2px;align-items:flex-start}
+.srow.vis>span:first-child{flex-basis:100%}
+.shows{display:flex;flex-direction:column;width:100%;gap:0}
+.srow.vis .macsw{display:flex;flex-direction:row-reverse;justify-content:space-between;width:100%;min-height:48px;color:#fff;font-size:16px}
+.srow.vis .macsw+.macsw{border-top:1px solid #ffffff14}
+@media(max-width:380px){.srow{font-size:14px}.mini{padding:0 11px}}
+@media (prefers-reduced-motion:reduce){.settings>summary::after{transition:none}}
+</style>
 </body>
 </html>
