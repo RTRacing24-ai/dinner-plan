@@ -125,6 +125,15 @@ details.rec ol{margin:6px 0 0;padding-left:1.3em;max-width:68ch}
 </style>
 <main class="band week" id="plan">
  <div class="wrap">
+  <div class="tabs" role="tablist" aria-label="Måltider">
+   <button type="button" role="tab" data-tab="d" aria-selected="true">Aftensmad</button><button type="button" role="tab" data-tab="b" aria-selected="false">Morgenmad</button><button type="button" role="tab" data-tab="s" aria-selected="false">Mellemmåltider</button>
+  </div>
+  <div id="extra" class="extra" hidden>
+   <p class="xlead" id="xlead"></p>
+   <div id="daySum" class="daysum"></div>
+   <div id="xlist" class="xlist"></div>
+   <p class="fine">Kun til inspiration og makroer – morgenmad og mellemmåltider kommer ikke på indkøbslisten. Dine valg gemmes på denne telefon.</p>
+  </div>
   <div class="rbar" id="rbar"><label for="rater">Hvem bedømmer?</label><select id="rater"></select><span class="rnote" id="rnote"></span></div>
   <ol class="rows" id="rows"></ol>
   <p class="fine">Planen, og hvem der er hjemme, er den samme på hele familiens telefoner.</p>
@@ -492,7 +501,7 @@ function renderNut(){
  const avg=[0,0,0,0];for(const i of home){const v=macro(byId[S.meal[i]],EP(i));for(let j=0;j<4;j++)avg[j]+=v[j]/home.length}
  const pp=Math.round(avg[1]/T[1]*100),low=home.filter(i=>macro(byId[S.meal[i]],EP(i))[1]<T[1]*.85).map(i=>DAYS[i][0]);
  el.innerHTML=`<div class="nsum">${MLAB.map(([k,l,u],j)=>`<div><span>${l}</span><big class="num">${Math.round(avg[j])}${u}</big><small>${Math.round(avg[j]/T[j]*100)}% af aftensmålet · ${Math.round(avg[j]/S.tg[k]*100)}% af dagen</small></div>`).join("")}</div>
- <p class="nnote">${pp>=85?`I gennemsnit rammer en portion proteinmålet til aftensmaden.`:`En gennemsnitlig portion giver ${pp}% af proteinmålet til aftensmaden.`}${low.length?` Lavt på protein: ${low.join(", ")}. Tag evt. en ekstra portion kød.`:""}</p>`;
+ ${(XS.b.length||Object.keys(XS.s).length)?`<h3 class="xh">Din dag i alt</h3>${dayHTML()}`:""}<p class="nnote">${pp>=85?`I gennemsnit rammer en portion proteinmålet til aftensmaden.`:`En gennemsnitlig portion giver ${pp}% af proteinmålet til aftensmaden.`}${low.length?` Lavt på protein: ${low.join(", ")}. Tag evt. en ekstra portion kød.`:""}</p>`;
 }
 function ingHTML(m,ppl){return m.i.map(([k,q,pp])=>{const it=IT[k],t=pp?q*ppl:q;let a;if(it[1]==="pk")a="";else if(it[1]==="g"||it[1]==="dl")a=fmtQ(t,it[1]);else{const v=Math.max(.25,Math.round(t*4)/4);a=dk(v)+" "+(it[1]==="stk"?"stk.":it[1]==="bundt"?(v>1?"bundter":"bundt"):it[1]==="skiver"?(v===1?"skive":"skiver"):it[1])}const nm=a&&!/^Grana/.test(it[0])?it[0].charAt(0).toLowerCase()+it[0].slice(1):it[0];return `<li>${a?`<b class="num">${esc(a)}</b> `:""}${esc(nm)}</li>`}).join("")}
 // ---- Stars: everyone sees the family average; the phone with the GitHub key saves ratings to ratings.json
@@ -569,6 +578,44 @@ async function toggleAtt(i,n){
   if(r.status===409||r.status===422){atSha=null;continue}if(!r.ok)throw 0;atSha=(await r.json()).content.sha;
   if(note)note.textContent=`✓ Gemt: ${n} ${AT.out[i].includes(n)?"spiser ikke med":"spiser med"} ${DAYS[i][0].toLowerCase()}dag.`;return}catch(e){break}}
  if(note)note.textContent="Kunne ikke gemme lige nu. Prøv igen om lidt."}
+const X=[{"c": "b", "id": "xsmoothie", "n": "Grøn protein-smoothie", "src": "Muskelmad", "y": "1 glas", "por": 1, "t": 5, "i": [["whey", 30], ["jordb", 200], ["avo", 1], ["banan", 1], ["maelk", 3], ["bspin", 50]], "s": ["Blend det hele cremet med lidt sødemiddel.", "Juster med vand eller isterninger."]}, {"c": "b", "id": "xskyrbolle", "n": "Skyrboller", "src": "Muskelmad", "y": "10 stk – 1 portion = 2 stk", "por": 5, "t": 30, "i": [["aeg", 4], ["skyr", 400], ["havre", 300], ["chia", 12]], "s": ["Rør æg og skyr sammen, blend havregrynene til mel, og rør dem i med bagepulver og salt. Lad dejen hvile lidt.", "Form 10 boller, drys chiafrø på, og bag ca. 20 min ved 180 °C. Kan fryses."]}, {"c": "b", "id": "xgrod", "n": "Havregrød med skyr og bær", "src": "Claudes forslag", "y": "1 skål", "por": 1, "t": 10, "i": [["havre", 60], ["maelk", 2.5], ["skyr", 150], ["baer", 100]], "s": ["Kog havregryn og mælk til grød, og top med skyr og bær."]}, {"c": "b", "id": "xroraeg", "n": "Røræg på rugbrød med hytteost", "src": "Claudes forslag", "y": "1 portion", "por": 1, "t": 10, "i": [["aeg", 3], ["rugbrod", 2], ["hytte", 75], ["tom", 60]], "s": ["Rør æggene bløde på panden, og læg dem på rugbrød med hytteost og tomat."]}, {"c": "b", "id": "xskyrmusli", "n": "Skyr med müsli og bær", "src": "Claudes forslag", "y": "1 skål", "por": 1, "t": 3, "i": [["skyr", 250], ["musli", 40], ["baer", 100]], "s": ["Skyr i en skål med müsli og bær (frosne bær kan tø op natten over)."]}, {"c": "s", "id": "xpolsehorn", "n": "Protein-pølsehorn", "src": "Muskelmad", "y": "10 stk – 1 portion = 2 stk", "por": 5, "t": 35, "i": [["havre", 250], ["aeg", 4], ["hytte", 350], ["kpolse", 240], ["sesam", 8]], "s": ["Blend havregryn til mel, og bland med salt og bagepulver. Blend æg og hytteost glat, og rør det sammen. Lad dejen hvile 10 min.", "Form 10 aflange boller, læg en kyllingepølse på hver, dæk med dej, drys sesam på, og bag 20–25 min ved 180 °C."]}, {"c": "s", "id": "xfladbrod", "n": "Hytteostfladbrød", "src": "Muskelmad", "y": "4 stk – 1 portion = 1 stk", "por": 4, "t": 25, "i": [["hytte", 250], ["aeg", 2]], "s": ["Blend hytteost, æg, hvidløgs- og løgpulver og oregano glat.", "Bred massen ud på smurt bagepapir, bag 15–20 min ved 180 °C, og skær i 4. Toppings kommer oveni."]}, {"c": "s", "id": "xpizzabrud", "n": "Pizzabrud med hytteost", "src": "Muskelmad", "y": "9 stk – 1 portion = 3 stk", "por": 3, "t": 30, "i": [["hytte", 300], ["aeg", 2], ["mel", 150], ["skstr", 100], ["ost13", 100]], "s": ["Blend hytteost og æg glat, og rør mel, bagepulver og salt i. Vend skinke og ost i.", "Form 9 små boller, drys oregano på, og bag 15–20 min ved 200 °C. Gode kolde på farten."]}, {"c": "s", "id": "xtuntoast", "n": "Spicy tuntoast", "src": "Muskelmad", "y": "2 stk – 1 portion = 1 stk", "por": 2, "t": 15, "i": [["tun", 140], ["gyog", 40], ["cf5", 20], ["sriracha", 15], ["log", 0.5], ["forar", 0.1], ["fbrod", 4], ["ost13", 50]], "s": ["Rør tun med yoghurt, cremefraiche, sriracha, finthakket rødløg og forårsløg, salt og peber.", "Fordel på 2 skiver brød, drys ost på, læg låg på, og rist dem sprøde på panden eller i paninigrill."]}, {"c": "s", "id": "xtenders", "n": "Sprøde kyllinge-tenders", "src": "Muskelmad", "y": "7 stk – 1 portion = ca. 3 stk", "por": 2, "t": 25, "i": [["mel", 40], ["kyl", 500], ["aeg", 2], ["cornfl", 80]], "s": ["Vend kyllingestykkerne i mel med paprika, salt og peber, så i pisket æg og til sidst i knuste cornflakes.", "Spray med lidt olie, og bag 10–12 min ved 180 °C."]}];
+const XN={whey:"Proteinpulver (vanilje)",jordb:"Frosne jordbær",banan:"Banan",havre:"Havregryn",chia:"Chiafrø",baer:"Frosne bær",musli:"Müsli",kpolse:"Mini kyllingepølser",tun:"Tun i vand",sriracha:"Sriracha",fbrod:"Fuldkornsbrød",cornfl:"Cornflakes"};
+const XNUT={whey:[380,75,8,6],jordb:[32,.7,6,.3],banan:[105,1.3,23,.4],havre:[370,13,59,7],chia:[490,17,8,31],baer:[40,1,8,.3],musli:[400,10,62,10],kpolse:[150,15,3,8],tun:[110,25,0,1],sriracha:[100,2,20,1],fbrod:[90,4,15,1.5],cornfl:[380,7,84,1]};
+
+// ---- Breakfast and snacks: inspiration + macros only (never on the shopping list). Choices are kept on this phone.
+const XU={banan:"stk",fbrod:"skiver"};
+function xUnit(k){if(XU[k])return XU[k];const it=IT[k];return it?it[1]:"g"}
+function xMac(x){const t=[0,0,0,0];for(const [k,q] of x.i){const n=XNUT[k]||NUT[k];if(!n)continue;const u=xUnit(k),f=(u==="g")?q/100:q;for(let j=0;j<4;j++)t[j]+=n[j]*f}return t.map(v=>v/x.por)}
+function xAmt(k,q){const u=xUnit(k),nm=XN[k]||(IT[k]?IT[k][0]:k);if(u==="g")return `${Math.round(q)} g ${nm.toLowerCase()}`;if(u==="dl")return `${dk(q)} dl ${nm.toLowerCase()}`;if(u==="stk")return `${dk(q)} ${nm.toLowerCase()}`;if(u==="skiver")return `${dk(q)} skiver ${nm.toLowerCase()}`;if(u==="bundt")return `${dk(q)} bundt ${nm.toLowerCase()}`;return nm}
+let XS={b:[],s:{}};try{XS=Object.assign(XS,JSON.parse(LS.get("dinnerplan-extra")||"{}"))}catch(e){}
+const xSave=()=>LS.set("dinnerplan-extra",JSON.stringify(XS));
+let TAB="d";
+function dinAvg(){const home=S.home.map((h,i)=>h?i:-1).filter(i=>i>=0);const a=[0,0,0,0];for(const i of home){const v=macro(byId[S.meal[i]],EP(i));for(let j=0;j<4;j++)a[j]+=v[j]/home.length}return home.length?a:null}
+function dayHTML(){
+ const b=X.filter(x=>x.c==="b"&&XS.b.includes(x.id)),sn=X.filter(x=>x.c==="s"&&XS.s[x.id]>0),d=dinAvg();
+ const bm=[0,0,0,0];b.forEach(x=>{const m=xMac(x);for(let j=0;j<4;j++)bm[j]+=m[j]/b.length});
+ const sm=[0,0,0,0];sn.forEach(x=>{const m=xMac(x);for(let j=0;j<4;j++)sm[j]+=m[j]*XS.s[x.id]});
+ const tot=[0,1,2,3].map(j=>bm[j]+sm[j]+(d?d[j]:0));
+ const parts=[b.length?`morgenmad${b.length>1?" (gns. af "+b.length+")":""}`:"",sn.length?"mellemmåltider":"",d?"gns. aftensmad":""].filter(Boolean).join(" + ");
+ return `<div class="nsum">${MLAB.map(([k,l,u],j)=>`<div><span>${l}</span><big class="num">${Math.round(tot[j])}${u}</big><small>${Math.round(tot[j]/S.tg[k]*100)}% af dagens mål (${S.tg[k]}${u})</small></div>`).join("")}</div><p class="nnote">En typisk dag: ${parts||"vælg morgenmad og mellemmåltider"}. ${b.length||sn.length?"":"Tryk “Med i min dag” for at regne dem med."}</p>`}
+function renderExtra(){
+ const ex=document.getElementById("extra");if(!ex)return;
+ document.querySelectorAll(".tabs [data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===TAB)));
+ document.documentElement.classList.toggle("tabx",TAB!=="d");ex.hidden=TAB==="d";
+ if(TAB==="d")return;
+ document.getElementById("xlead").textContent=TAB==="b"?"Idéer til morgenmad. Vælg dem du spiser i ugen – så regner siden dagens makroer ud sammen med aftensmaden.":"Idéer til mellemmåltider. Vælg hvor mange portioner du spiser om dagen – så regner siden dagens makroer ud.";
+ document.getElementById("daySum").innerHTML=`<h3 class="xh">Din dag i alt</h3>${dayHTML()}`;
+ document.getElementById("xlist").innerHTML=X.filter(x=>x.c===TAB).map(x=>{const m=xMac(x),on=TAB==="b"?XS.b.includes(x.id):XS.s[x.id]>0,n=XS.s[x.id]||0;
+  return `<article class="xcard${on?" on":""}"><h3>${esc(x.n)}</h3><p class="xsub">${esc(x.y)} · ${x.t} min · ${x.src==="Muskelmad"?"idé fra Muskelmad":"Claudes forslag"}</p>
+  <p class="xm">Pr. portion: <span><b>${Math.round(m[0])}</b> kcal</span><span><b>${Math.round(m[1])} g</b> protein</span><span><b>${Math.round(m[2])} g</b> kulhydrat</span><span><b>${Math.round(m[3])} g</b> fedt</span></p>
+  <div class="xctl">${TAB==="b"?`<button type="button" data-xb="${x.id}" aria-pressed="${on}">${on?"✓ Med i min dag":"Med i min dag"}</button>`:`<button type="button" data-xs="${x.id}" data-d="-1" aria-label="Færre portioner">−</button><span class="cnt">${n} pr. dag</span><button type="button" data-xs="${x.id}" data-d="1" aria-label="Flere portioner">+</button>`}</div>
+  <details><summary>Opskrift</summary><ul>${x.i.map(([k,q])=>`<li>${esc(xAmt(k,q))}</li>`).join("")}</ul><p class="xsub">Til hele opskriften (${esc(x.y.split(" – ")[0])}). Plus krydderier, salt og evt. bagepulver.</p><ol>${x.s.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></details></article>`}).join("");
+}
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;TAB=b.dataset.tab;renderExtra();document.getElementById("plan").scrollIntoView({block:"start"})});
+document.getElementById("xlist").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.xb){const id=b.dataset.xb;XS.b=XS.b.includes(id)?XS.b.filter(v=>v!==id):[...XS.b,id]}
+ else if(b.dataset.xs){const id=b.dataset.xs;XS.s[id]=Math.max(0,Math.min(5,(XS.s[id]||0)+(+b.dataset.d)));if(!XS.s[id])delete XS.s[id]}
+ else return;xSave();renderExtra();renderNut()});
 function renderRows(A){
  rowsEl.innerHTML=DAYS.map((d,i)=>{
   const home=!!S.home[i],m=byId[S.meal[i]];
@@ -629,7 +676,7 @@ function totals(){
  document.getElementById("allN").textContent=S.all;
 }
 let LASTA=null;
-function all(){if(!document.documentElement.classList.contains("ro"))S.meal.forEach((id,i)=>{if(!okT(byId[id]))S.meal[i]=nextMeal(i)});const A=analyse();LASTA=A;renderNut();renderRows(A);renderCompare(A);renderList(A);totals();save()}
+function all(){if(!document.documentElement.classList.contains("ro"))S.meal.forEach((id,i)=>{if(!okT(byId[id]))S.meal[i]=nextMeal(i)});const A=analyse();LASTA=A;renderNut();try{renderExtra()}catch(e){}renderRows(A);renderCompare(A);renderList(A);totals();save()}
 
 function nextMeal(i){
  const used=new Set(S.meal.filter((m,j)=>j!==i&&S.home[j]));
@@ -919,6 +966,26 @@ html.adm #rowAcc{display:flex;flex-wrap:wrap}
 .chip.no{border-color:var(--line);background:none;color:var(--mute);text-decoration:line-through}
 .chip:disabled{cursor:default}
 .minus{color:var(--mute);font-size:13px}
+.tabs{display:flex;gap:4px;margin:0 0 16px;padding:4px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer;padding:0 6px}
+.tabs button[aria-selected=true]{background:var(--plum);color:#fff}
+html.tabx #rbar,html.tabx #rows,html.tabx #plan>.wrap>.fine,html.tabx #compare,html.tabx #shop,html.tabx .jump a[href="#compare"],html.tabx .jump a[href="#shop"]{display:none}
+.xlead{color:var(--mute);margin:0 0 12px}
+.xlist{display:grid;gap:12px}
+.xcard{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg)}
+.xcard.on{border-color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
+.xcard h3{margin:0 0 2px;font-size:19px}
+.xcard .xsub{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.xm{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin:0 0 8px}.xm b{font-variant-numeric:tabular-nums}
+.xctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}
+.xctl button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.xctl button[aria-pressed=true]{background:var(--good);border-color:var(--good);color:#fff}
+.xctl .cnt{font-variant-numeric:tabular-nums;min-width:5.5em;text-align:center;font-weight:600}
+.xcard details summary{cursor:pointer;color:var(--plumhi);font-weight:600}
+.xcard ul,.xcard ol{margin:6px 0 4px;padding-left:20px}
+.daysum{margin:0 0 14px}
+.xh{margin:18px 0 0;font-size:18px}
+html.nomac .daysum{display:none}
 .machd{margin:0 0 6px;font-size:13px;color:var(--mute)}
 html.nomac .machd{display:none}.accrow label{display:inline-flex;align-items:center;gap:6px;font-size:14px}
 .accrow input{width:20px;height:20px;accent-color:#d77fbf}
