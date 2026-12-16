@@ -117,6 +117,7 @@ details.rec ol{margin:6px 0 0;padding-left:1.3em;max-width:68ch}
 </style>
 <main class="band week" id="plan">
  <div class="wrap">
+  <div class="rbar" id="rbar"><label for="rater">Hvem bedømmer?</label><select id="rater"></select><span class="rnote" id="rnote"></span></div>
   <ol class="rows" id="rows"></ol>
   <p class="fine">Planen, og hvem der er hjemme, er den samme på hele familiens telefoner.</p>
  </div>
@@ -439,12 +440,44 @@ function renderNut(){
  <p class="nnote">${pp>=85?`I gennemsnit rammer din aftensmad dit proteinmål.`:`En gennemsnitlig aftensmad giver ${pp}% af dit proteinmål til aftensmaden.`}${low.length?` Lavt på protein: ${low.join(", ")}. Tag en større del af kødet, eller hæv "din tallerken".`:""}</p>`;
 }
 function ingHTML(m,ppl){return m.i.map(([k,q,pp])=>{const it=IT[k],t=pp?q*ppl:q;let a;if(it[1]==="pk")a="";else if(it[1]==="g"||it[1]==="dl")a=fmtQ(t,it[1]);else{const v=Math.max(.25,Math.round(t*4)/4);a=dk(v)+" "+(it[1]==="stk"?"stk.":it[1]==="bundt"?(v>1?"bundter":"bundt"):it[1]==="skiver"?(v===1?"skive":"skiver"):it[1])}const nm=a&&!/^Grana/.test(it[0])?it[0].charAt(0).toLowerCase()+it[0].slice(1):it[0];return `<li>${a?`<b class="num">${esc(a)}</b> `:""}${esc(nm)}</li>`}).join("")}
+// ---- Stars: everyone sees the family average; the phone with the GitHub key saves ratings to ratings.json
+let RT={},FAM=["RTJ","CTJ","ATJ","FTJ"],RATER="",rSha=null;
+try{RATER=localStorage.getItem("dinnerplan-rater")||""}catch(e){}
+const avgR=id=>{const v=Object.values(RT[id]||{}).filter(x=>x>=1&&x<=5);return v.length?{avg:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null};
+function starHTML(id){const a=avgR(id),mine=(RT[id]||{})[RATER]||0,full=a?Math.round(a.avg):0;
+ return `<div class="stars"><span class="avg" aria-hidden="true">${"★".repeat(full)}${"☆".repeat(5-full)}</span><span class="avgt">${a?`${a.avg.toFixed(1).replace(".",",")} fra ${a.n} bedømmelse${a.n>1?"r":""}`:"Ikke bedømt endnu"}</span><span class="mine" role="group" aria-label="${esc(RATER)}s stjerner">${[1,2,3,4,5].map(n=>`<button type="button" data-rate="${id}" data-s="${n}" aria-pressed="${n<=mine}" aria-label="${n} stjerne${n>1?"r":""}">★</button>`).join("")}</span></div>`}
+function renderRbar(){if(!FAM.includes(RATER))RATER=FAM[0]||"";document.getElementById("rater").innerHTML=FAM.map(n=>`<option${n===RATER?" selected":""}>${esc(n)}</option>`).join("");
+ const ro=document.documentElement.classList.contains("ro");document.getElementById("rnote").textContent=ro?"Stjernerne gives på telefonen, der kan redigere for familien.":"Tryk på stjernerne ved en ret. Alles stjerner bliver til et gennemsnit."}
+async function loadRatings(){
+ let v=null;
+ try{const r=await fetch(`https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json?ref=main&t=${Date.now()}`,{headers:hdr(),cache:"no-store"});if(r.ok){const j=await r.json();rSha=j.sha;v=JSON.parse(unb64(j.content))}}catch(e){}
+ if(!v){try{const r=await fetch("ratings.json?t="+Date.now(),{cache:"no-store"});if(r.ok)v=await r.json()}catch(e){}}
+ if(v){if(v.scores&&typeof v.scores==="object")RT=v.scores;if(Array.isArray(v.names)&&v.names.length)FAM=v.names.map(x=>String(x).slice(0,20)).slice(0,8)}
+ renderRbar();if(LASTA)renderRows(LASTA);
+}
+async function rateMeal(id,n){
+ const note=document.getElementById("rnote");
+ if(!TOKEN){note.textContent="Stjerner kan kun gemmes på telefonen, der kan redigere for familien (Indstillinger → Lås op).";return}
+ const cur=Object.assign({},RT[id]||{});if(cur[RATER]===n)delete cur[RATER];else cur[RATER]=n;RT[id]=cur;renderRows(LASTA);
+ note.textContent="Gemmer…";
+ for(let t=0;t<2;t++){try{
+  if(!rSha){const r=await fetch(`https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json?ref=main&t=${Date.now()}`,{headers:hdr(),cache:"no-store"});if(r.ok){const j=await r.json();rSha=j.sha;const o=JSON.parse(unb64(j.content));if(o.scores){const mine=RT[id];RT=Object.assign({},o.scores);RT[id]=mine}}}
+  const body=JSON.stringify({names:FAM,scores:RT},null,1)+"\n";
+  const r=await fetch("https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json",{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},hdr()),body:JSON.stringify({message:"Stjerner fra telefonen",content:b64(body),branch:"main",...(rSha?{sha:rSha}:{})})});
+  if(r.status===409||r.status===422){rSha=null;continue}
+  if(!r.ok)throw new Error(r.status);
+  rSha=(await r.json()).content.sha;note.textContent=`✓ ${RATER}s stjerner er gemt. De andre ser dem om ca. 1 minut.`;return
+ }catch(e){break}}
+ note.textContent="Stjernerne kunne ikke gemmes lige nu. Prøv igen om lidt.";
+}
+document.getElementById("rater").onchange=e=>{RATER=e.target.value;try{localStorage.setItem("dinnerplan-rater",RATER)}catch(x){}if(LASTA)renderRows(LASTA)};
 function renderRows(A){
  rowsEl.innerHTML=DAYS.map((d,i)=>{
   const home=!!S.home[i],m=byId[S.meal[i]];
   const opts=M.filter(okT).map(x=>`<option value="${x.id}"${x.id===m.id?" selected":""}>${esc(x.n)}</option>`).join("");
   const c=perMeal(m,S.ppl[i],A.main);
   const meal=home?`<h3>${esc(m.n)}</h3><p class="en">${esc(m.en)} · <span class="nw">${m.t} min</span>${m.ins?` · <span class="nw">idé fra ${esc(m.ins)}</span>`:""}</p>
+   ${starHTML(m.id)}
    ${macHTML(m,S.ppl[i])}
    <p class="cost">Ca. <b>${kr0(c)}</b> for ${S.ppl[i]}, ${kr0(c/S.ppl[i])} pr. person, i ${SN[A.main]}</p>
    <div class="mctl"><label class="sr" for="sel${i}">Aftensmad ${d[0]}</label><select id="sel${i}" data-i="${i}">${opts}</select><button type="button" class="btn" data-swap="${i}">Byt</button></div>
@@ -508,6 +541,7 @@ function nextMeal(i){
 }
 rowsEl.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.rate){rateMeal(b.dataset.rate,+b.dataset.s);return}
  if(b.dataset.home){S.home[+b.dataset.home]=+b.dataset.v;all()}
  else if(b.dataset.p){const i=+b.dataset.p;S.ppl[i]=Math.max(1,Math.min(12,S.ppl[i]+ +b.dataset.d));all()}
  else if(b.dataset.swap){const i=+b.dataset.swap;S.meal[i]=nextMeal(i);all();document.querySelector(`[data-swap="${i}"]`)?.focus()}
@@ -615,6 +649,8 @@ document.getElementById("tokSave").onclick=async()=>{
 };
 editUI();
 loadShared();
+renderRbar();loadRatings();
+const _eu=editUI;editUI=function(){_eu();renderRbar()};
 }
 </script>
 <style>
@@ -701,6 +737,15 @@ html.ro .meal{grid-column:auto}
 html.ro #rowEdit{border-top:0}
 .estat{margin:8px 0 0!important;font-size:14px;color:#fff!important;font-weight:600}
 .estat:empty{display:none}
+.rbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 14px;padding:10px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.rbar label{font-weight:600}.rbar select{min-height:40px;font-size:16px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.rnote{font-size:14px;color:var(--mute)}
+.stars{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0 0 10px;font-size:14px}
+.stars .avg{color:#e0a100;font-size:18px;letter-spacing:1px}.stars .avgt{color:var(--mute)}
+.stars .mine{display:inline-flex}
+.stars .mine button{width:36px;height:36px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--line);padding:0}
+.stars .mine button[aria-pressed=true]{color:#e0a100}
+html.ro .stars .mine,html.ro .rbar select,html.ro .rbar label{display:none}
 .srow.edit{flex-wrap:wrap}
 .editbox{flex-basis:100%;padding:4px 0 12px;display:flex;flex-direction:column;gap:8px}
 .editbox[hidden]{display:none}
