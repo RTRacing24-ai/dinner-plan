@@ -4,6 +4,16 @@
    "rate": 1,
    "edit": 1,
    "attend": 1
+  },
+  "CTJ": {
+   "rate": 1,
+   "edit": 0,
+   "attend": 1
+  },
+  "ATJ": {
+   "rate": 1,
+   "edit": 0,
+   "attend": 1
   }
  }
 }
