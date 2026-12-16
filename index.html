@@ -667,6 +667,11 @@ function renderCompare(A){
   return `<tr class="${r.at!==A.main?"move":""}"><td>${esc(it[0])}</td><td class="r num" data-l="Du skal bruge">${q||"1 pk"}</td>${A.used.map(x=>cell(r.b[x],r.P[x],r.cheaper===x,SN[x])).join("")}<td data-l="Køb i"><span class="tag ${r.at}">${SN[r.at]}</span>${r.at!==A.main?` <span class="diff">−${kr0(r.save)}</span>`:""}</td></tr>`}).join("");
 }
 
+// ---- Shopping list grouped by area of the store (rough walking order in a REMA/Netto); anything not listed is "Kolonial"
+const AREAS=["Frugt og grønt","Brød","Kolonial","Kød og fisk","Mejeri og æg","Frost"];
+const AREA={};AREA.kart="Frugt og grønt";AREA.rodk="Frugt og grønt";AREA.log="Frugt og grønt";AREA.rodfr="Frugt og grønt";AREA.tom="Frugt og grønt";AREA.gul="Frugt og grønt";AREA.salat="Frugt og grønt";AREA.gronk="Frugt og grønt";AREA.champ="Frugt og grønt";AREA.persille="Frugt og grønt";AREA.dild="Frugt og grønt";AREA.purlog="Frugt og grønt";AREA.citron="Frugt og grønt";AREA.hvidlog="Frugt og grønt";AREA.ingefaer="Frugt og grønt";AREA.spidskaal="Frugt og grønt";AREA.pakchoi="Frugt og grønt";AREA.lime="Frugt og grønt";AREA.koriander="Frugt og grønt";AREA.forar="Frugt og grønt";AREA.cherry="Frugt og grønt";AREA.bspin="Frugt og grønt";AREA.squash="Frugt og grønt";AREA.sodkart="Frugt og grønt";AREA.avo="Frugt og grønt";AREA.broc="Frugt og grønt";AREA.peber="Frugt og grønt";AREA.boller="Brød";AREA.rugbrod="Brød";AREA.tortilla="Brød";AREA.ftort="Brød";AREA.pizdej="Brød";AREA.gris="Kød og fisk";AREA.skinke="Kød og fisk";AREA.okse="Kød og fisk";AREA.kyl="Kød og fisk";AREA.morb="Kød og fisk";AREA.flaesk="Kød og fisk";AREA.kot="Kød og fisk";AREA.med="Kød og fisk";AREA.steg="Kød og fisk";AREA.and="Kød og fisk";AREA.laks="Kød og fisk";AREA.underl="Kød og fisk";AREA.bacon="Kød og fisk";AREA.hkyl="Kød og fisk";AREA.kbacon="Kød og fisk";AREA.skstr="Kød og fisk";AREA.rlaks="Kød og fisk";AREA.pepp="Kød og fisk";AREA.sej="Kød og fisk";AREA.aeg="Mejeri og æg";AREA.smor="Mejeri og æg";AREA.flode="Mejeri og æg";AREA.maelk="Mejeri og æg";AREA.mozz="Mejeri og æg";AREA.fraiche="Mejeri og æg";AREA.hytte="Mejeri og æg";AREA.skyr="Mejeri og æg";AREA.cheddar="Mejeri og æg";AREA.parm="Mejeri og æg";AREA.ost13="Mejeri og æg";AREA.ostsk="Mejeri og æg";AREA.phil="Mejeri og æg";AREA.gyog="Mejeri og æg";AREA.cf5="Mejeri og æg";AREA.flkart="Mejeri og æg";AREA.fisk="Frost";AREA.spinat="Frost";AREA.haricot="Frost";AREA.rodsp="Frost";
+const areaOf=k=>AREA[k]||"Kolonial";
+const byArea=list=>AREAS.flatMap(a=>list.filter(x=>areaOf(x.k)===a));
 const colsEl=document.getElementById("cols");
 let LAST=null;
 function renderList(A){
@@ -674,7 +679,7 @@ function renderList(A){
  for(const r of A.rows){const b=r.b[r.at],P=r.P[r.at].p;g[r.at].push({k:r.k,name:IT[r.k][0],pack:P[0],n:b.n,loose:b.loose,q:fmtQ(r.q,IT[r.k][1]),cost:b.cost})}
  const order=[A.main,...A.stops].filter(s=>g[s].length);LAST={g,order};
  document.getElementById("shopSub").textContent=order.length>1?`Hovedindkøb i ${SN[A.main]}, plus ${order.slice(1).map(x=>SN[x]).join(" og ")}, hvor det sparer mere end ${S.th} kr.`:`Ét indkøb i ${SN[A.main]} dækker det hele.`;
- colsEl.innerHTML=order.map(s=>{const sum=g[s].reduce((a,x)=>a+x.cost,0)+(s==="bilka"?S.fee:0);return `<div class="col ${s}"><h3><span>${SN[s]}<small>${s===A.main?"Hovedbutik":"Værd at tage et ekstra stop"}${s==="bilka"?(S.fee?`, inkl. ${kr0(S.fee)} afhentningsgebyr`:", bestil online og hent selv"):""}</small></span><span class="num">${kr0(sum)}</span></h3>${s==="rema"?`<p class="hint">Tryk på en vare for at finde den på REMAs side og lægge den på din REMA-liste.</p>`:s==="bilka"?`<p class="hint">Tryk på en vare for at åbne den på BilkaToGo og lægge den i kurven.</p>`:""}<ul>${g[s].map(x=>{const on=!!S.tick[x.k];return `<li class="${on?"done":""}"><label><input type="checkbox" data-t="${x.k}"${on?" checked":""}><span class="n">${SRCH[s]?`<a class="slink" href="${SRCH[s]}${encodeURIComponent(x.pack.split(",")[0])}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)}<span class="p">${x.loose?esc(x.q)+" i løs vægt":x.n+" × "+esc(x.pack)}</span></span><span class="q">${kr(x.cost)}</span></label></li>`}).join("")}</ul></div>`}).join("");
+ colsEl.innerHTML=order.map(s=>{const sum=g[s].reduce((a,x)=>a+x.cost,0)+(s==="bilka"?S.fee:0);return `<div class="col ${s}"><h3><span>${SN[s]}<small>${s===A.main?"Hovedbutik":"Værd at tage et ekstra stop"}${s==="bilka"?(S.fee?`, inkl. ${kr0(S.fee)} afhentningsgebyr`:", bestil online og hent selv"):""}</small></span><span class="num">${kr0(sum)}</span></h3>${s==="rema"?`<p class="hint">Tryk på en vare for at finde den på REMAs side og lægge den på din REMA-liste.</p>`:s==="bilka"?`<p class="hint">Tryk på en vare for at åbne den på BilkaToGo og lægge den i kurven.</p>`:""}<ul>${AREAS.map(a=>{const it=g[s].filter(x=>areaOf(x.k)===a);return it.length?`<li class="area">${a}</li>`+it.map(x=>{const on=!!S.tick[x.k];return `<li class="${on?"done":""}"><label><input type="checkbox" data-t="${x.k}"${on?" checked":""}><span class="n">${SRCH[s]?`<a class="slink" href="${SRCH[s]}${encodeURIComponent(x.pack.split(",")[0])}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)}<span class="p">${x.loose?esc(x.q)+" i løs vægt":x.n+" × "+esc(x.pack)}</span></span><span class="q">${kr(x.cost)}</span></label></li>`}).join(""):""}).join("")}</ul></div>`}).join("");
 }
 function totals(){
  let d=0,p=0;S.home.forEach((h,i)=>{if(h){d++;p+=EP(i)}});
@@ -717,7 +722,7 @@ document.getElementById("reset").onclick=()=>{S=clone(DEF);feeEl.value=S.fee;doc
 document.getElementById("uncheck").onclick=()=>{S.tick={};all()};
 document.getElementById("copy").onclick=async()=>{
  const L=LAST||{g:{},order:[]},g=L.g;
- const txt=L.order.map(s=>SN[s].toUpperCase()+"\n"+g[s].map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack} (${kr(x.cost)})`).join("\n")).join("\n\n");
+ const txt=L.order.map(s=>SN[s].toUpperCase()+"\n"+byArea(g[s]).map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack} (${kr(x.cost)})`).join("\n")).join("\n\n");
  const out=document.getElementById("copied");
  try{await navigator.clipboard.writeText(txt);out.textContent="Kopieret"}catch(e){out.textContent="Kopiering blokeret"}
  setTimeout(()=>out.textContent="",2500)};
@@ -734,7 +739,7 @@ async function handOff(txt,shared,copied){
 document.getElementById("toRem").onclick=async()=>{
  const L=LAST||{g:{},order:[]};
  if(!L.order.length){say("Indkøbslisten er tom.");return}
- const txt="Læg min indkøbsliste i Påmindelser, delt op efter butik:\n\n"+L.order.map(s=>SN[s]+"\n"+L.g[s].map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack}`).join("\n")).join("\n\n");
+ const txt="Læg min indkøbsliste i Påmindelser, delt op efter butik:\n\n"+L.order.map(s=>SN[s]+"\n"+byArea(L.g[s]).map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack}`).join("\n")).join("\n\n");
  await handOff(txt,"Vælg Claude i delingsmenuen og send beskeden. Claude lægger varerne i Påmindelser, delt op efter butik.","Listen er kopieret. Åbn Claude-appen, sæt den ind og send, så lægger Claude varerne i Påmindelser.");
 };
 document.getElementById("toRema").onclick=async()=>{
@@ -972,6 +977,8 @@ html.adm #rowAcc{display:flex;flex-wrap:wrap}
 .chip.no{border-color:var(--line);background:none;color:var(--mute);text-decoration:line-through}
 .chip:disabled{cursor:default}
 .minus{color:var(--mute);font-size:13px}
+.col li.area{list-style:none;padding:12px 16px 4px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);border-top:1px solid var(--line)}
+.col li.area:first-child{border-top:0}
 .tabs{display:flex;gap:4px;margin:0 0 16px;padding:4px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
 .tabs button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer;padding:0 6px}
 .tabs button[aria-selected=true]{background:var(--plum);color:#fff}
