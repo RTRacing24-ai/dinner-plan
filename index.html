@@ -77,8 +77,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
     <div class="srow" id="rowRet"><span>Retter</span><span class="sctl"><button type="button" class="mini" id="shuffle">Bland</button><button type="button" class="mini" id="reset">Nulstil</button></span></div>
     <div class="srow edit" id="rowEdit"><span id="editLab">Redigér for familien</span><span class="sctl"><button type="button" class="mini" id="editBtn">Lås op</button></span>
      <div class="editbox" id="editBox" hidden><label for="tokIn">Indsæt din GitHub-nøgle</label><span class="sctl"><input id="tokIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="mini" id="tokSave">Gem</button></span><p class="emsg" id="tokMsg" role="status"></p></div></div>
-    <div class="srow edit" id="rowRate"><span id="rateLab">Giv stjerner på denne telefon</span><span class="sctl"><button type="button" class="mini" id="rateBtn">Slå til</button></span>
-     <div class="editbox" id="rateBox" hidden><label for="rkIn">Indsæt stjerne-nøglen</label><span class="sctl"><input id="rkIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="mini" id="rkSave">Gem</button></span><p class="emsg" id="rkMsg" role="status"></p></div></div>
+    <div class="srow edit" id="rowJoin"><span>Har du fået et adgangslink?</span><span class="sctl"><button type="button" class="mini" id="joinBtn">Indsæt link</button></span><p class="emsg" id="joinMsg" role="status"></p></div>
+    <div class="srow edit" id="rowMe"><span id="meLab"></span></div>
+    <div class="srow edit acc" id="rowAcc"><span>Familiens adgang</span>
+     <div class="accbox"><p class="acchelp">Vælg, hvad hver person må, og tryk Send link. De trykker bare på linket i beskeden – mere skal de ikke gøre. Du kan altid ændre det her.</p>
+      <div id="accList"></div>
+      <details class="fk"><summary id="fkSum">Familie-nøgle</summary><p class="acchelp">En GitHub-nøgle kun til familien (dinner-plan, Contents: Read and write). Den gemmes kun på denne telefon og sendes med i linkene.</p><span class="sctl"><input id="fkIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="mini" id="fkSave">Gem</button></span></details>
+      <p class="emsg" id="accMsg" role="status"></p></div></div>
     <div class="srow vis"><span>Vis på denne telefon</span><div class="shows" role="group" aria-label="Vis på denne telefon"><label class="macsw" for="showMac"><input type="checkbox" id="showMac" data-show="mac" role="switch"><span>Makroer</span></label><label class="macsw" for="showPrice"><input type="checkbox" id="showPrice" data-show="price" role="switch"><span>Priser</span></label><label class="macsw" for="showShop"><input type="checkbox" id="showShop" data-show="shop" role="switch"><span>Indkøbsliste</span></label></div></div>
    </div>
   </details>
@@ -443,17 +448,32 @@ function renderNut(){
 }
 function ingHTML(m,ppl){return m.i.map(([k,q,pp])=>{const it=IT[k],t=pp?q*ppl:q;let a;if(it[1]==="pk")a="";else if(it[1]==="g"||it[1]==="dl")a=fmtQ(t,it[1]);else{const v=Math.max(.25,Math.round(t*4)/4);a=dk(v)+" "+(it[1]==="stk"?"stk.":it[1]==="bundt"?(v>1?"bundter":"bundt"):it[1]==="skiver"?(v===1?"skive":"skiver"):it[1])}const nm=a&&!/^Grana/.test(it[0])?it[0].charAt(0).toLowerCase()+it[0].slice(1):it[0];return `<li>${a?`<b class="num">${esc(a)}</b> `:""}${esc(nm)}</li>`}).join("")}
 // ---- Stars: everyone sees the family average; the phone with the GitHub key saves ratings to ratings.json
-let RT={},FAM=["RTJ","CTJ","ATJ","FTJ"],RATER="",rSha=null,RKEY=null;
-try{RKEY=localStorage.getItem("dinnerplan-ratekey")}catch(e){}
+// ---- Family access: the admin sends each person a link (#join=…); rights live in access.json
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+let JOINMSG="";
+function takeJoin(str){
+ const m=/join=([A-Za-z0-9_\-]+)/.exec(str||"");if(!m)return false;
+ try{const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")))));
+  if(!o||!o.n||!o.k)return false;
+  LS.set("dinnerplan-me",String(o.n).slice(0,20));LS.set("dinnerplan-mkey",o.k);LS.set("dinnerplan-rights",JSON.stringify({rate:o.r&&o.r.rate?1:0,edit:o.r&&o.r.edit?1:0}));
+  LS.set("dinnerplan-ratekey",null);LS.set("dinnerplan-ghtoken",null);LS.set("dinnerplan-rater",String(o.n).slice(0,20));
+  JOINMSG=`✓ Velkommen, ${String(o.n).slice(0,20)}! Adgangen er sat op på denne telefon.`;return true}catch(e){return false}}
+if(takeJoin(location.hash)){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
+const ME=()=>LS.get("dinnerplan-me")||"";
+const RIGHTS=()=>{try{return JSON.parse(LS.get("dinnerplan-rights")||"{}")}catch(e){return{}}};
+let RT={},FAM=["RTJ","CTJ","ATJ","FTJ"],RATER="",rSha=null,RKEY=null,ACC={members:{}},aSha=null;
+RKEY=ME()?(RIGHTS().rate?LS.get("dinnerplan-mkey"):null):LS.get("dinnerplan-ratekey");
 const rTok=()=>TOKEN||RKEY;
 const rhdr=()=>Object.assign({Accept:"application/vnd.github+json"},rTok()?{Authorization:"Bearer "+rTok()}:{});
-function rateUI(){document.documentElement.classList.toggle("rk",!!RKEY);document.getElementById("rateLab").textContent=RKEY?"Stjerner er slået til på denne telefon":"Giv stjerner på denne telefon";document.getElementById("rateBtn").textContent=RKEY?"Slå fra":"Slå til";renderRbar()}
+function rateUI(){const h=document.documentElement;h.classList.toggle("rk",!!RKEY);h.classList.toggle("mem",!!ME());h.classList.toggle("adm",!!TOKEN&&!ME());
+ if(ME()){const r=RIGHTS(),can=[r.rate?"give stjerner":"",r.edit?"ændre planen":""].filter(Boolean);document.getElementById("meLab").textContent=`Du er ${ME()}`+(can.length?` og kan ${can.join(" og ")}.`:". Du kan se planen.")}
+ renderRbar();renderAcc()}
 try{RATER=localStorage.getItem("dinnerplan-rater")||""}catch(e){}
 const avgR=id=>{const v=Object.values(RT[id]||{}).filter(x=>x>=1&&x<=5);return v.length?{avg:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null};
 function starHTML(id){const a=avgR(id),mine=(RT[id]||{})[RATER]||0,full=a?Math.round(a.avg):0;
  return `<div class="stars"><span class="avg" aria-hidden="true">${"★".repeat(full)}${"☆".repeat(5-full)}</span><span class="avgt">${a?`${a.avg.toFixed(1).replace(".",",")} fra ${a.n} bedømmelse${a.n>1?"r":""}`:"Ikke bedømt endnu"}</span><span class="mine" role="group" aria-label="${esc(RATER)}s stjerner">${[1,2,3,4,5].map(n=>`<button type="button" data-rate="${id}" data-s="${n}" aria-pressed="${n<=mine}" aria-label="${n} stjerne${n>1?"r":""}">★</button>`).join("")}</span>${Object.keys(RT[id]||{}).length?`<span class="who">${FAM.filter(n=>(RT[id]||{})[n]).concat(Object.keys(RT[id]).filter(n=>!FAM.includes(n))).map(n=>`${esc(n)} ${"★".repeat(RT[id][n])}`).join(" · ")}</span>`:""}</div>`}
-function renderRbar(){if(!FAM.includes(RATER))RATER=FAM[0]||"";document.getElementById("rater").innerHTML=FAM.map(n=>`<option${n===RATER?" selected":""}>${esc(n)}</option>`).join("");
- const ro=document.documentElement.classList.contains("ro")&&!RKEY;document.getElementById("rnote").textContent=ro?"Vil du give stjerner? Slå det til under Indstillinger.":"Tryk på stjernerne ved en ret. Alles stjerner bliver til et gennemsnit."}
+function renderRbar(){if(ME())RATER=ME();if(!FAM.includes(RATER))RATER=FAM[0]||"";document.getElementById("rater").innerHTML=FAM.map(n=>`<option${n===RATER?" selected":""}>${esc(n)}</option>`).join("");
+ const ro=document.documentElement.classList.contains("ro")&&!RKEY;document.getElementById("rnote").textContent=(JOINMSG?JOINMSG+" ":"")+(ME()&&RKEY?`Du giver stjerner som ${ME()}. Tryk på stjernerne ved en ret.`:ro?"Vil du give stjerner? Bed om et adgangslink.":"Tryk på stjernerne ved en ret. Alles stjerner bliver til et gennemsnit.")}
 async function loadRatings(){
  let v=null;
  try{const r=await fetch(`https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json?ref=main&t=${Date.now()}`,{headers:rhdr(),cache:"no-store"});if(r.ok){const j=await r.json();rSha=j.sha;v=JSON.parse(unb64(j.content))}}catch(e){}
@@ -667,21 +687,42 @@ document.getElementById("tokSave").onclick=async()=>{
 editUI();
 loadShared();
 renderRbar();loadRatings();
-document.getElementById("rateBtn").onclick=()=>{
- if(RKEY){RKEY=null;try{localStorage.removeItem("dinnerplan-ratekey")}catch(e){}rateUI();if(LASTA)renderRows(LASTA);return}
- const b=document.getElementById("rateBox");b.hidden=!b.hidden;if(!b.hidden)document.getElementById("rkIn").focus()};
-document.getElementById("rkSave").onclick=async()=>{
- const t=document.getElementById("rkIn").value.trim(),msg=document.getElementById("rkMsg");
- if(!t){msg.textContent="Indsæt nøglen først.";return}
- msg.textContent="Tjekker nøglen…";
- try{const r=await fetch(`https://api.github.com/repos/${REPO}`,{headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+t},cache:"no-store"});const j=r.ok?await r.json():null;
-  if(!j||!j.permissions||!j.permissions.push){msg.textContent="Nøglen virker ikke. Tjek at den er kopieret helt.";return}}catch(e){msg.textContent="Kunne ikke tjekke nøglen. Er du på nettet?";return}
- RKEY=t;try{localStorage.setItem("dinnerplan-ratekey",t)}catch(e){}
- document.getElementById("rkIn").value="";msg.textContent="";document.getElementById("rateBox").hidden=true;
- rateUI();if(LASTA)renderRows(LASTA);document.getElementById("rnote").textContent="✓ Stjerner er slået til. Vælg dit navn, og tryk på stjernerne ved en ret.";
-};
-rateUI();
-const _eu=editUI;editUI=function(){_eu();renderRbar()};
+// members: rights come from access.json (fallback: what the link said)
+const MKEY=()=>LS.get("dinnerplan-mkey");
+function applyRights(){if(!ME())return;const r=RIGHTS();RKEY=r.rate?MKEY():null;TOKEN=r.edit?MKEY():null;editUI();rateUI();if(LASTA)renderRows(LASTA)}
+async function getJSON(path){
+ try{const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=main&t=${Date.now()}`,{headers:rhdr(),cache:"no-store"});if(r.ok){const j=await r.json();return{sha:j.sha,obj:JSON.parse(unb64(j.content))}}}catch(e){}
+ try{const r=await fetch(path+"?t="+Date.now(),{cache:"no-store"});if(r.ok)return{sha:null,obj:await r.json()}}catch(e){}
+ return null}
+async function loadAccess(){const v=await getJSON("access.json");if(v&&v.obj&&v.obj.members){ACC=v.obj;aSha=v.sha||aSha;
+ if(ME()){const m=ACC.members[ME()];LS.set("dinnerplan-rights",JSON.stringify({rate:m&&m.rate?1:0,edit:m&&m.edit?1:0}));applyRights()}else renderAcc()}}
+async function saveAccess(){
+ const msg=document.getElementById("accMsg");msg.textContent="Gemmer…";
+ for(let t=0;t<2;t++){try{
+  if(!aSha){const v=await getJSON("access.json");if(v)aSha=v.sha}
+  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/access.json`,{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},hdr()),body:JSON.stringify({message:"Adgang ændret",content:b64(JSON.stringify(ACC,null,1)+"\n"),branch:"main",...(aSha?{sha:aSha}:{})})});
+  if(r.status===409||r.status===422){aSha=null;continue}if(!r.ok)throw 0;aSha=(await r.json()).content.sha;msg.textContent="✓ Gemt. Det gælder på deres telefon, næste gang de åbner madplanen.";return}catch(e){break}}
+ msg.textContent="Kunne ikke gemme lige nu. Prøv igen."}
+function renderAcc(){const el=document.getElementById("accList");if(!el||!(TOKEN&&!ME()))return;
+ document.getElementById("fkSum").textContent=LS.get("dinnerplan-famkey")?"Familie-nøgle ✓ gemt":"Familie-nøgle (mangler – sæt den først)";
+ el.innerHTML=FAM.map(n=>{const m=ACC.members[n]||{};return `<div class="accrow"><b>${esc(n)}</b><label><input type="checkbox" data-acc="${esc(n)}" data-r="rate"${m.rate?" checked":""}>Stjerner</label><label><input type="checkbox" data-acc="${esc(n)}" data-r="edit"${m.edit?" checked":""}>Ændre planen</label><button type="button" class="mini" data-link="${esc(n)}">Send link</button></div>`}).join("")}
+document.getElementById("accList").addEventListener("change",e=>{const c=e.target.closest("[data-acc]");if(!c)return;const n=c.dataset.acc;ACC.members[n]=Object.assign({rate:0,edit:0},ACC.members[n]||{},{[c.dataset.r]:c.checked?1:0});saveAccess()});
+document.getElementById("accList").addEventListener("click",async e=>{const b=e.target.closest("[data-link]");if(!b)return;const n=b.dataset.link,k=LS.get("dinnerplan-famkey"),msg=document.getElementById("accMsg");
+ if(!k){msg.textContent="Gem familie-nøglen først (nederst her).";document.querySelector("details.fk").open=true;return}
+ const m=ACC.members[n]||{rate:0,edit:0};
+ const code=btoa(unescape(encodeURIComponent(JSON.stringify({n,r:{rate:m.rate?1:0,edit:m.edit?1:0},k})))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+ const url=location.origin+location.pathname.replace(/[^/]*$/,"")+"#join="+code,txt=`Hej ${n}! Tryk på linket for at få adgang til vores madplan:`;
+ if(navigator.share){try{await navigator.share({text:txt,url});msg.textContent=`✓ Link til ${n} delt.`;return}catch(x){if(x&&x.name==="AbortError")return}}
+ try{await navigator.clipboard.writeText(txt+"\n"+url);msg.textContent=`Linket til ${n} er kopieret. Sæt det ind i en besked til ${n}.`}catch(x){msg.textContent="Kunne ikke dele linket."}});
+document.getElementById("fkSave").onclick=async()=>{const t=document.getElementById("fkIn").value.trim(),msg=document.getElementById("accMsg");if(!t)return;msg.textContent="Tjekker nøglen…";
+ try{const r=await fetch(`https://api.github.com/repos/${REPO}`,{headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+t},cache:"no-store"});const j=r.ok?await r.json():null;if(!j||!j.permissions||!j.permissions.push){msg.textContent="Nøglen giver ikke lov til at skrive i dinner-plan.";return}}catch(e){msg.textContent="Kunne ikke tjekke nøglen.";return}
+ LS.set("dinnerplan-famkey",t);document.getElementById("fkIn").value="";document.querySelector("details.fk").open=false;msg.textContent="✓ Familie-nøglen er gemt på denne telefon.";renderAcc()};
+document.getElementById("joinBtn").onclick=async()=>{const msg=document.getElementById("joinMsg");let t="";try{t=await navigator.clipboard.readText()}catch(e){}
+ if(!t)t=prompt("Sæt linket fra beskeden ind her:")||"";
+ if(takeJoin(t)){msg.textContent=JOINMSG;applyRights();loadAccess();loadRatings()}else msg.textContent="Det ligner ikke et adgangslink. Kopiér hele linket fra beskeden og prøv igen."};
+const _eu=editUI;editUI=function(){_eu();rateUI()};
+applyRights();rateUI();loadAccess();
+if(JOINMSG){stat(JOINMSG);const r=document.getElementById("rnote");if(r)r.textContent=RKEY?"Vælg en ret, og tryk på stjernerne.":""}
 }
 </script>
 <style>
@@ -778,8 +819,19 @@ html.ro #rowEdit{border-top:0}
 .stars .mine button[aria-pressed=true]{color:#e0a100}
 .stars .who{flex-basis:100%;font-size:13px;color:var(--mute)}
 html.ro .mctl.shopbtns{display:flex}
-html.ro .stars .who,html.ro:not(.rk) .stars .mine,html.ro:not(.rk) .rbar select,html.ro:not(.rk) .rbar label{display:none}
-html:not(.ro) #rowRate{display:none}
+html.mem .rbar select,html.mem .rbar label,html.mem .stars .who,html.ro .stars .who,html.ro:not(.rk) .stars .mine,html.ro:not(.rk) .rbar select,html.ro:not(.rk) .rbar label{display:none}
+#rowJoin,#rowMe,#rowAcc{display:none}
+html.ro:not(.mem) #rowJoin{display:flex;flex-wrap:wrap}
+html.mem #rowMe{display:flex}html.mem #rowEdit{display:none}
+html.adm #rowAcc{display:flex;flex-wrap:wrap}
+.accbox{flex-basis:100%;padding:0 0 12px}.acchelp{font-size:13px;color:#f0dcea;opacity:.85;margin:0 0 8px}
+.accrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 0;border-top:1px solid #ffffff1a}
+.accrow b{min-width:3.2em}.accrow label{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.accrow input{width:20px;height:20px;accent-color:#d77fbf}
+.accrow .mini{margin-left:auto}
+details.fk{margin-top:10px}details.fk summary{cursor:pointer;font-size:14px;font-weight:600}
+details.fk input{flex:1 1 auto;min-width:0;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #ffffff40;background:#ffffff12;color:#fff;font:inherit;font-size:16px}
+#rowJoin .emsg{flex-basis:100%;margin:0 0 8px}
 .srow.edit{flex-wrap:wrap}
 .editbox{flex-basis:100%;padding:4px 0 12px;display:flex;flex-direction:column;gap:8px}
 .editbox[hidden]{display:none}
