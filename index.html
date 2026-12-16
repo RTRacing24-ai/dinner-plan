@@ -497,15 +497,16 @@ async function rateMeal(id,n){
  if(!rTok()){note.textContent="Slå stjerner til under Indstillinger først.";return}
  const cur=Object.assign({},RT[id]||{});if(cur[RATER]===n)delete cur[RATER];else cur[RATER]=n;RT[id]=cur;renderRows(LASTA);
  note.textContent="Gemmer…";
- for(let t=0;t<2;t++){try{
-  if(!rSha){const r=await fetch(`https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json?ref=main&t=${Date.now()}`,{headers:rhdr(),cache:"no-store"});if(r.ok){const j=await r.json();rSha=j.sha;const o=JSON.parse(unb64(j.content));if(o.scores){const mine=RT[id];RT=Object.assign({},o.scores);RT[id]=mine}}}
+ let why="";
+ for(let t=0;t<3;t++){try{
+  if(!rSha||t>0){const r=await fetch(`https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json?ref=main&t=${Date.now()}`,{headers:rhdr(),cache:"no-store"});if(r.ok){const j=await r.json();rSha=j.sha;const o=JSON.parse(unb64(j.content));if(o.scores){const mine=RT[id];RT=Object.assign({},o.scores);RT[id]=mine}}}
   const body=JSON.stringify({names:FAM,scores:RT},null,1)+"\n";
   const r=await fetch("https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json",{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},rhdr()),body:JSON.stringify({message:"Stjerner fra telefonen",content:b64(body),branch:"main",...(rSha?{sha:rSha}:{})})});
-  if(r.status===409||r.status===422){rSha=null;continue}
-  if(!r.ok)throw new Error(r.status);
+  if(r.status===409||r.status===422){rSha=null;why=r.status;continue}
+  if(!r.ok){why=r.status;break}
   rSha=(await r.json()).content.sha;note.textContent=`✓ ${RATER}s stjerner er gemt. De andre ser dem om ca. 1 minut.`;return
- }catch(e){break}}
- note.textContent="Stjernerne kunne ikke gemmes lige nu. Prøv igen om lidt.";
+ }catch(e){why=why||"net";break}}
+ note.textContent=why===401||why===403||why===404?`Stjernerne kunne ikke gemmes: nøglen må ikke skrive i madplanen (fejl ${why}). Bed om et nyt link.`:`Stjernerne kunne ikke gemmes lige nu (fejl ${why}). Prøv igen om lidt.`;
 }
 document.getElementById("rater").onchange=e=>{RATER=e.target.value;try{localStorage.setItem("dinnerplan-rater",RATER)}catch(x){}if(LASTA)renderRows(LASTA)};
 // ---- Who eats with us: everyone is in by default; attend.json lists who is out per day this week
