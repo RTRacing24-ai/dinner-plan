@@ -1,3 +1,9 @@
 {
- "members": {}
+ "members": {
+  "RTJ": {
+   "rate": 0,
+   "edit": 1,
+   "attend": 1
+  }
+ }
 }
