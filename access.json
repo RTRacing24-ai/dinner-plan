@@ -14,6 +14,11 @@
    "rate": 1,
    "edit": 0,
    "attend": 1
+  },
+  "FTJ": {
+   "rate": 1,
+   "edit": 0,
+   "attend": 1
   }
  }
 }
