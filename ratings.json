@@ -1,4 +1,13 @@
 {
- "names": ["RTJ", "CTJ", "ATJ", "FTJ"],
- "scores": {}
+ "names": [
+  "RTJ",
+  "CTJ",
+  "ATJ",
+  "FTJ"
+ ],
+ "scores": {
+  "bolognese": {
+   "RTJ": 2
+  }
+ }
 }
