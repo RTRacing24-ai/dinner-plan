@@ -247,9 +247,9 @@ tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
   <div class="shophead">
    <div>
     <h2>Indkøbsliste</h2>
-    <p id="shopSub">Delt op efter, hvor varerne skal købes, ud fra din grænse ovenfor.</p><p style="margin:4px 0 0;color:var(--mute);font-size:14px">Sæt flueben ved det, du vil købe, og tryk på den blå knap for at sende det til din REMA-kurv.</p>
+    <p id="shopSub">Delt op efter, hvor varerne skal købes, ud fra din grænse ovenfor.</p><p style="margin:4px 0 0;color:var(--mute);font-size:14px">Sæt flueben ved det, du vil købe, og tryk på den blå knap for at sende det til din REMA-kurv. Begge knapper sender listen videre til Claude-appen, som gør resten.</p>
    </div>
-   <div class="mctl"><button type="button" class="btn rema-btn" id="toRema">Læg valgte i REMA-kurven</button><button type="button" class="btn" id="copy">Kopiér liste</button><button type="button" class="btn" id="uncheck">Fjern flueben</button><span class="copied" id="copied" aria-live="polite"></span></div>
+   <div class="mctl shopbtns"><button type="button" class="btn rema-btn" id="toRema">Læg valgte i REMA-kurven</button><button type="button" class="btn" id="toRem">Send listen til iPhone Påmindelser</button><button type="button" class="btn" id="copy">Kopiér liste</button><button type="button" class="btn" id="uncheck">Fjern flueben</button><span class="copied" id="copied" aria-live="polite"></span></div>
   </div>
   <p class="bmsg" id="bmsg" role="status" hidden></p>
   <div class="cols" id="cols"></div>
@@ -573,13 +573,24 @@ document.querySelectorAll("[data-tg]").forEach(inp=>{inp.value=S.tg[inp.dataset.
 document.getElementById("tmax").value=String(S.tmax);
 const bmsg=document.getElementById("bmsg");
 const say=t=>{bmsg.hidden=false;bmsg.textContent=t};
+// Share to the Claude app via the phone's share sheet; fall back to copying
+async function handOff(txt,shared,copied){
+ if(navigator.share){try{await navigator.share({text:txt});say(shared);return}catch(e){if(e&&e.name==="AbortError"){say("Delingen blev annulleret.");return}}}
+ try{await navigator.clipboard.writeText(txt);say(copied)}catch(e){say("Kunne ikke dele eller kopiere listen her. Brug Kopiér liste.")}
+}
+document.getElementById("toRem").onclick=async()=>{
+ const L=LAST||{g:{},order:[]};
+ if(!L.order.length){say("Indkøbslisten er tom.");return}
+ const txt="Læg min indkøbsliste i Påmindelser, delt op efter butik:\n\n"+L.order.map(s=>SN[s]+"\n"+L.g[s].map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack}`).join("\n")).join("\n\n");
+ await handOff(txt,"Vælg Claude i delingsmenuen og send beskeden. Claude lægger varerne i Påmindelser, delt op efter butik.","Listen er kopieret. Åbn Claude-appen, sæt den ind og send, så lægger Claude varerne i Påmindelser.");
+};
 document.getElementById("toRema").onclick=async()=>{
  const A=LASTA;if(!A)return;
  const rows=A.rows.filter(r=>S.tick[r.k]);
  if(!rows.length){say("Sæt først flueben ved de varer på indkøbslisten, du vil købe.");return}
  const items=rows.map(r=>{const P=prod(r.k,"rema").p,b=buy(P,r.q);return{key:r.k,item:IT[r.k][0],product:P[0],packs:b.loose?Math.max(1,Math.round(r.q/120)):b.n,loose:!!b.loose,need:fmtQ(r.q,IT[r.k][1])||"1 pk",price:Math.round(b.cost*100)/100}});
  const total=items.reduce((a,x)=>a+x.price,0);
- if(!DB){const txt="Fyld min REMA-kurv med:\n"+items.map(x=>`- ${x.packs} × ${x.product}`).join("\n");try{await navigator.clipboard.writeText(txt);say(`Kopierede ${items.length} varer. Indsæt dem i chatten med Claude, og bed den om at fylde din REMA-kurv.`)}catch(e){say("Kunne ikke gemme eller kopiere listen her. Brug Kopiér liste, og indsæt den til Claude.")}return}
+ if(!DB){const txt="Fyld min REMA-kurv (Køb & Hent) i Chrome med disse varer. Jeg går selv til kassen og betaler:\n"+items.map(x=>`- ${x.packs} × ${x.product}`).join("\n")+`\n(ca. ${kr0(total)})`;await handOff(txt,`Vælg Claude i delingsmenuen og send beskeden. Claude lægger ${items.length===1?"varen":`de ${items.length} varer`} i din REMA-kurv i Chrome på din computer, og du betaler selv.`,`${items.length} vare${items.length>1?"r":""} er kopieret. Åbn Claude, sæt dem ind og send, så fylder Claude din REMA-kurv. Du betaler selv.`);return}
  try{await DB.doc("basket/rema").set({items:JSON.stringify(items),count:items.length,total:Math.round(total),status:"waiting",savedAt:new Date().toLocaleString("da-DK")});say(`Gemte ${items.length} varer (ca. ${kr0(total)} med REMA-priser). Skriv nu "fyld min REMA-kurv" til Claude i chatten, så lægger den dem i din REMA-kurv i Chrome. Du går selv til kassen og betaler.`)}catch(e){say("Kunne ikke gemme listen lige nu. Prøv igen om lidt.")}
 };
 (async()=>{try{const d=await window.claude?.use?.("db");if(!d)return;DB=d;let had=false;try{had=!!localStorage.getItem(KEY)}catch(e){}if(!had){const snap=await DB.doc("plan/state").get();const v=snap&&(snap.data?snap.data():snap);if(v&&v.state){const o=JSON.parse(v.state);if(v.week!==WEEK){o.meal=clone(DEF.meal);o.tick={}}if(o.meal&&o.meal.length===7){S=Object.assign(clone(DEF),o);S.tg=Object.assign(clone(DEF.tg),o.tg||{});S.use=Object.assign(clone(DEF.use),o.use||{});document.querySelectorAll("[data-tg]").forEach(x=>x.value=S.tg[x.dataset.tg]);document.getElementById("tmax").value=String(S.tmax);feeEl.value=S.fee;all();return}}}syncDB()}catch(e){}})();
@@ -746,6 +757,7 @@ html.ro #rowEdit{border-top:0}
 .stars .mine button{width:36px;height:36px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--line);padding:0}
 .stars .mine button[aria-pressed=true]{color:#e0a100}
 .stars .who{flex-basis:100%;font-size:13px;color:var(--mute)}
+html.ro .mctl.shopbtns{display:flex}
 html.ro .stars .who,html.ro .stars .mine,html.ro .rbar select,html.ro .rbar label{display:none}
 .srow.edit{flex-wrap:wrap}
 .editbox{flex-basis:100%;padding:4px 0 12px;display:flex;flex-direction:column;gap:8px}
