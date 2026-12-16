@@ -400,7 +400,7 @@ const buy=(p,q)=>{const[l,size,price,f]=p;if(f==="l"){return{n:q/size,cost:q/siz
 
 function need(){
  const agg={};
- DAYS.forEach((d,i)=>{if(!S.home[i])return;const p=S.ppl[i];for(const[k,q,pp]of byId[S.meal[i]].i){agg[k]=(agg[k]||0)+(pp?q*p:q)}});
+ DAYS.forEach((d,i)=>{if(!S.home[i])return;const p=EP(i);for(const[k,q,pp]of byId[S.meal[i]].i){agg[k]=(agg[k]||0)+(pp?q*p:q)}});
  return agg;
 }
 function analyse(){
@@ -441,8 +441,8 @@ function renderNut(){
  const home=S.home.map((h,i)=>h?i:-1).filter(i=>i>=0),T=dinT();
  const el=document.getElementById("nutSum");
  if(!home.length){el.innerHTML="";return}
- const avg=[0,0,0,0];for(const i of home){const v=macro(byId[S.meal[i]],S.ppl[i]);for(let j=0;j<4;j++)avg[j]+=v[j]*S.tg.plate/home.length}
- const pp=Math.round(avg[1]/T[1]*100),low=home.filter(i=>macro(byId[S.meal[i]],S.ppl[i])[1]*S.tg.plate<T[1]*.85).map(i=>DAYS[i][0]);
+ const avg=[0,0,0,0];for(const i of home){const v=macro(byId[S.meal[i]],EP(i));for(let j=0;j<4;j++)avg[j]+=v[j]*S.tg.plate/home.length}
+ const pp=Math.round(avg[1]/T[1]*100),low=home.filter(i=>macro(byId[S.meal[i]],EP(i))[1]*S.tg.plate<T[1]*.85).map(i=>DAYS[i][0]);
  el.innerHTML=`<div class="nsum">${MLAB.map(([k,l,u],j)=>`<div><span>${l}</span><big class="num">${Math.round(avg[j])}${u}</big><small>${Math.round(avg[j]/T[j]*100)}% af aftensmålet · ${Math.round(avg[j]/S.tg[k]*100)}% af dagen</small></div>`).join("")}</div>
  <p class="nnote">${pp>=85?`I gennemsnit rammer din aftensmad dit proteinmål.`:`En gennemsnitlig aftensmad giver ${pp}% af dit proteinmål til aftensmaden.`}${low.length?` Lavt på protein: ${low.join(", ")}. Tag en større del af kødet, eller hæv "din tallerken".`:""}</p>`;
 }
@@ -455,7 +455,7 @@ function takeJoin(str){
  const m=/join=([A-Za-z0-9_\-]+)/.exec(str||"");if(!m)return false;
  try{const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")))));
   if(!o||!o.n||!o.k)return false;
-  LS.set("dinnerplan-me",String(o.n).slice(0,20));LS.set("dinnerplan-mkey",o.k);LS.set("dinnerplan-rights",JSON.stringify({rate:o.r&&o.r.rate?1:0,edit:o.r&&o.r.edit?1:0}));
+  LS.set("dinnerplan-me",String(o.n).slice(0,20));LS.set("dinnerplan-mkey",o.k);LS.set("dinnerplan-rights",JSON.stringify({rate:o.r&&o.r.rate?1:0,edit:o.r&&o.r.edit?1:0,attend:o.r&&o.r.attend===0?0:1}));
   LS.set("dinnerplan-ratekey",null);LS.set("dinnerplan-ghtoken",null);LS.set("dinnerplan-rater",String(o.n).slice(0,20));
   JOINMSG=`✓ Velkommen, ${String(o.n).slice(0,20)}! Adgangen er sat op på denne telefon.`;return true}catch(e){return false}}
 if(takeJoin(location.hash)){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
@@ -466,7 +466,7 @@ RKEY=ME()?(RIGHTS().rate?LS.get("dinnerplan-mkey"):null):LS.get("dinnerplan-rate
 const rTok=()=>TOKEN||RKEY;
 const rhdr=()=>Object.assign({Accept:"application/vnd.github+json"},rTok()?{Authorization:"Bearer "+rTok()}:{});
 function rateUI(){const h=document.documentElement;h.classList.toggle("rk",!!RKEY);h.classList.toggle("mem",!!ME());h.classList.toggle("adm",!!TOKEN&&!ME());
- if(ME()){const r=RIGHTS(),can=[r.rate?"give stjerner":"",r.edit?"ændre planen":""].filter(Boolean);document.getElementById("meLab").textContent=`Du er ${ME()}`+(can.length?` og kan ${can.join(" og ")}.`:". Du kan se planen.")}
+ if(ME()){const r=RIGHTS(),can=[r.attend?"melde fra til aftensmad":"",r.rate?"give stjerner":"",r.edit?"ændre planen":""].filter(Boolean);document.getElementById("meLab").textContent=`Du er ${ME()}`+(can.length?` og kan ${can.join(" og ")}.`:". Du kan se planen.")}
  renderRbar();renderAcc()}
 try{RATER=localStorage.getItem("dinnerplan-rater")||""}catch(e){}
 const avgR=id=>{const v=Object.values(RT[id]||{}).filter(x=>x>=1&&x<=5);return v.length?{avg:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null};
@@ -497,23 +497,45 @@ async function rateMeal(id,n){
  note.textContent="Stjernerne kunne ikke gemmes lige nu. Prøv igen om lidt.";
 }
 document.getElementById("rater").onchange=e=>{RATER=e.target.value;try{localStorage.setItem("dinnerplan-rater",RATER)}catch(x){}if(LASTA)renderRows(LASTA)};
+// ---- Who eats with us: everyone is in by default; attend.json lists who is out per day this week
+let AT={week:0,out:{}},atSha=null;
+const outL=i=>AT.week===WEEK?(AT.out[i]||[]).filter(n=>FAM.includes(n)):[];
+const outN=i=>outL(i).length;
+const EP=i=>Math.max(1,S.ppl[i]-outN(i));
+const canAtt=n=>!!((TOKEN&&!ME())||(ME()===n&&RIGHTS().attend&&MKEY()));
+function attHTML(i){const out=outL(i);
+ return `<div class="att"><span class="attl">Spiser med:</span>${FAM.map(n=>{const o=out.includes(n),c=canAtt(n);return `<button type="button" class="chip${o?" no":""}" data-att="${i}" data-n="${esc(n)}" aria-pressed="${!o}"${c?"":" disabled"} aria-label="${esc(n)} ${o?"spiser ikke med":"spiser med"}">${o?"✕":"✓"} ${esc(n)}</button>`}).join("")}</div>`}
+async function loadAttend(){const v=await getJSON("attend.json");if(v&&v.obj){AT=v.obj.week===WEEK?{week:WEEK,out:v.obj.out||{}}:{week:WEEK,out:{}};atSha=v.sha||atSha}else AT={week:WEEK,out:{}};if(LASTA)all()}
+async function toggleAtt(i,n){
+ if(!canAtt(n))return;const tok=TOKEN||MKEY();
+ if(AT.week!==WEEK)AT={week:WEEK,out:{}};
+ const cur=new Set(AT.out[i]||[]);cur.has(n)?cur.delete(n):cur.add(n);AT.out[i]=[...cur];all();
+ const note=document.getElementById("rnote");
+ for(let t=0;t<2;t++){try{
+  const h={Accept:"application/vnd.github+json",Authorization:"Bearer "+tok};
+  if(!atSha){const r=await fetch(`https://api.github.com/repos/${REPO}/contents/attend.json?ref=main&t=${Date.now()}`,{headers:h,cache:"no-store"});if(r.ok){const j=await r.json();atSha=j.sha;const o=JSON.parse(unb64(j.content));if(o.week===WEEK){const mine=AT.out[i];AT.out=Object.assign({},o.out||{});AT.out[i]=mine}}}
+  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/attend.json`,{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},h),body:JSON.stringify({message:`${n}: ${AT.out[i].includes(n)?"spiser ikke med":"spiser med"} ${DAYS[i][0].toLowerCase()}.`,content:b64(JSON.stringify(AT,null,1)+"\n"),branch:"main",...(atSha?{sha:atSha}:{})})});
+  if(r.status===409||r.status===422){atSha=null;continue}if(!r.ok)throw 0;atSha=(await r.json()).content.sha;
+  if(note)note.textContent=`✓ Gemt: ${n} ${AT.out[i].includes(n)?"spiser ikke med":"spiser med"} ${DAYS[i][0].toLowerCase()}dag.`;return}catch(e){break}}
+ if(note)note.textContent="Kunne ikke gemme lige nu. Prøv igen om lidt."}
 function renderRows(A){
  rowsEl.innerHTML=DAYS.map((d,i)=>{
   const home=!!S.home[i],m=byId[S.meal[i]];
   const opts=M.filter(okT).map(x=>`<option value="${x.id}"${x.id===m.id?" selected":""}>${esc(x.n)}</option>`).join("");
-  const c=perMeal(m,S.ppl[i],A.main);
+  const c=perMeal(m,EP(i),A.main),ep=EP(i);
   const meal=home?`<h3>${esc(m.n)}</h3><p class="en">${esc(m.en)} · <span class="nw">${m.t} min</span>${m.ins?` · <span class="nw">idé fra ${esc(m.ins)}</span>`:""}</p>
    ${starHTML(m.id)}
-   ${macHTML(m,S.ppl[i])}
-   <p class="cost">Ca. <b>${kr0(c)}</b> for ${S.ppl[i]}, ${kr0(c/S.ppl[i])} pr. person, i ${SN[A.main]}</p>
+   ${macHTML(m,ep)}
+   ${attHTML(i)}
+   <p class="cost">Ca. <b>${kr0(c)}</b> for ${ep}, ${kr0(c/ep)} pr. person, i ${SN[A.main]}</p>
    <div class="mctl"><label class="sr" for="sel${i}">Aftensmad ${d[0]}</label><select id="sel${i}" data-i="${i}">${opts}</select><button type="button" class="btn" data-swap="${i}">Byt</button></div>
-   <details class="rec"><summary>Opskrift</summary><h4>Ingredienser til ${S.ppl[i]} ${S.ppl[i]===1?"person":"personer"}</h4><ul class="ing">${ingHTML(m,S.ppl[i])}</ul><p class="ingnote">Plus salt, peber og olie.</p><h4>Sådan gør du</h4><ol>${m.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`
+   <details class="rec"><summary>Opskrift</summary><h4>Ingredienser til ${ep} ${ep===1?"person":"personer"}</h4><ul class="ing">${ingHTML(m,ep)}</ul><p class="ingnote">Plus salt, peber og olie.</p><h4>Sådan gør du</h4><ol>${m.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`
    :`<p class="offnote">Spiser ude</p>`;
   return `<li class="row${home?"":" off"}">
-   <div class="day"><b>${d[0]}</b><span>${d[1]}</span>${home?`<span class="pplro">${S.ppl[i]} ${S.ppl[i]===1?"person":"personer"}</span>`:""}</div>
+   <div class="day"><b>${d[0]}</b><span>${d[1]}</span>${home?`<span class="pplro">${EP(i)} ${EP(i)===1?"person":"personer"}</span>`:""}</div>
    <div class="ctl">
     <div class="sw" role="group" aria-label="Hjemme ${d[0]}?"><button type="button" data-home="${i}" data-v="1" aria-pressed="${home}">Hjemme</button><button type="button" data-home="${i}" data-v="0" aria-pressed="${!home}">Ude</button></div>
-    ${home?`<div class="ppl"><span class="step"><button type="button" data-p="${i}" data-d="-1" aria-label="Færre personer ${d[0]}">−</button><output>${S.ppl[i]}</output><button type="button" data-p="${i}" data-d="1" aria-label="Flere personer ${d[0]}">+</button></span>personer</div>`:""}
+    ${home?`<div class="ppl"><span class="step"><button type="button" data-p="${i}" data-d="-1" aria-label="Færre personer ${d[0]}">−</button><output>${S.ppl[i]}</output><button type="button" data-p="${i}" data-d="1" aria-label="Flere personer ${d[0]}">+</button></span>personer${outN(i)?` <small class="minus">(−${outN(i)} spiser ikke med)</small>`:""}</div>`:""}
    </div>
    <div class="meal">${meal}</div></li>`}).join("");
 }
@@ -551,7 +573,7 @@ function renderList(A){
  colsEl.innerHTML=order.map(s=>{const sum=g[s].reduce((a,x)=>a+x.cost,0)+(s==="bilka"?S.fee:0);return `<div class="col ${s}"><h3><span>${SN[s]}<small>${s===A.main?"Hovedbutik":"Værd at tage et ekstra stop"}${s==="bilka"?(S.fee?`, inkl. ${kr0(S.fee)} afhentningsgebyr`:", bestil online og hent selv"):""}</small></span><span class="num">${kr0(sum)}</span></h3>${s==="rema"?`<p class="hint">Tryk på en vare for at finde den på REMAs side og lægge den på din REMA-liste.</p>`:s==="bilka"?`<p class="hint">Tryk på en vare for at åbne den på BilkaToGo og lægge den i kurven.</p>`:""}<ul>${g[s].map(x=>{const on=!!S.tick[x.k];return `<li class="${on?"done":""}"><label><input type="checkbox" data-t="${x.k}"${on?" checked":""}><span class="n">${SRCH[s]?`<a class="slink" href="${SRCH[s]}${encodeURIComponent(x.pack.split(",")[0])}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)}<span class="p">${x.loose?esc(x.q)+" i løs vægt":x.n+" × "+esc(x.pack)}</span></span><span class="q">${kr(x.cost)}</span></label></li>`}).join("")}</ul></div>`}).join("");
 }
 function totals(){
- let d=0,p=0;S.home.forEach((h,i)=>{if(h){d++;p+=S.ppl[i]}});
+ let d=0,p=0;S.home.forEach((h,i)=>{if(h){d++;p+=EP(i)}});
  document.getElementById("tDin").textContent=d;document.getElementById("tPor").textContent=p;
  document.getElementById("allN").textContent=S.all;
 }
@@ -568,6 +590,7 @@ function nextMeal(i){
 rowsEl.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;
  if(b.dataset.rate){rateMeal(b.dataset.rate,+b.dataset.s);return}
+ if(b.dataset.att){toggleAtt(+b.dataset.att,b.dataset.n);return}
  if(b.dataset.home){S.home[+b.dataset.home]=+b.dataset.v;all()}
  else if(b.dataset.p){const i=+b.dataset.p;S.ppl[i]=Math.max(1,Math.min(12,S.ppl[i]+ +b.dataset.d));all()}
  else if(b.dataset.swap){const i=+b.dataset.swap;S.meal[i]=nextMeal(i);all();document.querySelector(`[data-swap="${i}"]`)?.focus()}
@@ -688,14 +711,14 @@ editUI();
 loadShared();
 renderRbar();loadRatings();
 // members: rights come from access.json (fallback: what the link said)
-const MKEY=()=>LS.get("dinnerplan-mkey");
+function MKEY(){return LS.get("dinnerplan-mkey")}
 function applyRights(){if(!ME())return;const r=RIGHTS();RKEY=r.rate?MKEY():null;TOKEN=r.edit?MKEY():null;editUI();rateUI();if(LASTA)renderRows(LASTA)}
 async function getJSON(path){
  try{const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=main&t=${Date.now()}`,{headers:rhdr(),cache:"no-store"});if(r.ok){const j=await r.json();return{sha:j.sha,obj:JSON.parse(unb64(j.content))}}}catch(e){}
  try{const r=await fetch(path+"?t="+Date.now(),{cache:"no-store"});if(r.ok)return{sha:null,obj:await r.json()}}catch(e){}
  return null}
 async function loadAccess(){const v=await getJSON("access.json");if(v&&v.obj&&v.obj.members){ACC=v.obj;aSha=v.sha||aSha;
- if(ME()){const m=ACC.members[ME()];LS.set("dinnerplan-rights",JSON.stringify({rate:m&&m.rate?1:0,edit:m&&m.edit?1:0}));applyRights()}else renderAcc()}}
+ if(ME()){const m=ACC.members[ME()];LS.set("dinnerplan-rights",JSON.stringify({rate:m&&m.rate?1:0,edit:m&&m.edit?1:0,attend:m&&m.attend!==0?1:0}));applyRights()}else renderAcc()}}
 async function saveAccess(){
  const msg=document.getElementById("accMsg");msg.textContent="Gemmer…";
  for(let t=0;t<2;t++){try{
@@ -705,12 +728,13 @@ async function saveAccess(){
  msg.textContent="Kunne ikke gemme lige nu. Prøv igen."}
 function renderAcc(){const el=document.getElementById("accList");if(!el||!(TOKEN&&!ME()))return;
  document.getElementById("fkSum").textContent=LS.get("dinnerplan-famkey")?"Familie-nøgle ✓ gemt":"Familie-nøgle (mangler – sæt den først)";
- el.innerHTML=FAM.map(n=>{const m=ACC.members[n]||{};return `<div class="accrow"><b>${esc(n)}</b><label><input type="checkbox" data-acc="${esc(n)}" data-r="rate"${m.rate?" checked":""}>Stjerner</label><label><input type="checkbox" data-acc="${esc(n)}" data-r="edit"${m.edit?" checked":""}>Ændre planen</label><button type="button" class="mini" data-link="${esc(n)}">Send link</button></div>`}).join("")}
-document.getElementById("accList").addEventListener("change",e=>{const c=e.target.closest("[data-acc]");if(!c)return;const n=c.dataset.acc;ACC.members[n]=Object.assign({rate:0,edit:0},ACC.members[n]||{},{[c.dataset.r]:c.checked?1:0});saveAccess()});
+ el.innerHTML=FAM.map(n=>{const m=ACC.members[n]||{};return `<div class="accrow"><b>${esc(n)}</b><label><input type="checkbox" data-acc="${esc(n)}" data-r="attend"${m.attend!==0?" checked":""}>Spiser med</label><label><input type="checkbox" data-acc="${esc(n)}" data-r="rate"${m.rate?" checked":""}>Stjerner</label><label><input type="checkbox" data-acc="${esc(n)}" data-r="edit"${m.edit?" checked":""}>Ændre planen</label><button type="button" class="mini" data-link="${esc(n)}">Send link</button></div>`}).join("")}
+document.getElementById("accList").addEventListener("change",e=>{const c=e.target.closest("[data-acc]");if(!c)return;const n=c.dataset.acc;ACC.members[n]=Object.assign({rate:0,edit:0,attend:1},ACC.members[n]||{},{[c.dataset.r]:c.checked?1:0});saveAccess()});
 document.getElementById("accList").addEventListener("click",async e=>{const b=e.target.closest("[data-link]");if(!b)return;const n=b.dataset.link,k=LS.get("dinnerplan-famkey"),msg=document.getElementById("accMsg");
  if(!k){msg.textContent="Gem familie-nøglen først (nederst her).";document.querySelector("details.fk").open=true;return}
- const m=ACC.members[n]||{rate:0,edit:0};
- const code=btoa(unescape(encodeURIComponent(JSON.stringify({n,r:{rate:m.rate?1:0,edit:m.edit?1:0},k})))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+ const m=Object.assign({rate:0,edit:0,attend:1},ACC.members[n]||{});
+ const code=btoa(unescape(encodeURIComponent(JSON.stringify({n,r:{rate:m.rate?1:0,edit:m.edit?1:0,attend:m.attend?1:0},k})))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+ if(!ACC.members[n]){ACC.members[n]=m;saveAccess()}
  const url=location.origin+location.pathname.replace(/[^/]*$/,"")+"#join="+code,txt=`Hej ${n}! Tryk på linket for at få adgang til vores madplan:`;
  if(navigator.share){try{await navigator.share({text:txt,url});msg.textContent=`✓ Link til ${n} delt.`;return}catch(x){if(x&&x.name==="AbortError")return}}
  try{await navigator.clipboard.writeText(txt+"\n"+url);msg.textContent=`Linket til ${n} er kopieret. Sæt det ind i en besked til ${n}.`}catch(x){msg.textContent="Kunne ikke dele linket."}});
@@ -721,7 +745,7 @@ document.getElementById("joinBtn").onclick=async()=>{const msg=document.getEleme
  if(!t)t=prompt("Sæt linket fra beskeden ind her:")||"";
  if(takeJoin(t)){msg.textContent=JOINMSG;applyRights();loadAccess();loadRatings()}else msg.textContent="Det ligner ikke et adgangslink. Kopiér hele linket fra beskeden og prøv igen."};
 const _eu=editUI;editUI=function(){_eu();rateUI()};
-applyRights();rateUI();loadAccess();
+applyRights();rateUI();loadAccess();loadAttend();
 if(JOINMSG){stat(JOINMSG);const r=document.getElementById("rnote");if(r)r.textContent=RKEY?"Vælg en ret, og tryk på stjernerne.":""}
 }
 </script>
@@ -826,7 +850,12 @@ html.mem #rowMe{display:flex}html.mem #rowEdit{display:none}
 html.adm #rowAcc{display:flex;flex-wrap:wrap}
 .accbox{flex-basis:100%;padding:0 0 12px}.acchelp{font-size:13px;color:#f0dcea;opacity:.85;margin:0 0 8px}
 .accrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 0;border-top:1px solid #ffffff1a}
-.accrow b{min-width:3.2em}.accrow label{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.accrow b{min-width:3.2em}
+.att{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;font-size:14px}.attl{color:var(--mute);margin-right:2px}
+.chip{min-height:34px;padding:0 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--good) 45%,transparent);background:color-mix(in srgb,var(--good) 12%,transparent);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.chip.no{border-color:var(--line);background:none;color:var(--mute);text-decoration:line-through}
+.chip:disabled{cursor:default}
+.minus{color:var(--mute);font-size:13px}.accrow label{display:inline-flex;align-items:center;gap:6px;font-size:14px}
 .accrow input{width:20px;height:20px;accent-color:#d77fbf}
 .accrow .mini{margin-left:auto}
 details.fk{margin-top:10px}details.fk summary{cursor:pointer;font-size:14px;font-weight:600}
