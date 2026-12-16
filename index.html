@@ -164,10 +164,10 @@ details.rec ol{margin:6px 0 0;padding-left:1.3em;max-width:68ch}
    <label for="tg-c">Kulhydrat, g<input id="tg-c" data-tg="c" type="number" inputmode="numeric" min="0" max="900"></label>
    <label for="tg-f">Fedt, g<input id="tg-f" data-tg="f" type="number" inputmode="numeric" min="0" max="300"></label>
    <label for="tg-share">Aftensmadens andel af dagen, %<input id="tg-share" data-tg="share" type="number" inputmode="numeric" min="10" max="80" step="5"></label>
-   <label for="tg-plate">Din tallerken i forhold til en normal portion<input id="tg-plate" data-tg="plate" type="number" inputmode="decimal" min="0.5" max="3" step="0.25"></label>
+   <input id="tg-plate" data-tg="plate" type="hidden">
   </div>
   <div id="nutSum"></div>
-  <p class="fine">Næringsværdierne er omtrentlige, fra almindelige danske fødevaretabeller, for rå råvarer. Stegeolie er ikke medregnet. "Din tallerken" ganger en normal familieportion, så 1,5 betyder, at du spiser halvanden gang så meget som de andre.</p>
+  <p class="fine">Næringsværdierne er omtrentlige, fra almindelige danske fødevaretabeller, for rå råvarer. Stegeolie er ikke medregnet. Alle tal er pr. person (én portion).</p>
  </div>
 </section>
 
@@ -482,17 +482,17 @@ const rowsEl=document.getElementById("rows");
 const MLAB=[["kcal","kcal",""],["p","Protein"," g"],["c","Kulhydrat"," g"],["f","Fedt"," g"]];
 const dinT=()=>MLAB.map(([k])=>S.tg[k]*S.tg.share/100);
 function macHTML(m,ppl){
- const one=macro(m,ppl),v=one.map(x=>x*S.tg.plate),T=dinT(),pl=String(S.tg.plate).replace(".",",");
- return `<p class="machd">Din tallerken = ${pl} × en portion. Én portion: ${Math.round(one[0])} kcal, ${Math.round(one[1])} g protein.</p><div class="mac" aria-label="Din tallerken sammenlignet med dit mål for aftensmaden">${MLAB.map(([k,l,u],j)=>{const pc=T[j]?Math.round(v[j]/T[j]*100):0;const cls=k==="p"?(pc>=85?"ok":"low"):"";return `<div class="${cls}"><span>${l}</span> <b class="num">${Math.round(v[j])}${u}</b><i><b style="width:${Math.min(100,pc)}%"></b></i><small class="num">${pc}% af aftensmålet</small></div>`}).join("")}</div>`;
+ const v=macro(m,ppl),T=dinT();
+ return `<p class="machd">Pr. person (én portion):</p><div class="mac" aria-label="Makroer pr. person sammenlignet med målet for aftensmaden">${MLAB.map(([k,l,u],j)=>{const pc=T[j]?Math.round(v[j]/T[j]*100):0;const cls=k==="p"?(pc>=85?"ok":"low"):"";return `<div class="${cls}"><span>${l}</span> <b class="num">${Math.round(v[j])}${u}</b><i><b style="width:${Math.min(100,pc)}%"></b></i><small class="num">${pc}% af aftensmålet</small></div>`}).join("")}</div>`;
 }
 function renderNut(){
  const home=S.home.map((h,i)=>h?i:-1).filter(i=>i>=0),T=dinT();
  const el=document.getElementById("nutSum");
  if(!home.length){el.innerHTML="";return}
- const avg=[0,0,0,0];for(const i of home){const v=macro(byId[S.meal[i]],EP(i));for(let j=0;j<4;j++)avg[j]+=v[j]*S.tg.plate/home.length}
- const pp=Math.round(avg[1]/T[1]*100),low=home.filter(i=>macro(byId[S.meal[i]],EP(i))[1]*S.tg.plate<T[1]*.85).map(i=>DAYS[i][0]);
+ const avg=[0,0,0,0];for(const i of home){const v=macro(byId[S.meal[i]],EP(i));for(let j=0;j<4;j++)avg[j]+=v[j]/home.length}
+ const pp=Math.round(avg[1]/T[1]*100),low=home.filter(i=>macro(byId[S.meal[i]],EP(i))[1]<T[1]*.85).map(i=>DAYS[i][0]);
  el.innerHTML=`<div class="nsum">${MLAB.map(([k,l,u],j)=>`<div><span>${l}</span><big class="num">${Math.round(avg[j])}${u}</big><small>${Math.round(avg[j]/T[j]*100)}% af aftensmålet · ${Math.round(avg[j]/S.tg[k]*100)}% af dagen</small></div>`).join("")}</div>
- <p class="nnote">${pp>=85?`I gennemsnit rammer din aftensmad dit proteinmål.`:`En gennemsnitlig aftensmad giver ${pp}% af dit proteinmål til aftensmaden.`}${low.length?` Lavt på protein: ${low.join(", ")}. Tag en større del af kødet, eller hæv "din tallerken".`:""}</p>`;
+ <p class="nnote">${pp>=85?`I gennemsnit rammer en portion proteinmålet til aftensmaden.`:`En gennemsnitlig portion giver ${pp}% af proteinmålet til aftensmaden.`}${low.length?` Lavt på protein: ${low.join(", ")}. Tag evt. en ekstra portion kød.`:""}</p>`;
 }
 function ingHTML(m,ppl){return m.i.map(([k,q,pp])=>{const it=IT[k],t=pp?q*ppl:q;let a;if(it[1]==="pk")a="";else if(it[1]==="g"||it[1]==="dl")a=fmtQ(t,it[1]);else{const v=Math.max(.25,Math.round(t*4)/4);a=dk(v)+" "+(it[1]==="stk"?"stk.":it[1]==="bundt"?(v>1?"bundter":"bundt"):it[1]==="skiver"?(v===1?"skive":"skiver"):it[1])}const nm=a&&!/^Grana/.test(it[0])?it[0].charAt(0).toLowerCase()+it[0].slice(1):it[0];return `<li>${a?`<b class="num">${esc(a)}</b> `:""}${esc(nm)}</li>`}).join("")}
 // ---- Stars: everyone sees the family average; the phone with the GitHub key saves ratings to ratings.json
