@@ -77,7 +77,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
     <div class="srow" id="rowRet"><span>Retter</span><span class="sctl"><button type="button" class="mini" id="shuffle">Bland</button><button type="button" class="mini" id="reset">Nulstil</button></span></div>
     <div class="srow edit" id="rowEdit"><span id="editLab">Redigér for familien</span><span class="sctl"><button type="button" class="mini" id="editBtn">Lås op</button></span>
      <div class="editbox" id="editBox" hidden><label for="tokIn">Indsæt din GitHub-nøgle</label><span class="sctl"><input id="tokIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="mini" id="tokSave">Gem</button></span><p class="emsg" id="tokMsg" role="status"></p></div></div>
-    <div class="srow edit" id="rowJoin"><span>Har du fået et adgangslink?</span><span class="sctl"><button type="button" class="mini" id="joinBtn">Indsæt link</button></span><p class="emsg" id="joinMsg" role="status"></p></div>
+    <div class="srow edit" id="rowJoin"><span id="joinLab">Har du fået et adgangslink?</span><span class="sctl"><button type="button" class="mini" id="joinBtn">Indsæt link</button></span><p class="emsg" id="joinMsg" role="status"></p></div>
     <div class="srow edit" id="rowMe"><span id="meLab"></span></div>
     <div class="srow edit acc" id="rowAcc"><span>Familiens adgang</span>
      <div class="accbox"><p class="acchelp">Vælg, hvad hver person må, og tryk Send link. De trykker bare på linket i beskeden – mere skal de ikke gøre. Du kan altid ændre det her.</p>
@@ -476,7 +476,7 @@ let RT={},FAM=["RTJ","CTJ","ATJ","FTJ"],RATER="",rSha=null,RKEY=null,ACC={member
 RKEY=ME()?(RIGHTS().rate?LS.get("dinnerplan-mkey"):null):LS.get("dinnerplan-ratekey");
 const rTok=()=>TOKEN||RKEY;
 const rhdr=()=>Object.assign({Accept:"application/vnd.github+json"},rTok()?{Authorization:"Bearer "+rTok()}:{});
-function rateUI(){const h=document.documentElement;h.classList.toggle("rk",!!RKEY);h.classList.toggle("mem",!!ME());h.classList.toggle("adm",!!TOKEN&&!ME());
+function rateUI(){const h=document.documentElement;const jl=document.getElementById("joinLab");if(jl)jl.textContent=ME()?"Har du fået et nyt link?":"Har du fået et adgangslink?";h.classList.toggle("rk",!!RKEY);h.classList.toggle("mem",!!ME());h.classList.toggle("adm",!!TOKEN&&!ME());
  if(ME()){const r=RIGHTS(),can=[r.attend?"melde fra til aftensmad":"",r.rate?"give stjerner":"",r.edit?"ændre planen":""].filter(Boolean);document.getElementById("meLab").textContent=`Du er ${ME()}`+(can.length?` og kan ${can.join(" og ")}.`:". Du kan se planen.")}
  renderRbar();renderAcc()}
 try{RATER=localStorage.getItem("dinnerplan-rater")||""}catch(e){}
@@ -863,7 +863,7 @@ html.ro #rowEdit{border-top:0}
 html.ro .mctl.shopbtns{display:flex}
 html.mem .rbar select,html.mem .rbar label,html.mem .stars .who,html.ro .stars .who,html.ro:not(.rk) .stars .mine,html.ro:not(.rk) .rbar select,html.ro:not(.rk) .rbar label{display:none}
 #rowJoin,#rowMe,#rowAcc{display:none}
-html.ro:not(.mem) #rowJoin{display:flex;flex-wrap:wrap}
+html.ro:not(.mem) #rowJoin,html.mem #rowJoin{display:flex;flex-wrap:wrap}
 html.mem #rowMe{display:flex}html.mem #rowEdit{display:none}
 html.adm #rowAcc{display:flex;flex-wrap:wrap}
 .accbox{flex-basis:100%;padding:0 0 12px}.acchelp{font-size:13px;color:#f0dcea;opacity:.85;margin:0 0 8px}
