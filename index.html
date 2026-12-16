@@ -513,7 +513,9 @@ document.getElementById("rater").onchange=e=>{RATER=e.target.value;try{localStor
 let AT={week:0,out:{}},atSha=null;
 const outL=i=>AT.week===WEEK?(AT.out[i]||[]).filter(n=>FAM.includes(n)):[];
 const outN=i=>outL(i).length;
-const EP=i=>Math.max(1,S.ppl[i]-outN(i));
+// People for a day: the planned number, but never more than the family members still eating.
+// Above the family size the extra are guests, and each family member who is out is subtracted.
+const EP=i=>{const p=S.ppl[i],inF=FAM.length-outN(i);return Math.max(1,p>FAM.length?p-outN(i):Math.min(p,inF))};
 const canAtt=n=>!!((TOKEN&&!ME())||(ME()===n&&RIGHTS().attend&&MKEY()));
 function attHTML(i){const out=outL(i);
  return `<div class="att"><span class="attl">Spiser med:</span>${FAM.map(n=>{const o=out.includes(n),c=canAtt(n);return `<button type="button" class="chip${o?" no":""}" data-att="${i}" data-n="${esc(n)}" aria-pressed="${!o}"${c?"":" disabled"} aria-label="${esc(n)} ${o?"spiser ikke med":"spiser med"}">${o?"✕":"✓"} ${esc(n)}</button>`}).join("")}</div>`}
@@ -547,7 +549,7 @@ function renderRows(A){
    <div class="day"><b>${d[0]}</b><span>${d[1]}</span>${home?`<span class="pplro">${EP(i)} ${EP(i)===1?"person":"personer"}</span>`:""}</div>
    <div class="ctl">
     <div class="sw" role="group" aria-label="Hjemme ${d[0]}?"><button type="button" data-home="${i}" data-v="1" aria-pressed="${home}">Hjemme</button><button type="button" data-home="${i}" data-v="0" aria-pressed="${!home}">Ude</button></div>
-    ${home?`<div class="ppl"><span class="step"><button type="button" data-p="${i}" data-d="-1" aria-label="Færre personer ${d[0]}">−</button><output>${S.ppl[i]}</output><button type="button" data-p="${i}" data-d="1" aria-label="Flere personer ${d[0]}">+</button></span>personer${outN(i)?` <small class="minus">(−${outN(i)} spiser ikke med)</small>`:""}</div>`:""}
+    ${home?`<div class="ppl"><span class="step"><button type="button" data-p="${i}" data-d="-1" aria-label="Færre personer ${d[0]}">−</button><output>${S.ppl[i]}</output><button type="button" data-p="${i}" data-d="1" aria-label="Flere personer ${d[0]}">+</button></span>personer${S.ppl[i]-EP(i)>0?` <small class="minus">(−${S.ppl[i]-EP(i)} spiser ikke med)</small>`:""}</div>`:""}
    </div>
    <div class="meal">${meal}</div></li>`}).join("");
 }
