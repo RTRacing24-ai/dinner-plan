@@ -497,16 +497,16 @@ async function rateMeal(id,n){
  if(!rTok()){note.textContent="Slå stjerner til under Indstillinger først.";return}
  const cur=Object.assign({},RT[id]||{});if(cur[RATER]===n)delete cur[RATER];else cur[RATER]=n;RT[id]=cur;renderRows(LASTA);
  note.textContent="Gemmer…";
- let why="";
+ let why="",gh="";
  for(let t=0;t<3;t++){try{
   if(!rSha||t>0){const r=await fetch(`https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json?ref=main&t=${Date.now()}`,{headers:rhdr(),cache:"no-store"});if(r.ok){const j=await r.json();rSha=j.sha;const o=JSON.parse(unb64(j.content));if(o.scores){const mine=RT[id];RT=Object.assign({},o.scores);RT[id]=mine}}}
   const body=JSON.stringify({names:FAM,scores:RT},null,1)+"\n";
   const r=await fetch("https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json",{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},rhdr()),body:JSON.stringify({message:"Stjerner fra telefonen",content:b64(body),branch:"main",...(rSha?{sha:rSha}:{})})});
   if(r.status===409||r.status===422){rSha=null;why=r.status;continue}
-  if(!r.ok){why=r.status;break}
+  if(!r.ok){why=r.status;try{gh=(await r.json()).message||""}catch(x){}break}
   rSha=(await r.json()).content.sha;note.textContent=`✓ ${RATER}s stjerner er gemt. De andre ser dem om ca. 1 minut.`;return
  }catch(e){why=why||"net";break}}
- note.textContent=why===401||why===403||why===404?`Stjernerne kunne ikke gemmes: nøglen må ikke skrive i madplanen (fejl ${why}). Bed om et nyt link.`:`Stjernerne kunne ikke gemmes lige nu (fejl ${why}). Prøv igen om lidt.`;
+ note.textContent=why===401||why===403||why===404?`Stjernerne kunne ikke gemmes: nøglen må ikke skrive i madplanen (fejl ${why}${gh?": "+gh:""}; nøgle …${(rTok()||"").slice(-4)}). Bed om et nyt link.`:`Stjernerne kunne ikke gemmes lige nu (fejl ${why}). Prøv igen om lidt.`;
 }
 document.getElementById("rater").onchange=e=>{RATER=e.target.value;try{localStorage.setItem("dinnerplan-rater",RATER)}catch(x){}if(LASTA)renderRows(LASTA)};
 // ---- Who eats with us: everyone is in by default; attend.json lists who is out per day this week
@@ -739,7 +739,7 @@ async function saveAccess(){
   if(r.status===409||r.status===422){aSha=null;continue}if(!r.ok)throw 0;aSha=(await r.json()).content.sha;msg.textContent="✓ Gemt. Det gælder på deres telefon, næste gang de åbner madplanen.";return}catch(e){break}}
  msg.textContent="Kunne ikke gemme lige nu. Prøv igen."}
 function renderAcc(){const el=document.getElementById("accList");if(!el||!(TOKEN&&!ME()))return;
- document.getElementById("fkSum").textContent=LS.get("dinnerplan-famkey")?"Familie-nøgle ✓ gemt":"Familie-nøgle (mangler – sæt den først)";
+ document.getElementById("fkSum").textContent=LS.get("dinnerplan-famkey")?`Familie-nøgle ✓ gemt (…${LS.get("dinnerplan-famkey").slice(-4)})`:"Familie-nøgle (mangler – sæt den først)";
  el.innerHTML=FAM.map(n=>{const m=ACC.members[n]||{};return `<div class="accrow"><b>${esc(n)}</b><label><input type="checkbox" data-acc="${esc(n)}" data-r="attend"${m.attend!==0?" checked":""}>Spiser med</label><label><input type="checkbox" data-acc="${esc(n)}" data-r="rate"${m.rate?" checked":""}>Stjerner</label><label><input type="checkbox" data-acc="${esc(n)}" data-r="edit"${m.edit?" checked":""}>Ændre planen</label><button type="button" class="mini" data-link="${esc(n)}">Send link</button></div>`}).join("")}
 document.getElementById("accList").addEventListener("change",e=>{const c=e.target.closest("[data-acc]");if(!c)return;const n=c.dataset.acc;ACC.members[n]=Object.assign({rate:0,edit:0,attend:1},ACC.members[n]||{},{[c.dataset.r]:c.checked?1:0});saveAccess()});
 document.getElementById("accList").addEventListener("click",async e=>{const b=e.target.closest("[data-link]");if(!b)return;const n=b.dataset.link,k=LS.get("dinnerplan-famkey"),msg=document.getElementById("accMsg");
@@ -750,9 +750,15 @@ document.getElementById("accList").addEventListener("click",async e=>{const b=e.
  const url=location.origin+location.pathname.replace(/[^/]*$/,"")+"#join="+code,txt=`Hej ${n}! Tryk på linket for at få adgang til vores madplan:`;
  if(navigator.share){try{await navigator.share({text:txt,url});msg.textContent=`✓ Link til ${n} delt.`;return}catch(x){if(x&&x.name==="AbortError")return}}
  try{await navigator.clipboard.writeText(txt+"\n"+url);msg.textContent=`Linket til ${n} er kopieret. Sæt det ind i en besked til ${n}.`}catch(x){msg.textContent="Kunne ikke dele linket."}});
-document.getElementById("fkSave").onclick=async()=>{const t=document.getElementById("fkIn").value.trim(),msg=document.getElementById("accMsg");if(!t)return;msg.textContent="Tjekker nøglen…";
- try{const r=await fetch(`https://api.github.com/repos/${REPO}`,{headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+t},cache:"no-store"});const j=r.ok?await r.json():null;if(!j||!j.permissions||!j.permissions.push){msg.textContent="Nøglen giver ikke lov til at skrive i dinner-plan.";return}}catch(e){msg.textContent="Kunne ikke tjekke nøglen.";return}
- LS.set("dinnerplan-famkey",t);document.getElementById("fkIn").value="";document.querySelector("details.fk").open=false;msg.textContent="✓ Familie-nøglen er gemt på denne telefon.";renderAcc()};
+document.getElementById("fkSave").onclick=async()=>{const t=document.getElementById("fkIn").value.trim(),msg=document.getElementById("accMsg");if(!t)return;msg.textContent="Tester at nøglen kan skrive…";
+ const h={Accept:"application/vnd.github+json",Authorization:"Bearer "+t};
+ try{const g=await fetch(`https://api.github.com/repos/${REPO}/contents/access.json?ref=main&t=${Date.now()}`,{headers:h,cache:"no-store"});
+  if(!g.ok){let m="";try{m=(await g.json()).message}catch(x){}msg.textContent=`Nøglen virker ikke (fejl ${g.status}${m?": "+m:""}). Tjek at hele nøglen er kopieret.`;return}
+  const j=await g.json();
+  const p=await fetch(`https://api.github.com/repos/${REPO}/contents/access.json`,{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},h),body:JSON.stringify({message:"Familie-nøgle testet",content:j.content.replace(/\n/g,""),branch:"main",sha:j.sha})});
+  if(!p.ok){let m="";try{m=(await p.json()).message}catch(x){}msg.textContent=`Nøglen må ikke skrive i madplanen (fejl ${p.status}${m?": "+m:""}). Den skal have dinner-plan og Contents: Read and write.`;return}
+  aSha=(await p.json()).content.sha}catch(e){msg.textContent="Kunne ikke teste nøglen. Er du på nettet?";return}
+ LS.set("dinnerplan-famkey",t);document.getElementById("fkIn").value="";document.querySelector("details.fk").open=false;msg.textContent=`✓ Familie-nøglen virker og er gemt (…${t.slice(-4)}). Send nu nye links.`;renderAcc()};
 document.getElementById("joinBtn").onclick=async()=>{const msg=document.getElementById("joinMsg");let t="";try{t=await navigator.clipboard.readText()}catch(e){}
  if(!t)t=prompt("Sæt linket fra beskeden ind her:")||"";
  if(takeJoin(t)){msg.textContent=JOINMSG;applyRights();loadAccess();loadRatings()}else msg.textContent="Det ligner ikke et adgangslink. Kopiér hele linket fra beskeden og prøv igen."};
