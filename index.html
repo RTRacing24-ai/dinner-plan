@@ -482,8 +482,8 @@ const rowsEl=document.getElementById("rows");
 const MLAB=[["kcal","kcal",""],["p","Protein"," g"],["c","Kulhydrat"," g"],["f","Fedt"," g"]];
 const dinT=()=>MLAB.map(([k])=>S.tg[k]*S.tg.share/100);
 function macHTML(m,ppl){
- const v=macro(m,ppl).map(x=>x*S.tg.plate),T=dinT();
- return `<div class="mac" aria-label="Din tallerken sammenlignet med dit mål for aftensmaden">${MLAB.map(([k,l,u],j)=>{const pc=T[j]?Math.round(v[j]/T[j]*100):0;const cls=k==="p"?(pc>=85?"ok":"low"):"";return `<div class="${cls}"><span>${l}</span> <b class="num">${Math.round(v[j])}${u}</b><i><b style="width:${Math.min(100,pc)}%"></b></i><small class="num">${pc}% af aftensmålet</small></div>`}).join("")}</div>`;
+ const one=macro(m,ppl),v=one.map(x=>x*S.tg.plate),T=dinT(),pl=String(S.tg.plate).replace(".",",");
+ return `<p class="machd">Din tallerken = ${pl} × en portion. Én portion: ${Math.round(one[0])} kcal, ${Math.round(one[1])} g protein.</p><div class="mac" aria-label="Din tallerken sammenlignet med dit mål for aftensmaden">${MLAB.map(([k,l,u],j)=>{const pc=T[j]?Math.round(v[j]/T[j]*100):0;const cls=k==="p"?(pc>=85?"ok":"low"):"";return `<div class="${cls}"><span>${l}</span> <b class="num">${Math.round(v[j])}${u}</b><i><b style="width:${Math.min(100,pc)}%"></b></i><small class="num">${pc}% af aftensmålet</small></div>`}).join("")}</div>`;
 }
 function renderNut(){
  const home=S.home.map((h,i)=>h?i:-1).filter(i=>i>=0),T=dinT();
@@ -918,7 +918,9 @@ html.adm #rowAcc{display:flex;flex-wrap:wrap}
 .chip{min-height:34px;padding:0 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--good) 45%,transparent);background:color-mix(in srgb,var(--good) 12%,transparent);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .chip.no{border-color:var(--line);background:none;color:var(--mute);text-decoration:line-through}
 .chip:disabled{cursor:default}
-.minus{color:var(--mute);font-size:13px}.accrow label{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.minus{color:var(--mute);font-size:13px}
+.machd{margin:0 0 6px;font-size:13px;color:var(--mute)}
+html.nomac .machd{display:none}.accrow label{display:inline-flex;align-items:center;gap:6px;font-size:14px}
 .accrow input{width:20px;height:20px;accent-color:#d77fbf}
 .accrow .mini{margin-left:auto}
 details.fk{margin-top:10px}details.fk summary{cursor:pointer;font-size:14px;font-weight:600}
