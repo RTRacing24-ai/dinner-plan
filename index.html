@@ -77,6 +77,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
     <div class="srow" id="rowRet"><span>Retter</span><span class="sctl"><button type="button" class="mini" id="shuffle">Bland</button><button type="button" class="mini" id="reset">Nulstil</button></span></div>
     <div class="srow edit" id="rowEdit"><span id="editLab">Redigér for familien</span><span class="sctl"><button type="button" class="mini" id="editBtn">Lås op</button></span>
      <div class="editbox" id="editBox" hidden><label for="tokIn">Indsæt din GitHub-nøgle</label><span class="sctl"><input id="tokIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="mini" id="tokSave">Gem</button></span><p class="emsg" id="tokMsg" role="status"></p></div></div>
+    <div class="srow edit" id="rowRate"><span id="rateLab">Giv stjerner på denne telefon</span><span class="sctl"><button type="button" class="mini" id="rateBtn">Slå til</button></span>
+     <div class="editbox" id="rateBox" hidden><label for="rkIn">Indsæt stjerne-nøglen</label><span class="sctl"><input id="rkIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="mini" id="rkSave">Gem</button></span><p class="emsg" id="rkMsg" role="status"></p></div></div>
     <div class="srow vis"><span>Vis på denne telefon</span><div class="shows" role="group" aria-label="Vis på denne telefon"><label class="macsw" for="showMac"><input type="checkbox" id="showMac" data-show="mac" role="switch"><span>Makroer</span></label><label class="macsw" for="showPrice"><input type="checkbox" id="showPrice" data-show="price" role="switch"><span>Priser</span></label><label class="macsw" for="showShop"><input type="checkbox" id="showShop" data-show="shop" role="switch"><span>Indkøbsliste</span></label></div></div>
    </div>
   </details>
@@ -441,29 +443,33 @@ function renderNut(){
 }
 function ingHTML(m,ppl){return m.i.map(([k,q,pp])=>{const it=IT[k],t=pp?q*ppl:q;let a;if(it[1]==="pk")a="";else if(it[1]==="g"||it[1]==="dl")a=fmtQ(t,it[1]);else{const v=Math.max(.25,Math.round(t*4)/4);a=dk(v)+" "+(it[1]==="stk"?"stk.":it[1]==="bundt"?(v>1?"bundter":"bundt"):it[1]==="skiver"?(v===1?"skive":"skiver"):it[1])}const nm=a&&!/^Grana/.test(it[0])?it[0].charAt(0).toLowerCase()+it[0].slice(1):it[0];return `<li>${a?`<b class="num">${esc(a)}</b> `:""}${esc(nm)}</li>`}).join("")}
 // ---- Stars: everyone sees the family average; the phone with the GitHub key saves ratings to ratings.json
-let RT={},FAM=["RTJ","CTJ","ATJ","FTJ"],RATER="",rSha=null;
+let RT={},FAM=["RTJ","CTJ","ATJ","FTJ"],RATER="",rSha=null,RKEY=null;
+try{RKEY=localStorage.getItem("dinnerplan-ratekey")}catch(e){}
+const rTok=()=>TOKEN||RKEY;
+const rhdr=()=>Object.assign({Accept:"application/vnd.github+json"},rTok()?{Authorization:"Bearer "+rTok()}:{});
+function rateUI(){document.documentElement.classList.toggle("rk",!!RKEY);document.getElementById("rateLab").textContent=RKEY?"Stjerner er slået til på denne telefon":"Giv stjerner på denne telefon";document.getElementById("rateBtn").textContent=RKEY?"Slå fra":"Slå til";renderRbar()}
 try{RATER=localStorage.getItem("dinnerplan-rater")||""}catch(e){}
 const avgR=id=>{const v=Object.values(RT[id]||{}).filter(x=>x>=1&&x<=5);return v.length?{avg:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null};
 function starHTML(id){const a=avgR(id),mine=(RT[id]||{})[RATER]||0,full=a?Math.round(a.avg):0;
  return `<div class="stars"><span class="avg" aria-hidden="true">${"★".repeat(full)}${"☆".repeat(5-full)}</span><span class="avgt">${a?`${a.avg.toFixed(1).replace(".",",")} fra ${a.n} bedømmelse${a.n>1?"r":""}`:"Ikke bedømt endnu"}</span><span class="mine" role="group" aria-label="${esc(RATER)}s stjerner">${[1,2,3,4,5].map(n=>`<button type="button" data-rate="${id}" data-s="${n}" aria-pressed="${n<=mine}" aria-label="${n} stjerne${n>1?"r":""}">★</button>`).join("")}</span>${Object.keys(RT[id]||{}).length?`<span class="who">${FAM.filter(n=>(RT[id]||{})[n]).concat(Object.keys(RT[id]).filter(n=>!FAM.includes(n))).map(n=>`${esc(n)} ${"★".repeat(RT[id][n])}`).join(" · ")}</span>`:""}</div>`}
 function renderRbar(){if(!FAM.includes(RATER))RATER=FAM[0]||"";document.getElementById("rater").innerHTML=FAM.map(n=>`<option${n===RATER?" selected":""}>${esc(n)}</option>`).join("");
- const ro=document.documentElement.classList.contains("ro");document.getElementById("rnote").textContent=ro?"Stjernerne gives på telefonen, der kan redigere for familien.":"Tryk på stjernerne ved en ret. Alles stjerner bliver til et gennemsnit."}
+ const ro=document.documentElement.classList.contains("ro")&&!RKEY;document.getElementById("rnote").textContent=ro?"Vil du give stjerner? Slå det til under Indstillinger.":"Tryk på stjernerne ved en ret. Alles stjerner bliver til et gennemsnit."}
 async function loadRatings(){
  let v=null;
- try{const r=await fetch(`https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json?ref=main&t=${Date.now()}`,{headers:hdr(),cache:"no-store"});if(r.ok){const j=await r.json();rSha=j.sha;v=JSON.parse(unb64(j.content))}}catch(e){}
+ try{const r=await fetch(`https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json?ref=main&t=${Date.now()}`,{headers:rhdr(),cache:"no-store"});if(r.ok){const j=await r.json();rSha=j.sha;v=JSON.parse(unb64(j.content))}}catch(e){}
  if(!v){try{const r=await fetch("ratings.json?t="+Date.now(),{cache:"no-store"});if(r.ok)v=await r.json()}catch(e){}}
  if(v){if(v.scores&&typeof v.scores==="object")RT=v.scores;if(Array.isArray(v.names)&&v.names.length)FAM=v.names.map(x=>String(x).slice(0,20)).slice(0,8)}
  renderRbar();if(LASTA)renderRows(LASTA);
 }
 async function rateMeal(id,n){
  const note=document.getElementById("rnote");
- if(!TOKEN){note.textContent="Stjerner kan kun gemmes på telefonen, der kan redigere for familien (Indstillinger → Lås op).";return}
+ if(!rTok()){note.textContent="Slå stjerner til under Indstillinger først.";return}
  const cur=Object.assign({},RT[id]||{});if(cur[RATER]===n)delete cur[RATER];else cur[RATER]=n;RT[id]=cur;renderRows(LASTA);
  note.textContent="Gemmer…";
  for(let t=0;t<2;t++){try{
-  if(!rSha){const r=await fetch(`https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json?ref=main&t=${Date.now()}`,{headers:hdr(),cache:"no-store"});if(r.ok){const j=await r.json();rSha=j.sha;const o=JSON.parse(unb64(j.content));if(o.scores){const mine=RT[id];RT=Object.assign({},o.scores);RT[id]=mine}}}
+  if(!rSha){const r=await fetch(`https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json?ref=main&t=${Date.now()}`,{headers:rhdr(),cache:"no-store"});if(r.ok){const j=await r.json();rSha=j.sha;const o=JSON.parse(unb64(j.content));if(o.scores){const mine=RT[id];RT=Object.assign({},o.scores);RT[id]=mine}}}
   const body=JSON.stringify({names:FAM,scores:RT},null,1)+"\n";
-  const r=await fetch("https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json",{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},hdr()),body:JSON.stringify({message:"Stjerner fra telefonen",content:b64(body),branch:"main",...(rSha?{sha:rSha}:{})})});
+  const r=await fetch("https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json",{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},rhdr()),body:JSON.stringify({message:"Stjerner fra telefonen",content:b64(body),branch:"main",...(rSha?{sha:rSha}:{})})});
   if(r.status===409||r.status===422){rSha=null;continue}
   if(!r.ok)throw new Error(r.status);
   rSha=(await r.json()).content.sha;note.textContent=`✓ ${RATER}s stjerner er gemt. De andre ser dem om ca. 1 minut.`;return
@@ -661,6 +667,20 @@ document.getElementById("tokSave").onclick=async()=>{
 editUI();
 loadShared();
 renderRbar();loadRatings();
+document.getElementById("rateBtn").onclick=()=>{
+ if(RKEY){RKEY=null;try{localStorage.removeItem("dinnerplan-ratekey")}catch(e){}rateUI();if(LASTA)renderRows(LASTA);return}
+ const b=document.getElementById("rateBox");b.hidden=!b.hidden;if(!b.hidden)document.getElementById("rkIn").focus()};
+document.getElementById("rkSave").onclick=async()=>{
+ const t=document.getElementById("rkIn").value.trim(),msg=document.getElementById("rkMsg");
+ if(!t){msg.textContent="Indsæt nøglen først.";return}
+ msg.textContent="Tjekker nøglen…";
+ try{const r=await fetch(`https://api.github.com/repos/${REPO}`,{headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+t},cache:"no-store"});const j=r.ok?await r.json():null;
+  if(!j||!j.permissions||!j.permissions.push){msg.textContent="Nøglen virker ikke. Tjek at den er kopieret helt.";return}}catch(e){msg.textContent="Kunne ikke tjekke nøglen. Er du på nettet?";return}
+ RKEY=t;try{localStorage.setItem("dinnerplan-ratekey",t)}catch(e){}
+ document.getElementById("rkIn").value="";msg.textContent="";document.getElementById("rateBox").hidden=true;
+ rateUI();if(LASTA)renderRows(LASTA);document.getElementById("rnote").textContent="✓ Stjerner er slået til. Vælg dit navn, og tryk på stjernerne ved en ret.";
+};
+rateUI();
 const _eu=editUI;editUI=function(){_eu();renderRbar()};
 }
 </script>
@@ -758,7 +778,8 @@ html.ro #rowEdit{border-top:0}
 .stars .mine button[aria-pressed=true]{color:#e0a100}
 .stars .who{flex-basis:100%;font-size:13px;color:var(--mute)}
 html.ro .mctl.shopbtns{display:flex}
-html.ro .stars .who,html.ro .stars .mine,html.ro .rbar select,html.ro .rbar label{display:none}
+html.ro .stars .who,html.ro:not(.rk) .stars .mine,html.ro:not(.rk) .rbar select,html.ro:not(.rk) .rbar label{display:none}
+html:not(.ro) #rowRate{display:none}
 .srow.edit{flex-wrap:wrap}
 .editbox{flex-basis:100%;padding:4px 0 12px;display:flex;flex-direction:column;gap:8px}
 .editbox[hidden]{display:none}
