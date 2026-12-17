@@ -1,0 +1,75 @@
+# Familiens madplan – project notes for Claude
+
+A weekly family dinner plan for a Danish family in Aalborg. Dinners are built from the week's supermarket offers (tilbudsaviser), with prices compared between stores, a shopping list, macros, star ratings and a price hunter. The family uses it as a home-screen web app on their iPhones.
+
+## Two versions of the same page
+
+| | GitHub version | Cloudflare version |
+|---|---|---|
+| Address | https://rtracing24-ai.github.io/dinner-plan/ | https://madplan-cfs.pages.dev |
+| Branch | `main` (GitHub Pages) | `cloudflare` (Cloudflare Pages project "madplan") |
+| Login | none; write access via GitHub fine-grained keys stored on the phones | username + password, admin module |
+| Shared data | JSON files in the repo (`plan.json`, `ratings.json`, `access.json`, `attend.json`) | Cloudflare D1 database `madplan-db`, bound as `DB` |
+
+- The family is moving to the Cloudflare version. The GitHub version must keep working unchanged until the owner decides to switch.
+- `.github/workflows/sync-cloudflare.yml` merges every push to `main` into `cloudflare` automatically. **Never let the two branches drift so far that this merge conflicts** (see "Merge safety").
+- `index.html` is the same app on both branches. On `cloudflare` it has extra code that only runs when the server injects `window.CF` (the logged-in user, rights and family data). In the GitHub version `window.CF` is undefined and that code does nothing.
+
+## Rules from the owner (always follow)
+
+- **All user-facing text is Danish.** Code comments may be English.
+- **Only tested recipes** for new dinners: published recipes from REMA 1000, Arla (arla.dk blocks fetching; use arlafoods.co.uk), Valdemarsro, Mummum, or another site the owner approves (Madens Verden is approved). Give each recipe `url` + `src`, and write steps in your own words, max 3 short steps. Never copy method text. Muskelmad dishes (Rene Macapili's book, from the owner's photos) are allowed with `ins:"Muskelmad"`.
+- **Never change an existing recipe `id`.** Ratings are stored by id.
+- **Never change or reset `ratings.json`, `access.json`, `attend.json`**, or the family's data in D1.
+- **Don't change this week's plan** (`plan.json`, `DEF.meal`) unless the owner asks.
+- **Max 30 min per dinner** (`DEF.tmax`); high protein; macro targets in `DEF.tg` (2750 kcal, 160 g protein, 355 g carbs, 75 g fat, dinner 35 %).
+- **One-store shopping:** he only goes to a second store when the saving is meaningful (adjustable threshold in the page).
+- **Only dinners go on the shopping list.** Breakfast and snacks (tabs Morgenmad / Mellemmåltider) are inspiration and macros only.
+- **The owner pays and logs in himself.** Never type passwords, keys or tokens into any site; never check out a basket.
+- Shops: chains with a store in Aalborg on etilbudsavis.dk.
+
+## index.html data model (main script)
+
+- `IT` ingredients: `key: [name, unit("g"|"dl"|"stk"|"pk"), pantry 0/1, NettoProduct|null, REMAProduct]`, product = `[label, packSize, price, flag]`, flag `o` offer / `r` shelf price / `l` loose.
+- `BK` BilkaToGo products by key. `NUT` nutrition per 100 g / dl / stk: `[kcal, protein, carbs, fat]`. `AREA[key]` store area for the sorted shopping list.
+- `M` dinners: `{id, t (min), n (name), en (Danish description), i: [[key, qty, perPerson 1|0]], s: [steps], url?, src?, ins?}`.
+- `X` breakfast/snack ideas (`c:"b"|"s"`), `DAYS`, `DEF` (default plan), `KEY` (localStorage key, bump per week), `WEEK`.
+- Cloudflare-only extra ingredients for the recipe editor are in `XIT` (added only if `IT` lacks the key, so the weekly price wins).
+
+## Cloudflare backend: `functions/_middleware.js`
+
+One file runs in front of every request: login, sessions, rights, all `/api/*` routes, and injects `window.CF` into `/`.
+- D1 tables (created automatically): `users`, `sessions`, `ratings`, `attend`, `plans` (family edits per week, ignored after 60 days), `extras` (Ekstra varer), `hist` (quick-add buttons), `watch` (price hunter, per user), `recipes` (edited/own/hidden dishes), `authfail`, `loginlog`.
+- Rights (`PERMS`): rate, attend, edit, recipes, shop, add, watch, price, mac, extra, others. The admin always has all.
+- Public endpoints (no login, no names): `/api/watchterms`, `/api/ratingsavg`, `/api/recipesinfo`, `/api/auth/*`.
+- Security: PBKDF2 20 000 rounds (Cloudflare free plan allows ~10 ms CPU per request), `__Host-` cookie, admin sessions 30 days / family 180 days, 5 wrong passwords lock a user 5 min, 20 failed attempts from one network block it 30 min, protection headers (CSP etc.) on every response, POSTs need header `X-MP: 1`.
+- Other pages: `login.html` (login, first-time admin setup, invite links `#invite=`), `admin.html` (users and rights, login log, import from GitHub version).
+
+## Merge safety (important)
+
+The Sunday plan task edits `main`'s `index.html`: the kicker line, `BK`, `IT`, `NUT`, `M`, `DAYS`, `DEF`, `KEY`/`WEEK`, the price and offer notes, and the "Tidligere uger" section. Cloudflare changes on the `cloudflare` branch must stay away from those lines, or the automatic merge conflicts and the Cloudflare version silently stops getting new weeks.
+- Put Cloudflare-only UI in elements created from script (see the IIFE before `const CF0`), and code inside the existing Cloudflare blocks.
+- Changes to shared recipe data (a recipe, an ingredient) belong on `main`, so both versions and the Sunday task see them.
+- Before pushing to `cloudflare`, simulate a Sunday edit on `main` and merge it into `cloudflare`; it must merge cleanly.
+
+## Scheduled tasks (claude.ai scheduled tasks, Sundays, Copenhagen time)
+
+- 07:59 "Weekly meal plan from new ads": updates the old Claude artifact version (needs the owner's computer).
+- 08:17 "Weekly dinner plan to GitHub": builds next week's plan on `main` and tests it.
+- 08:43 "Prisjæger: ugens tilbud": reads `/api/watchterms`, checks the Aalborg chains' ads, writes only matches to `watch.json` on `main`.
+
+## Testing
+
+`tests/run_all.sh` runs everything against the current checkout: the Cloudflare suites (only on `cloudflare`, using `tests/server.mjs` as a local Cloudflare stand-in with SQLite) and the GitHub version, including the Sunday task's own checks. Needs Node 22.13+ and Python Playwright with Chromium. Run it before every push; all checks must pass.
+
+## Deploy
+
+- `main` → GitHub Pages redeploys in about a minute; the sync workflow then merges into `cloudflare`.
+- `cloudflare` → Cloudflare Pages builds automatically (no build command, output `/`).
+- Commit as yourself, push with `git -c push.negotiate=true push`; if rejected, fetch and rebase (the family and the Sunday tasks push too).
+
+## Open items
+
+- When the family switches to Cloudflare for good: delete the GitHub keys "Madplan familie" and "Madplan telefon"; copy ratings and "Spiser med" with the admin import button; update the Sunday plan task to read `/api/ratingsavg` (favourites) and `/api/recipesinfo` (hidden and own dishes) instead of `ratings.json`.
+- Older dinners without `url`/`src`/`ins` were written by Claude and are untested; replace them with tested recipes when the owner asks.
+- Optional: authenticator-app code for the admin login.
