@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administration · Familiens madplan</title>
+<meta name="theme-color" content="#5b1a49">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141015);--ink:light-dark(#1b1419,#f3eef2);--mute:light-dark(#6d6169,#b3a7b0);--line:light-dark(#e8e1e6,#2d2530);--panel:light-dark(#faf7f9,#1c171d);--plum:#5b1a49;--plumhi:#8e2f73;--ok:light-dark(#1d6b3a,#7fd69c);--bad:light-dark(#a3261b,#ff8f84)}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--plum)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Familjen Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--plum);color:#fff;padding:max(env(safe-area-inset-top),22px) 20px 22px}
+.w{max-width:760px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top a,.top button{color:#fff;font-weight:600;text-decoration:none;background:#ffffff22;border:0;border-radius:8px;min-height:40px;padding:0 14px;display:inline-flex;align-items:center;font:inherit;cursor:pointer}
+.kick{margin:14px 0 4px;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#e6bfd9}
+h1{margin:0;font-size:clamp(28px,7vw,40px);line-height:1.08;letter-spacing:-.02em}
+header p{margin:8px 0 0;color:#f0dcea}
+main{padding:20px 20px 60px}
+h2{font-size:22px;margin:28px 0 10px;letter-spacing:-.01em}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px;background:var(--panel)}
+.card h3{margin:0;font-size:20px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.card h3 small{font-weight:400;color:var(--mute);font-size:15px}
+.st{font-size:14px;color:var(--mute);margin:2px 0 10px}
+.st b{font-weight:600}.st .ok{color:var(--ok)}.st .wait{color:var(--plumhi)}
+.grp{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+@media(max-width:560px){.grp{grid-template-columns:1fr}}
+.grp h4{grid-column:1/-1;margin:8px 0 0;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.ck{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+.ck input{width:22px;height:22px;accent-color:var(--plumhi);flex:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button.b{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;min-height:42px;padding:0 14px;cursor:pointer}
+button.b.p{background:var(--plum);color:#fff;border-color:var(--plum)}
+button.b.d{color:var(--bad)}
+button.b.d.sure{background:var(--bad);color:#fff;border-color:var(--bad)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--plumhi);outline-offset:2px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.f2{grid-template-columns:1fr}}
+label.t{display:grid;gap:4px;font-weight:600}
+label.t small{font-weight:400;color:var(--mute);font-size:14px}
+input.i{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;width:100%}
+.link{margin-top:12px;padding:12px;border-radius:10px;background:light-dark(#f3e6ef,#2a1f29);word-break:break-all;font-size:14px}
+.link p{margin:0 0 8px;font-size:15px;word-break:normal}
+.msg{min-height:1.4em;margin:8px 0 0;font-size:15px}
+.msg.bad{color:var(--bad)}
+.lock{font-size:14px;color:var(--mute);margin:6px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="w">
+ <div class="top"><a href="/">← Til madplanen</a><button type="button" id="out">Log ud</button></div>
+ <p class="kick">Familiens madplan</p><h1>Administration</h1>
+ <p>Opret brugere, og bestem hvad hver person kan gøre og se. Ændringer gemmes med det samme og gælder næste gang personen åbner madplanen.</p>
+</div></header>
+<main class="w">
+ <h2>Brugere</h2>
+ <div id="list"><p class="st">Henter…</p></div>
+
+ <h2>Opret ny bruger</h2>
+ <form class="card" id="nf" novalidate>
+  <div class="f2">
+   <label class="t">Navn eller initialer<small>Vises ved stjerner og "Spiser med", fx CTJ.</small><input class="i" id="nName" maxlength="20" autocomplete="off"></label>
+   <label class="t">Brugernavn<small>Det personen logger ind med, fx camilla.</small><input class="i" id="nUser" maxlength="30" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></label>
+  </div>
+  <div class="grp" id="nPerms"></div>
+  <div class="acts"><button class="b p" type="submit">Opret og lav invitationslink</button></div>
+  <p class="msg" id="nMsg" role="status"></p>
+  <div id="nLink"></div>
+ </form>
+
+ <h2>Flyt data fra GitHub-versionen</h2>
+ <div class="card">
+  <p style="margin:0">Henter alle stjerner og "Spiser med" for denne uge fra den gamle side. Det er sikkert at gøre flere gange, fx igen den dag I skifter over. Stjernerne er gemt under personernes navne, så opret brugerne med samme navne som før (fx RTJ, CTJ, ATJ, FTJ).</p>
+  <div class="acts"><button class="b" type="button" id="imp">Hent stjerner og "Spiser med"</button></div>
+  <p class="msg" id="iMsg" role="status"></p>
+ </div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DO=[["rate","Give stjerner"],["attend","Melde fra til aftensmad (Spiser med)"],["edit","Ændre planen (retter, personer, dage)"],["shop","Bruge indkøbslisten (flueben, Påmindelser, REMA-kurv)"],["add","Tilføje egne varer til listen (fx mælk, salt)"]];
+const SEE=[["price","Priser og butikssammenligning"],["mac","Makroer"],["extra","Morgenmad og mellemmåltider"],["others","Hvem gav hvilke stjerner"]];
+const DEF={rate:1,attend:1,edit:0,shop:1,add:1,price:1,mac:1,extra:1,others:0};
+let U=[];
+async function call(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json","X-MP":"1"}:{},body:body?JSON.stringify(body):undefined,cache:"no-store",credentials:"same-origin"});let j={};try{j=await r.json()}catch(e){}if(r.status===401){location.replace("/login");throw new Error("Log ind igen.")}if(!r.ok)throw new Error(j.error||("Fejl "+r.status));return j}
+function permHTML(p,id,dis,fam){
+ const ck=(k,l)=>`<label class="ck"><input type="checkbox" data-p="${k}" data-u="${id}"${p[k]?" checked":""}${dis?" disabled":""}><span>${l}</span></label>`;
+ return `<h4>Kan gøre</h4>${DO.map(([k,l])=>ck(k,l)).join("")}<h4>Kan se</h4>${SEE.map(([k,l])=>ck(k,l)).join("")}<h4>Familien</h4><label class="ck"><input type="checkbox" data-fam="${id}"${fam?" checked":""}><span>Tæller med i familien (vises ved "Spiser med" og stjerner)</span></label>`}
+const ago=t=>{if(!t)return"";const s=Date.now()/1000-t;if(s<3600)return"for lidt siden";if(s<86400)return`for ${Math.round(s/3600)} t siden`;const d=Math.round(s/86400);return d===1?"i går":`for ${d} dage siden`};
+function status(u){
+ if(u.admin)return `<b class="ok">Administrator</b> · kan alt`;
+ if(u.active)return `<b class="ok">Aktiv</b>${u.last_seen?" · sidst set "+ago(u.last_seen):""}${u.invited?" · har et nyt link, der ikke er brugt":""}`;
+ return u.invited?`<b class="wait">Inviteret</b> · har ikke valgt adgangskode endnu`:`<b class="wait">Linket er udløbet</b> · lav et nyt`}
+function linkHTML(name,link){return `<div class="link"><p>Send dette link til <b>${esc(name)}</b>. Det virker én gang i 14 dage. Bed personen åbne det i madplan-appen eller i Safari.</p><span>${esc(link)}</span><div class="acts"><button class="b p" type="button" data-share="${esc(link)}" data-n="${esc(name)}">Del link</button><button class="b" type="button" data-copy="${esc(link)}">Kopiér</button></div></div>`}
+function render(links={}){
+ $("list").innerHTML=U.map(u=>`<div class="card" data-id="${u.id}"><h3>${esc(u.name)} <small>@${esc(u.username)}</small></h3><p class="st">${status(u)}</p>
+  <div class="grp">${permHTML(u.p,u.id,u.admin,u.fam)}</div>
+  ${u.admin?`<p class="lock">Administratoren kan altid alt.</p>`:`<div class="acts"><button class="b" type="button" data-re="${u.id}">${u.active?"Nyt link (glemt adgangskode)":"Nyt invitationslink"}</button>${u.active?`<button class="b" type="button" data-lo="${u.id}">Log ud på alle enheder</button>`:""}<button class="b d" type="button" data-del="${u.id}">Slet bruger</button></div>`}
+  <p class="msg" role="status"></p>${links[u.id]?linkHTML(u.name,links[u.id]):""}</div>`).join("")||`<p class="st">Ingen brugere endnu.</p>`}
+async function load(){try{U=(await call("/api/admin/users")).users;render()}catch(e){$("list").innerHTML=`<p class="msg bad">${esc(e.message)}</p>`}}
+$("nPerms").innerHTML=permHTML(DEF,"new",false,true).replace(/data-u="new"/g,"").replace(/data-fam="new"/,'id="nFam"');
+const msgOf=el=>el.closest(".card").querySelector(".msg");
+$("list").addEventListener("change",async e=>{
+ const c=e.target;const card=c.closest(".card");if(!card)return;const id=+card.dataset.id;const m=msgOf(c);
+ try{
+  if(c.dataset.p){const p={};card.querySelectorAll("[data-p]").forEach(x=>p[x.dataset.p]=x.checked?1:0);U=(await call("/api/admin/user",{id,p})).users}
+  else if(c.dataset.fam!=null){U=(await call("/api/admin/user",{id,fam:c.checked})).users}
+  m.className="msg";m.textContent="✓ Gemt";setTimeout(()=>{if(m.textContent==="✓ Gemt")m.textContent=""},2500)
+ }catch(err){m.className="msg bad";m.textContent=err.message;c.checked=!c.checked}});
+$("list").addEventListener("click",async e=>{
+ const b=e.target.closest("button");if(!b)return;const card=b.closest(".card"),m=card&&card.querySelector(".msg");
+ if(b.dataset.share||b.dataset.copy)return shareOrCopy(b,m);
+ const id=+(b.dataset.re||b.dataset.lo||b.dataset.del);if(!id)return;
+ try{
+  if(b.dataset.re){const j=await call("/api/admin/user",{id,reinvite:true});U=j.users;render({[id]:j.link})}
+  else if(b.dataset.lo){U=(await call("/api/admin/user",{id,logout:true})).users;m.className="msg";m.textContent="✓ Logget ud på alle enheder. Personen skal logge ind igen."}
+  else if(b.dataset.del){if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tryk igen for at slette";setTimeout(()=>{b.classList.remove("sure");b.textContent="Slet bruger"},4000);return}
+   U=(await call("/api/admin/user",{id,del:true})).users;render()}
+ }catch(err){if(m){m.className="msg bad";m.textContent=err.message}}});
+async function shareOrCopy(b,m){
+ const link=b.dataset.share||b.dataset.copy;
+ if(b.dataset.share&&navigator.share){try{await navigator.share({title:"Madplanen",text:`Her er dit link til familiens madplan, ${b.dataset.n}:`,url:link});return}catch(e){if(e&&e.name==="AbortError")return}}
+ try{await navigator.clipboard.writeText(link);if(m){m.className="msg";m.textContent="✓ Linket er kopieret."}}catch(e){if(m){m.className="msg";m.textContent="Markér linket og kopiér det selv."}}}
+$("nf").addEventListener("click",e=>{const b=e.target.closest("[data-share],[data-copy]");if(b)shareOrCopy(b,$("nMsg"))});
+$("nf").onsubmit=async e=>{e.preventDefault();const p={};$("nPerms").querySelectorAll("[data-p]").forEach(x=>p[x.dataset.p]=x.checked?1:0);
+ const name=$("nName").value.trim(),username=$("nUser").value.trim().toLowerCase();
+ $("nMsg").className="msg";$("nMsg").textContent="Opretter…";$("nLink").innerHTML="";
+ try{const j=await call("/api/admin/users",{create:1,name,username,p,fam:$("nFam").checked});U=j.users;render();$("nMsg").textContent=`✓ ${name} er oprettet.`;$("nLink").innerHTML=linkHTML(name,j.link);$("nName").value="";$("nUser").value=""}
+ catch(err){$("nMsg").className="msg bad";$("nMsg").textContent=err.message}};
+$("imp").onclick=async()=>{const m=$("iMsg");m.className="msg";m.textContent="Henter…";
+ try{const j=await call("/api/admin/import",{go:1});m.textContent=j.found.ratings||j.found.attend?`✓ Hentet ${j.ratings} stjerner og ${j.attend} "Spiser med"-afmeldinger.`:"Kunne ikke finde data på GitHub."}catch(err){m.className="msg bad";m.textContent=err.message}};
+$("out").onclick=async()=>{try{await call("/api/auth/logout",{})}catch(e){}location.replace("/login")};
+load();
+</script>
+</body>
+</html>

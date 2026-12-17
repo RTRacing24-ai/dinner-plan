@@ -1,0 +1,320 @@
+// Cloudflare Pages: login, users and shared data for the family dinner plan.
+// Runs in front of every request. Storage is a D1 database bound as "DB".
+// The GitHub Pages copy of the site ignores this folder.
+
+const PERMS = ["rate", "attend", "edit", "shop", "add", "price", "mac", "extra", "others"];
+const DEF_PERMS = { rate: 1, attend: 1, edit: 0, shop: 1, add: 1, price: 1, mac: 1, extra: 1, others: 0 };
+const ALL_PERMS = Object.fromEntries(PERMS.map(p => [p, 1]));
+const COOKIE = "mp_s";
+const SESSION_DAYS = 180;
+const INVITE_DAYS = 14;
+const ITER = 60000;
+const RAW = "https://raw.githubusercontent.com/RTRacing24-ai/dinner-plan/main/";
+
+const PUBLIC = [/^\/login(\.html)?$/, /^\/api\/auth\//, /^\/icons\//, /^\/manifest\.webmanifest$/, /^\/sw\.js$/, /^\/favicon/];
+const PAGES = new Set(["/", "/index.html", "/app.html", "/admin.html", "/admin"]);
+
+// ---------- helpers ----------
+const enc = new TextEncoder();
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const rnd = n => b64u(crypto.getRandomValues(new Uint8Array(n)));
+const sha = async s => b64u(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+const now = () => Math.floor(Date.now() / 1000);
+const json = (o, status = 200, headers = {}) =>
+  new Response(JSON.stringify(o), { status, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, headers) });
+const err = (msg, status = 400) => json({ error: msg }, status);
+const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
+const okName = s => /^[\p{L}\p{N} ._-]{1,20}$/u.test(s);
+const okUser = s => /^[a-z0-9._-]{2,30}$/.test(s);
+
+async function hashPw(pw, salt = rnd(16), iter = ITER) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: iter }, key, 256);
+  return `pbkdf2$${iter}$${salt}$${b64u(bits)}`;
+}
+async function checkPw(pw, stored) {
+  if (!stored) return false;
+  const [, iter, salt, h] = stored.split("$");
+  const again = await hashPw(pw, salt, +iter);
+  const a = again.split("$")[3];
+  if (a.length !== h.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ h.charCodeAt(i);
+  return d === 0;
+}
+const perms = u => u.admin ? Object.assign({}, ALL_PERMS) : Object.assign({}, DEF_PERMS, JSON.parse(u.perms || "{}"));
+const normPerms = p => Object.fromEntries(PERMS.map(k => [k, p && p[k] ? 1 : 0]));
+
+function cookieOf(req) {
+  const m = /(?:^|;\s*)mp_s=([A-Za-z0-9_-]+)/.exec(req.headers.get("Cookie") || "");
+  return m ? m[1] : null;
+}
+const setCookie = (tok, days) =>
+  `${COOKIE}=${tok}; Path=/; Max-Age=${days * 86400}; HttpOnly; Secure; SameSite=Lax`;
+
+// ---------- database ----------
+let ready = false;
+async function schema(db) {
+  if (ready) return;
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, username TEXT UNIQUE NOT NULL, pw TEXT, admin INTEGER DEFAULT 0, perms TEXT, fam INTEGER DEFAULT 1, invite TEXT, invite_exp INTEGER, fails INTEGER DEFAULT 0, lock_until INTEGER DEFAULT 0, created INTEGER, last_seen INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, uid INTEGER NOT NULL, exp INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS ratings(meal TEXT NOT NULL, name TEXT NOT NULL, score INTEGER NOT NULL, PRIMARY KEY(meal, name))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS attend(week INTEGER NOT NULL, day INTEGER NOT NULL, name TEXT NOT NULL, at INTEGER, PRIMARY KEY(week, day, name))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS plans(week INTEGER PRIMARY KEY, data TEXT NOT NULL, by TEXT, at INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS extras(id INTEGER PRIMARY KEY, text TEXT NOT NULL, by TEXT, at INTEGER)`),
+  ]);
+  ready = true;
+}
+
+async function userFromReq(db, req) {
+  const tok = cookieOf(req);
+  if (!tok) return null;
+  const sid = await sha(tok);
+  const u = await db.prepare(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.uid WHERE s.id = ? AND s.exp > ?`).bind(sid, now()).first();
+  if (u && (!u.last_seen || now() - u.last_seen > 3600)) await db.prepare(`UPDATE users SET last_seen = ? WHERE id = ?`).bind(now(), u.id).run();
+  return u || null;
+}
+async function startSession(db, uid) {
+  const tok = rnd(32);
+  await db.batch([
+    db.prepare(`DELETE FROM sessions WHERE exp < ?`).bind(now()),
+    db.prepare(`INSERT INTO sessions(id, uid, exp) VALUES(?, ?, ?)`).bind(await sha(tok), uid, now() + SESSION_DAYS * 86400),
+  ]);
+  return setCookie(tok, SESSION_DAYS);
+}
+
+async function famNames(db) {
+  const r = await db.prepare(`SELECT name FROM users WHERE fam = 1 ORDER BY admin DESC, id`).all();
+  return r.results.map(x => x.name);
+}
+
+async function state(db, u) {
+  const p = perms(u);
+  const [fam, rt, at, pl, ex] = await Promise.all([
+    famNames(db),
+    db.prepare(`SELECT meal, name, score FROM ratings`).all(),
+    db.prepare(`SELECT week, day, name FROM attend WHERE at > ?`).bind(now() - 40 * 86400).all(),
+    db.prepare(`SELECT week, data FROM plans ORDER BY at DESC LIMIT 4`).all(),
+    db.prepare(`SELECT id, text, by FROM extras ORDER BY id`).all(),
+  ]);
+  const scores = {};
+  for (const r of rt.results) {
+    if (!p.others && !u.admin && r.name !== u.name) continue; // hide who gave what; averages come separately
+    (scores[r.meal] = scores[r.meal] || {})[r.name] = r.score;
+  }
+  const avg = {};
+  for (const r of rt.results) { const a = avg[r.meal] = avg[r.meal] || [0, 0]; a[0] += r.score; a[1]++; }
+  const attend = {};
+  for (const r of at.results) { const w = attend[r.week] = attend[r.week] || {}; (w[r.day] = w[r.day] || []).push(r.name); }
+  const plans = {};
+  for (const r of pl.results) { try { plans[r.week] = JSON.parse(r.data); } catch (e) {} }
+  return { me: { name: u.name, admin: !!u.admin, p }, fam, scores, avg, attend, plans, extras: ex.results };
+}
+
+// ---------- API ----------
+async function api(req, env, path, u) {
+  const db = env.DB;
+  const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
+
+  // public auth endpoints
+  if (path === "/api/auth/status") {
+    const n = await db.prepare(`SELECT COUNT(*) AS n FROM users`).first();
+    return json({ setup: !n.n, user: u ? { name: u.name, admin: !!u.admin } : null });
+  }
+  if (path === "/api/auth/setup" && req.method === "POST") {
+    const n = await db.prepare(`SELECT COUNT(*) AS n FROM users`).first();
+    if (n.n) return err("Der er allerede en administrator.", 403);
+    const name = clean(body.name, 20), username = clean(body.username, 30).toLowerCase(), pw = String(body.password || "");
+    if (!okName(name)) return err("Skriv et navn på 1–20 tegn.");
+    if (!okUser(username)) return err("Brugernavnet må kun have små bogstaver, tal, punktum og bindestreg (2–30 tegn).");
+    if (pw.length < 8) return err("Adgangskoden skal være mindst 8 tegn.");
+    const r = await db.prepare(`INSERT INTO users(name, username, pw, admin, perms, fam, created) VALUES(?, ?, ?, 1, ?, 1, ?)`)
+      .bind(name, username, await hashPw(pw), JSON.stringify(ALL_PERMS), now()).run();
+    return json({ ok: true }, 200, { "Set-Cookie": await startSession(db, r.meta.last_row_id) });
+  }
+  if (path === "/api/auth/login" && req.method === "POST") {
+    const username = clean(body.username, 30).toLowerCase(), pw = String(body.password || "");
+    const usr = await db.prepare(`SELECT * FROM users WHERE username = ?`).bind(username).first();
+    if (usr && usr.lock_until > now()) return err("For mange forsøg. Vent et par minutter og prøv igen.", 429);
+    if (!usr || !(await checkPw(pw, usr.pw))) {
+      if (usr) {
+        const f = (usr.fails || 0) + 1;
+        await db.prepare(`UPDATE users SET fails = ?, lock_until = ? WHERE id = ?`).bind(f >= 5 ? 0 : f, f >= 5 ? now() + 300 : 0, usr.id).run();
+      }
+      return err("Forkert brugernavn eller adgangskode.", 401);
+    }
+    await db.prepare(`UPDATE users SET fails = 0, lock_until = 0 WHERE id = ?`).bind(usr.id).run();
+    return json({ ok: true }, 200, { "Set-Cookie": await startSession(db, usr.id) });
+  }
+  if (path === "/api/auth/invite") {
+    const t = String(req.method === "POST" ? body.t : new URL(req.url).searchParams.get("t") || "");
+    if (!/^[A-Za-z0-9_-]{20,80}$/.test(t)) return err("Linket er ikke gyldigt.", 404);
+    const usr = await db.prepare(`SELECT * FROM users WHERE invite = ? AND invite_exp > ?`).bind(await sha(t), now()).first();
+    if (!usr) return err("Linket er udløbet eller allerede brugt. Bed om et nyt.", 404);
+    if (req.method !== "POST") return json({ name: usr.name, username: usr.username });
+    const pw = String(body.password || "");
+    if (pw.length < 8) return err("Adgangskoden skal være mindst 8 tegn.");
+    await db.prepare(`UPDATE users SET pw = ?, invite = NULL, invite_exp = NULL, fails = 0, lock_until = 0 WHERE id = ?`).bind(await hashPw(pw), usr.id).run();
+    await db.prepare(`DELETE FROM sessions WHERE uid = ?`).bind(usr.id).run();
+    return json({ ok: true }, 200, { "Set-Cookie": await startSession(db, usr.id) });
+  }
+  if (path === "/api/auth/logout") {
+    const tok = cookieOf(req);
+    if (tok) await db.prepare(`DELETE FROM sessions WHERE id = ?`).bind(await sha(tok)).run();
+    return json({ ok: true }, 200, { "Set-Cookie": setCookie("x", 0) });
+  }
+
+  if (!u) return err("Log ind først.", 401);
+  const p = perms(u);
+  if (path === "/api/state") return json(await state(db, u));
+
+  if (req.method !== "POST" && path !== "/api/admin/users") return err("Ukendt adresse.", 404);
+
+  if (path === "/api/rate") {
+    if (!p.rate) return err("Du må ikke give stjerner.", 403);
+    const id = clean(body.id, 40), n = +body.n;
+    if (!/^[a-z0-9_-]{1,40}$/.test(id)) return err("Ukendt ret.");
+    if (n >= 1 && n <= 5) await db.prepare(`INSERT INTO ratings(meal, name, score) VALUES(?, ?, ?) ON CONFLICT(meal, name) DO UPDATE SET score = excluded.score`).bind(id, u.name, Math.round(n)).run();
+    else await db.prepare(`DELETE FROM ratings WHERE meal = ? AND name = ?`).bind(id, u.name).run();
+    return json(await state(db, u));
+  }
+  if (path === "/api/attend") {
+    const name = clean(body.name, 20), week = +body.week, day = +body.day;
+    if (!(week >= 1 && week <= 53 && day >= 0 && day <= 6)) return err("Ukendt dag.");
+    if (!(u.admin || (p.attend && name === u.name))) return err("Du må ikke ændre det for andre.", 403);
+    if (body.out) await db.prepare(`INSERT OR REPLACE INTO attend(week, day, name, at) VALUES(?, ?, ?, ?)`).bind(week, day, name, now()).run();
+    else await db.prepare(`DELETE FROM attend WHERE week = ? AND day = ? AND name = ?`).bind(week, day, name).run();
+    await db.prepare(`DELETE FROM attend WHERE at < ?`).bind(now() - 40 * 86400).run();
+    return json(await state(db, u));
+  }
+  if (path === "/api/plan") {
+    if (!p.edit) return err("Du må ikke ændre planen.", 403);
+    const week = +body.week, ok7 = a => Array.isArray(a) && a.length === 7;
+    if (!(week >= 1 && week <= 53) || !ok7(body.meal) || !ok7(body.home) || !ok7(body.ppl)) return err("Planen ser forkert ud.");
+    const data = { week, meal: body.meal.map(x => clean(x, 40)), home: body.home.map(x => x ? 1 : 0), ppl: body.ppl.map(x => Math.max(1, Math.min(12, Math.round(+x) || 1))) };
+    await db.prepare(`INSERT OR REPLACE INTO plans(week, data, by, at) VALUES(?, ?, ?, ?)`).bind(week, JSON.stringify(data), u.name, now()).run();
+    return json({ ok: true, plan: data });
+  }
+  if (path === "/api/extra") {
+    if (body.add != null) {
+      if (!p.add) return err("Du må ikke tilføje varer.", 403);
+      const t = clean(body.add, 60);
+      if (!t) return err("Skriv en vare.");
+      const c = await db.prepare(`SELECT COUNT(*) AS n FROM extras`).first();
+      if (c.n >= 60) return err("Listen er fuld. Slet nogle varer først.");
+      await db.prepare(`INSERT INTO extras(text, by, at) VALUES(?, ?, ?)`).bind(t, u.name, now()).run();
+    } else if (body.del != null) {
+      if (!(p.add || p.shop)) return err("Du må ikke slette varer.", 403);
+      await db.prepare(`DELETE FROM extras WHERE id = ?`).bind(+body.del).run();
+    } else if (body.clear) {
+      if (!(p.add || p.shop)) return err("Du må ikke slette varer.", 403);
+      await db.prepare(`DELETE FROM extras`).run();
+    }
+    return json(await state(db, u));
+  }
+
+  // ---------- admin ----------
+  if (!path.startsWith("/api/admin/")) return err("Ukendt adresse.", 404);
+  if (!u.admin) return err("Kun for administratoren.", 403);
+  const host = new URL(req.url).origin;
+  const listUsers = async () => {
+    const r = await db.prepare(`SELECT id, name, username, admin, perms, fam, pw IS NOT NULL AS active, invite_exp, last_seen FROM users ORDER BY admin DESC, id`).all();
+    return r.results.map(x => ({ id: x.id, name: x.name, username: x.username, admin: !!x.admin, fam: !!x.fam, active: !!x.active, invited: !!x.invite_exp && x.invite_exp > now(), last_seen: x.last_seen, p: perms(x) }));
+  };
+  const invite = async id => {
+    const t = rnd(24);
+    await db.prepare(`UPDATE users SET invite = ?, invite_exp = ? WHERE id = ?`).bind(await sha(t), now() + INVITE_DAYS * 86400, id).run();
+    return `${host}/login#invite=${t}`;
+  };
+  if (path === "/api/admin/users") {
+    const name = clean(body.name, 20), username = clean(body.username, 30).toLowerCase();
+    if (body.create) {
+      if (!okName(name)) return err("Skriv et navn på 1–20 tegn (bogstaver, tal, mellemrum).");
+      if (!okUser(username)) return err("Brugernavnet må kun have små bogstaver, tal, punktum og bindestreg (2–30 tegn).");
+      const dup = await db.prepare(`SELECT name, username FROM users WHERE name = ? OR username = ?`).bind(name, username).first();
+      if (dup) return err(dup.name === name ? "Navnet er allerede brugt." : "Brugernavnet er allerede brugt.");
+      const r = await db.prepare(`INSERT INTO users(name, username, admin, perms, fam, created) VALUES(?, ?, 0, ?, ?, ?)`)
+        .bind(name, username, JSON.stringify(normPerms(body.p || DEF_PERMS)), body.fam === false ? 0 : 1, now()).run();
+      const link = await invite(r.meta.last_row_id);
+      return json({ users: await listUsers(), link, id: r.meta.last_row_id });
+    }
+    return json({ users: await listUsers() });
+  }
+  if (path === "/api/admin/user") {
+    const id = +body.id;
+    const t = await db.prepare(`SELECT * FROM users WHERE id = ?`).bind(id).first();
+    if (!t) return err("Ukendt bruger.", 404);
+    if (body.del) {
+      if (t.admin) return err("Administratoren kan ikke slettes.");
+      await db.batch([db.prepare(`DELETE FROM sessions WHERE uid = ?`).bind(id), db.prepare(`DELETE FROM users WHERE id = ?`).bind(id)]);
+      return json({ users: await listUsers() });
+    }
+    let link = null;
+    if (body.p && !t.admin) await db.prepare(`UPDATE users SET perms = ? WHERE id = ?`).bind(JSON.stringify(normPerms(body.p)), id).run();
+    if (body.fam != null) await db.prepare(`UPDATE users SET fam = ? WHERE id = ?`).bind(body.fam ? 1 : 0, id).run();
+    if (body.reinvite && !t.admin) link = await invite(id);
+    if (body.logout) await db.prepare(`DELETE FROM sessions WHERE uid = ?`).bind(id).run();
+    return json({ users: await listUsers(), link });
+  }
+  if (path === "/api/admin/import") {
+    // Copy stars and "Spiser med" from the GitHub version (one-off, or again when switching over)
+    const get = async f => { try { const r = await fetch(RAW + f + "?t=" + Date.now(), { cf: { cacheTtl: 0 } }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+    const [rt, at] = await Promise.all([get("ratings.json"), get("attend.json")]);
+    const st = [];
+    let nr = 0, na = 0;
+    if (rt && rt.scores) for (const [meal, by] of Object.entries(rt.scores)) for (const [name, s] of Object.entries(by || {})) {
+      if (!/^[a-z0-9_-]{1,40}$/.test(meal) || !(s >= 1 && s <= 5)) continue;
+      st.push(db.prepare(`INSERT INTO ratings(meal, name, score) VALUES(?, ?, ?) ON CONFLICT(meal, name) DO UPDATE SET score = excluded.score`).bind(meal, clean(name, 20), Math.round(s))); nr++;
+    }
+    if (at && at.week && at.out) for (const [day, names] of Object.entries(at.out)) for (const name of names || []) {
+      st.push(db.prepare(`INSERT OR REPLACE INTO attend(week, day, name, at) VALUES(?, ?, ?, ?)`).bind(+at.week, +day, clean(name, 20), now())); na++;
+    }
+    if (st.length) await db.batch(st);
+    return json({ ok: true, ratings: nr, attend: na, found: { ratings: !!rt, attend: !!at } });
+  }
+  return err("Ukendt adresse.", 404);
+}
+
+// ---------- request handler ----------
+export async function onRequest(ctx) {
+  const { request: req, env, next } = ctx;
+  const url = new URL(req.url);
+  const path = url.pathname;
+  if (!env.DB) return new Response("Databasen (D1) er ikke koblet på endnu.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  await schema(env.DB);
+
+  if (path.startsWith("/api/") && req.method === "POST" && req.headers.get("X-MP") !== "1") return err("Ugyldig forespørgsel.", 403);
+
+  let u = null;
+  if (path.startsWith("/api/") || !PUBLIC.some(r => r.test(path))) u = await userFromReq(env.DB, req);
+
+  if (path.startsWith("/api/")) {
+    try { return await api(req, env, path, u); }
+    catch (e) { return err("Serverfejl: " + (e && e.message || e), 500); }
+  }
+  if (path.startsWith("/functions/")) return new Response("Not found", { status: 404 });
+
+  if (PUBLIC.some(r => r.test(path))) return next();
+  if (!u) {
+    if (PAGES.has(path) || path.endsWith(".html")) return Response.redirect(url.origin + "/login", 302);
+    return new Response("Log ind først.", { status: 401 });
+  }
+  if ((path === "/admin.html" || path === "/admin") && !u.admin) return Response.redirect(url.origin + "/", 302);
+
+  const res = await next();
+  if ((path === "/" || path === "/index.html") && res.status === 200) {
+    // Hand the page who is logged in, their rights and the family's data, before any of its own scripts run
+    const st = await state(env.DB, u);
+    const html = await res.text();
+    const tag = `<script>window.CF=${JSON.stringify(st).replace(/</g, "\\u003c")};</script>`;
+    const out = html.replace(/<head>/i, m => m + tag);
+    const h = new Headers(res.headers);
+    h.set("Cache-Control", "no-store");
+    h.delete("Content-Length"); h.delete("ETag");
+    return new Response(out, { status: res.status, headers: h });
+  }
+  if (res.status >= 300 && res.status < 400) return res;
+  const h = new Headers(res.headers);
+  h.set("Cache-Control", "no-store");
+  return new Response(res.body, { status: res.status, headers: h });
+}

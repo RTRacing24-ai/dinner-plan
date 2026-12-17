@@ -36,7 +36,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<script>(function(){var d=document.documentElement,k={mac:"dinnerplan-showmacros",price:"dinnerplan-showprices",shop:"dinnerplan-showshop"};try{if(!localStorage.getItem("dinnerplan-ghtoken"))d.classList.add("ro")}catch(e){d.classList.add("ro")}for(var n in k){var on=false;try{on=localStorage.getItem(k[n])==="1"}catch(e){}if(!on)d.classList.add("no"+n)}})();</script>
+<script>(function(){var d=document.documentElement,C=window.CF,k={mac:"dinnerplan-showmacros",price:"dinnerplan-showprices",shop:"dinnerplan-showshop"};if(C){var P=C.me.p;d.classList.add("cf");if(!P.edit)d.classList.add("ro");if(!P.extra)d.classList.add("nox");if(P.others||C.me.admin)d.classList.add("seeall");if(!P.shop)d.classList.add("noshopdo");if(!P.add)d.classList.add("noadd");if(C.me.admin)d.classList.add("cfadm")}else{try{if(!localStorage.getItem("dinnerplan-ghtoken"))d.classList.add("ro")}catch(e){d.classList.add("ro")}}for(var n in k){var on=false;try{on=localStorage.getItem(k[n])==="1"}catch(e){}if(C&&n!=="shop"&&!C.me.p[n])on=false;if(!on)d.classList.add("no"+n)}})();</script>
 </head>
 <body>
 <nav class="jump" aria-label="Gå til"><a href="#plan">Aftensmad</a><a href="#nutrition">Makroer</a><a href="#compare">Butikker</a><a href="#shop">Indkøbsliste</a></nav>
@@ -80,6 +80,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
      <div class="editbox" id="editBox" hidden><label for="tokIn">Indsæt din GitHub-nøgle</label><span class="sctl"><input id="tokIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="mini" id="tokSave">Gem</button></span><p class="emsg" id="tokMsg" role="status"></p></div></div>
     <div class="srow edit" id="rowJoin"><span id="joinLab">Har du fået et adgangslink?</span><span class="sctl"><button type="button" class="mini" id="joinBtn">Indsæt link</button></span><p class="emsg" id="joinMsg" role="status"></p></div>
     <div class="srow edit" id="rowMe"><span id="meLab"></span></div>
+    <div class="srow" id="rowCf"><span id="cfLab">Konto</span><span class="sctl"><button type="button" class="mini" id="cfAdmin">Administration</button><button type="button" class="mini" id="cfOut">Log ud</button></span></div>
     <div class="srow edit acc" id="rowAcc"><span>Familiens adgang</span>
      <div class="accbox"><p class="acchelp">Vælg, hvad hver person må, og tryk Send link. De trykker bare på linket i beskeden – mere skal de ikke gøre. Du kan altid ændre det her.</p>
       <div id="accList"></div>
@@ -270,6 +271,7 @@ tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
   </div>
   <p class="bmsg" id="bmsg" role="status" hidden></p>
   <div class="cols" id="cols"></div>
+  <div class="xtra" id="xtra"></div>
   <p class="fine">Nettos tilbud gælder lør. 12. – fre. 18. dec., REMA 1000s tilbud søn. 13. – lør. 19. dec. BilkaToGos priser er onlinepriser fra 13. dec. og kan ændre sig. Køb ind til weekenden, før tilbuddene slutter. Salt, peber, olie og sukker regnes som noget, I har.</p>
  </div>
 </section>
@@ -508,6 +510,12 @@ function ingHTML(m,ppl){return m.i.map(([k,q,pp])=>{const it=IT[k],t=pp?q*ppl:q;
 // ---- Family access: the admin sends each person a link (#join=…); rights live in access.json
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 let JOINMSG="";
+// ---- Cloudflare version: the server tells the page who is logged in, their rights and the family's data (window.CF)
+const CF0=window.CF||null;
+let AVG=CF0?CF0.avg:null,EXTRAS=CF0?(CF0.extras||[]):[];
+async function cfPost(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-MP":"1"},body:JSON.stringify(body),credentials:"same-origin",cache:"no-store"});let j={};try{j=await r.json()}catch(e){}if(r.status===401){location.replace("/login");throw new Error("Du er logget ud.")}if(!r.ok)throw new Error(j.error||("fejl "+r.status));return j}
+function cfApply(st){if(!CF0||!st||!st.me)return;Object.assign(CF0,st);RT=st.scores||{};AVG=st.avg||{};if(Array.isArray(st.fam)&&st.fam.length)FAM=st.fam.slice();AT={week:WEEK,out:(st.attend||{})[WEEK]||{}};EXTRAS=st.extras||[]}
+async function cfRefresh(){if(!CF0)return;try{const r=await fetch("/api/state",{cache:"no-store",credentials:"same-origin"});if(r.status===401){location.replace("/login");return}if(r.ok)cfApply(await r.json())}catch(e){}}
 function takeJoin(str){
  const m=/join=([A-Za-z0-9_\-]+)/.exec(str||"");if(!m)return false;
  try{const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -515,23 +523,24 @@ function takeJoin(str){
   LS.set("dinnerplan-me",String(o.n).slice(0,20));LS.set("dinnerplan-mkey",o.k);LS.set("dinnerplan-rights",JSON.stringify({rate:o.r&&o.r.rate?1:0,edit:o.r&&o.r.edit?1:0,attend:o.r&&o.r.attend===0?0:1}));
   LS.set("dinnerplan-ratekey",null);LS.set("dinnerplan-ghtoken",null);LS.set("dinnerplan-rater",String(o.n).slice(0,20));
   JOINMSG=`✓ Velkommen, ${String(o.n).slice(0,20)}! Adgangen er sat op på denne telefon.`;return true}catch(e){return false}}
-if(takeJoin(location.hash)){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
-const ME=()=>LS.get("dinnerplan-me")||"";
-const RIGHTS=()=>{try{return JSON.parse(LS.get("dinnerplan-rights")||"{}")}catch(e){return{}}};
-let RT={},FAM=["RTJ","CTJ","ATJ","FTJ"],RATER="",rSha=null,RKEY=null,ACC={members:{}},aSha=null;
-RKEY=ME()?(RIGHTS().rate?LS.get("dinnerplan-mkey"):null):LS.get("dinnerplan-ratekey");
+if(!CF0&&takeJoin(location.hash)){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
+const ME=()=>CF0?CF0.me.name:(LS.get("dinnerplan-me")||"");
+const RIGHTS=()=>{if(CF0)return CF0.me.p;try{return JSON.parse(LS.get("dinnerplan-rights")||"{}")}catch(e){return{}}};
+let RT=CF0?(CF0.scores||{}):{},FAM=CF0&&CF0.fam&&CF0.fam.length?CF0.fam.slice():["RTJ","CTJ","ATJ","FTJ"],RATER="",rSha=null,RKEY=null,ACC={members:{}},aSha=null;
+RKEY=CF0?(CF0.me.p.rate?"cf":null):ME()?(RIGHTS().rate?LS.get("dinnerplan-mkey"):null):LS.get("dinnerplan-ratekey");
 const rTok=()=>TOKEN||RKEY;
 const rhdr=()=>Object.assign({Accept:"application/vnd.github+json"},rTok()?{Authorization:"Bearer "+rTok()}:{});
 function rateUI(){const h=document.documentElement;const jl=document.getElementById("joinLab");if(jl)jl.textContent=ME()?"Har du fået et nyt link?":"Har du fået et adgangslink?";h.classList.toggle("rk",!!RKEY);h.classList.toggle("mem",!!ME());h.classList.toggle("adm",!!TOKEN&&!ME());
  if(ME()){const r=RIGHTS(),can=[r.attend?"melde fra til aftensmad":"",r.rate?"give stjerner":"",r.edit?"ændre planen":""].filter(Boolean);document.getElementById("meLab").textContent=`Du er ${ME()}`+(can.length?` og kan ${can.join(" og ")}.`:". Du kan se planen.")}
  renderRbar();renderAcc()}
 try{RATER=localStorage.getItem("dinnerplan-rater")||""}catch(e){}
-const avgR=id=>{const v=Object.values(RT[id]||{}).filter(x=>x>=1&&x<=5);return v.length?{avg:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null};
+const avgR=id=>{if(AVG){const a=AVG[id];return a&&a[1]?{avg:a[0]/a[1],n:a[1]}:null}const v=Object.values(RT[id]||{}).filter(x=>x>=1&&x<=5);return v.length?{avg:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null};
 function starHTML(id){const a=avgR(id),mine=(RT[id]||{})[RATER]||0,full=a?Math.round(a.avg):0;
  return `<div class="stars"><span class="avg" aria-hidden="true">${"★".repeat(full)}${"☆".repeat(5-full)}</span><span class="avgt">${a?`${a.avg.toFixed(1).replace(".",",")} fra ${a.n} bedømmelse${a.n>1?"r":""}`:"Ikke bedømt endnu"}</span><span class="mine" role="group" aria-label="${esc(RATER)}s stjerner">${[1,2,3,4,5].map(n=>`<button type="button" data-rate="${id}" data-s="${n}" aria-pressed="${n<=mine}" aria-label="${n} stjerne${n>1?"r":""}">★</button>`).join("")}</span>${Object.keys(RT[id]||{}).length?`<span class="who">${FAM.filter(n=>(RT[id]||{})[n]).concat(Object.keys(RT[id]).filter(n=>!FAM.includes(n))).map(n=>`${esc(n)} ${"★".repeat(RT[id][n])}`).join(" · ")}</span>`:""}</div>`}
-function renderRbar(){if(ME())RATER=ME();if(!FAM.includes(RATER))RATER=FAM[0]||"";document.getElementById("rater").innerHTML=FAM.map(n=>`<option${n===RATER?" selected":""}>${esc(n)}</option>`).join("");
+function renderRbar(){if(ME())RATER=ME();if(!CF0&&!FAM.includes(RATER))RATER=FAM[0]||"";document.getElementById("rater").innerHTML=FAM.map(n=>`<option${n===RATER?" selected":""}>${esc(n)}</option>`).join("");
  const ro=document.documentElement.classList.contains("ro")&&!RKEY;document.getElementById("rnote").textContent=(JOINMSG?JOINMSG+" ":"")+(ME()&&RKEY?`Du giver stjerner som ${ME()}. Tryk på stjernerne ved en ret.`:ro?"Vil du give stjerner? Bed om et adgangslink.":"Tryk på stjernerne ved en ret. Alles stjerner bliver til et gennemsnit.")}
 async function loadRatings(){
+ if(CF0){await cfRefresh();renderRbar();if(LASTA)renderRows(LASTA);return}
  let v=null;
  try{const r=await fetch(`https://api.github.com/repos/RTRacing24-ai/dinner-plan/contents/ratings.json?ref=main&t=${Date.now()}`,{headers:rhdr(),cache:"no-store"});if(r.ok){const j=await r.json();rSha=j.sha;v=JSON.parse(unb64(j.content))}}catch(e){}
  if(!v){try{const r=await fetch("ratings.json?t="+Date.now(),{cache:"no-store"});if(r.ok)v=await r.json()}catch(e){}}
@@ -540,6 +549,10 @@ async function loadRatings(){
 }
 async function rateMeal(id,n){
  const note=document.getElementById("rnote");
+ if(CF0){if(!RKEY){note.textContent="Du kan ikke give stjerner. Spørg administratoren.";return}
+  const cur=Object.assign({},RT[id]||{}),off=cur[RATER]===n;if(off)delete cur[RATER];else cur[RATER]=n;RT[id]=cur;renderRows(LASTA);note.textContent="Gemmer…";
+  try{cfApply(await cfPost("/api/rate",{id,n:off?0:n}));renderRows(LASTA);note.textContent=off?"✓ Dine stjerner er fjernet.":`✓ Dine stjerner er gemt.`}catch(e){note.textContent="Stjernerne kunne ikke gemmes: "+e.message}
+  return}
  if(!rTok()){note.textContent="Slå stjerner til under Indstillinger først.";return}
  const cur=Object.assign({},RT[id]||{});if(cur[RATER]===n)delete cur[RATER];else cur[RATER]=n;RT[id]=cur;renderRows(LASTA);
  note.textContent="Gemmer…";
@@ -556,18 +569,21 @@ async function rateMeal(id,n){
 }
 document.getElementById("rater").onchange=e=>{RATER=e.target.value;try{localStorage.setItem("dinnerplan-rater",RATER)}catch(x){}if(LASTA)renderRows(LASTA)};
 // ---- Who eats with us: everyone is in by default; attend.json lists who is out per day this week
-let AT={week:0,out:{}},atSha=null;
+let AT=CF0?{week:WEEK,out:(CF0.attend||{})[WEEK]||{}}:{week:0,out:{}},atSha=null;
 const outL=i=>AT.week===WEEK?(AT.out[i]||[]).filter(n=>FAM.includes(n)):[];
 const outN=i=>outL(i).length;
 // People for a day: the planned number, but never more than the family members still eating.
 // Above the family size the extra are guests, and each family member who is out is subtracted.
 const EP=i=>{const p=S.ppl[i],inF=FAM.length-outN(i);return Math.max(1,p>FAM.length?p-outN(i):Math.min(p,inF))};
-const canAtt=n=>!!((TOKEN&&!ME())||(ME()===n&&RIGHTS().attend&&MKEY()));
+const canAtt=n=>CF0?!!(CF0.me.admin||(ME()===n&&CF0.me.p.attend)):!!((TOKEN&&!ME())||(ME()===n&&RIGHTS().attend&&MKEY()));
 function attHTML(i){const out=outL(i);
  return `<div class="att"><span class="attl">Spiser med:</span>${FAM.map(n=>{const o=out.includes(n),c=canAtt(n);return `<button type="button" class="chip${o?" no":""}" data-att="${i}" data-n="${esc(n)}" aria-pressed="${!o}"${c?"":" disabled"} aria-label="${esc(n)} ${o?"spiser ikke med":"spiser med"}">${o?"✕":"✓"} ${esc(n)}</button>`}).join("")}</div>`}
-async function loadAttend(){const v=await getJSON("attend.json");if(v&&v.obj){AT=v.obj.week===WEEK?{week:WEEK,out:v.obj.out||{}}:{week:WEEK,out:{}};atSha=v.sha||atSha}else AT={week:WEEK,out:{}};if(LASTA)all()}
+async function loadAttend(){if(CF0){await cfRefresh();if(LASTA)all();return}const v=await getJSON("attend.json");if(v&&v.obj){AT=v.obj.week===WEEK?{week:WEEK,out:v.obj.out||{}}:{week:WEEK,out:{}};atSha=v.sha||atSha}else AT={week:WEEK,out:{}};if(LASTA)all()}
 async function toggleAtt(i,n){
- if(!canAtt(n))return;const tok=TOKEN||MKEY();
+ if(!canAtt(n))return;
+ if(CF0){const note=document.getElementById("rnote");if(AT.week!==WEEK)AT={week:WEEK,out:{}};const cur=new Set(AT.out[i]||[]);cur.has(n)?cur.delete(n):cur.add(n);AT.out[i]=[...cur];all();
+  try{cfApply(await cfPost("/api/attend",{week:WEEK,day:i,name:n,out:AT.out[i].includes(n)}));all();if(note)note.textContent=`✓ Gemt: ${n} ${(AT.out[i]||[]).includes(n)?"spiser ikke med":"spiser med"} ${DAYS[i][0].toLowerCase()}dag.`}catch(e){if(note)note.textContent="Kunne ikke gemme: "+e.message}
+  return}const tok=TOKEN||MKEY();
  if(AT.week!==WEEK)AT={week:WEEK,out:{}};
  const cur=new Set(AT.out[i]||[]);cur.has(n)?cur.delete(n):cur.add(n);AT.out[i]=[...cur];all();
  const note=document.getElementById("rnote");
@@ -674,6 +690,9 @@ const areaOf=k=>AREA[k]||"Kolonial";
 const byArea=list=>AREAS.flatMap(a=>list.filter(x=>areaOf(x.k)===a));
 const colsEl=document.getElementById("cols");
 let LAST=null;
+function renderXtra(){const el=document.getElementById("xtra");if(!el)return;if(!CF0){el.innerHTML="";return}
+ const p=CF0.me.p,canDel=p.add||p.shop;
+ el.innerHTML=`<h3>Ekstra varer <small>Det, familien selv har skrevet på listen</small></h3>${EXTRAS.length?`<ul>${EXTRAS.map(x=>`<li><span class="n">${esc(x.text)}<span class="p">${esc(x.by||"")}</span></span>${canDel?`<button type="button" class="xdel" data-xdel="${x.id}" aria-label="Fjern ${esc(x.text)}">✕</button>`:""}</li>`).join("")}</ul>`:`<p class="xnone">Ingen endnu.</p>`}${p.add?`<form class="xadd" id="xadd"><label class="sr" for="xin">Tilføj en vare</label><input id="xin" maxlength="60" placeholder="Fx mælk, salt, peber" autocomplete="off"><button type="submit" class="btn">Tilføj</button></form>`:""}<p class="xmsg" id="xmsg" role="status"></p>`}
 function renderList(A){
  const g={netto:[],rema:[],bilka:[]};
  for(const r of A.rows){const b=r.b[r.at],P=r.P[r.at].p;g[r.at].push({k:r.k,name:IT[r.k][0],pack:P[0],n:b.n,loose:b.loose,q:fmtQ(r.q,IT[r.k][1]),cost:b.cost})}
@@ -687,7 +706,11 @@ function totals(){
  document.getElementById("allN").textContent=S.all;
 }
 let LASTA=null;
-function all(){if(!document.documentElement.classList.contains("ro"))S.meal.forEach((id,i)=>{if(!okT(byId[id]))S.meal[i]=nextMeal(i)});const A=analyse();LASTA=A;renderNut();try{renderExtra()}catch(e){}renderRows(A);renderCompare(A);renderList(A);totals();save()}
+document.getElementById("xtra").addEventListener("submit",async e=>{e.preventDefault();const inp=document.getElementById("xin"),t=inp.value.trim();if(!t)return;const m=document.getElementById("xmsg");
+ try{cfApply(await cfPost("/api/extra",{add:t}));renderXtra();const i2=document.getElementById("xin");if(i2)i2.focus()}catch(err){if(m)m.textContent=err.message}});
+document.getElementById("xtra").addEventListener("click",async e=>{const b=e.target.closest("[data-xdel]");if(!b)return;
+ try{cfApply(await cfPost("/api/extra",{del:+b.dataset.xdel}));renderXtra()}catch(err){const m=document.getElementById("xmsg");if(m)m.textContent=err.message}});
+function all(){if(!document.documentElement.classList.contains("ro"))S.meal.forEach((id,i)=>{if(!okT(byId[id]))S.meal[i]=nextMeal(i)});const A=analyse();LASTA=A;renderNut();try{renderExtra()}catch(e){}renderRows(A);renderCompare(A);renderList(A);renderXtra();totals();save()}
 
 function nextMeal(i){
  const used=new Set(S.meal.filter((m,j)=>j!==i&&S.home[j]));
@@ -722,7 +745,7 @@ document.getElementById("reset").onclick=()=>{S=clone(DEF);feeEl.value=S.fee;doc
 document.getElementById("uncheck").onclick=()=>{S.tick={};all()};
 document.getElementById("copy").onclick=async()=>{
  const L=LAST||{g:{},order:[]},g=L.g;
- const txt=L.order.map(s=>SN[s].toUpperCase()+"\n"+byArea(g[s]).map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack} (${kr(x.cost)})`).join("\n")).join("\n\n");
+ const txt=L.order.map(s=>SN[s].toUpperCase()+"\n"+byArea(g[s]).map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack} (${kr(x.cost)})`).join("\n")).join("\n\n")+(EXTRAS.length?"\n\nEKSTRA\n"+EXTRAS.map(x=>"- "+x.text).join("\n"):"");
  const out=document.getElementById("copied");
  try{await navigator.clipboard.writeText(txt);out.textContent="Kopieret"}catch(e){out.textContent="Kopiering blokeret"}
  setTimeout(()=>out.textContent="",2500)};
@@ -738,8 +761,8 @@ async function handOff(txt,shared,copied){
 }
 document.getElementById("toRem").onclick=async()=>{
  const L=LAST||{g:{},order:[]};
- if(!L.order.length){say("Indkøbslisten er tom.");return}
- const txt="Læg min indkøbsliste i Påmindelser, delt op efter butik:\n\n"+L.order.map(s=>SN[s]+"\n"+byArea(L.g[s]).map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack}`).join("\n")).join("\n\n");
+ if(!L.order.length&&!EXTRAS.length){say("Indkøbslisten er tom.");return}
+ const txt="Læg min indkøbsliste i Påmindelser, delt op efter butik:\n\n"+L.order.map(s=>SN[s]+"\n"+byArea(L.g[s]).map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack}`).join("\n")).join("\n\n")+(EXTRAS.length?"\n\nEkstra\n"+EXTRAS.map(x=>"- "+x.text).join("\n"):"");
  await handOff(txt,"Vælg Claude i delingsmenuen og send beskeden. Claude lægger varerne i Påmindelser, delt op efter butik.","Listen er kopieret. Åbn Claude-appen, sæt den ind og send, så lægger Claude varerne i Påmindelser.");
 };
 document.getElementById("toRema").onclick=async()=>{
@@ -756,7 +779,7 @@ all();
 
 // ---- Shared plan: one editor phone (with a GitHub key) writes plan.json; everyone else reads it
 var REPO="RTRacing24-ai/dinner-plan",TKEY="dinnerplan-ghtoken",API=`https://api.github.com/repos/${REPO}/contents/plan.json`;
-var TOKEN=null;try{TOKEN=localStorage.getItem(TKEY)}catch(e){}
+var TOKEN=null;if(window.CF)TOKEN=window.CF.me.p.edit?"cf":null;else try{TOKEN=localStorage.getItem(TKEY)}catch(e){}
 var lastPushed=null,pushT=null,sha=null,pushing=false,loaded=false;
 const htmlEl=document.documentElement;
 const hdr=()=>Object.assign({Accept:"application/vnd.github+json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{});
@@ -773,7 +796,8 @@ const b64=t=>btoa(unescape(encodeURIComponent(t)));
 const unb64=t=>decodeURIComponent(escape(atob(t.replace(/\s/g,""))));
 async function loadShared(){
  let v=null;
- try{const r=await fetch(API+"?ref=main&t="+Date.now(),{headers:hdr(),cache:"no-store"});if(r.ok){const j=await r.json();sha=j.sha;v=JSON.parse(unb64(j.content))}}catch(e){}
+ if(CF0)v=(CF0.plans||{})[WEEK]||null;
+ else try{const r=await fetch(API+"?ref=main&t="+Date.now(),{headers:hdr(),cache:"no-store"});if(r.ok){const j=await r.json();sha=j.sha;v=JSON.parse(unb64(j.content))}}catch(e){}
  if(!v){try{const r=await fetch("plan.json?t="+Date.now(),{cache:"no-store"});if(r.ok)v=await r.json()}catch(e){}}
  if(v&&v.week===WEEK&&Array.isArray(v.meal)&&v.meal.length===7&&v.meal.every(id=>byId[id])){
   S.meal=v.meal.slice();
@@ -787,6 +811,7 @@ async function pushShared(retry){
  const body=shared();if(!TOKEN||body===lastPushed)return;
  if(pushing){pushT=setTimeout(pushShared,1500);return}
  pushing=true;stat("Gemmer for familien…");
+ if(CF0){try{const j=await cfPost("/api/plan",JSON.parse(body));CF0.plans=CF0.plans||{};CF0.plans[WEEK]=j.plan;lastPushed=body;stat("✓ Gemt for familien kl. "+hhmm()+".")}catch(e){stat("Kunne ikke gemme: "+e.message+" Prøver igen om lidt…");pushT=setTimeout(pushShared,15000)}pushing=false;return}
  try{
   if(!sha){const r=await fetch(API+"?ref=main&t="+Date.now(),{headers:hdr(),cache:"no-store"});if(r.ok)sha=(await r.json()).sha}
   const r=await fetch(API,{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},hdr()),body:JSON.stringify({message:"Plan opdateret fra telefonen",content:b64(body+"\n"),branch:"main",...(sha?{sha}:{})})});
@@ -821,12 +846,12 @@ loadShared();
 renderRbar();loadRatings();
 // members: rights come from access.json (fallback: what the link said)
 function MKEY(){return LS.get("dinnerplan-mkey")}
-function applyRights(){if(!ME())return;const r=RIGHTS();RKEY=r.rate?MKEY():null;TOKEN=r.edit?MKEY():null;editUI();rateUI();if(LASTA)renderRows(LASTA)}
+function applyRights(){if(CF0){editUI();rateUI();if(LASTA)renderRows(LASTA);return}if(!ME())return;const r=RIGHTS();RKEY=r.rate?MKEY():null;TOKEN=r.edit?MKEY():null;editUI();rateUI();if(LASTA)renderRows(LASTA)}
 async function getJSON(path){
  try{const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=main&t=${Date.now()}`,{headers:rhdr(),cache:"no-store"});if(r.ok){const j=await r.json();return{sha:j.sha,obj:JSON.parse(unb64(j.content))}}}catch(e){}
  try{const r=await fetch(path+"?t="+Date.now(),{cache:"no-store"});if(r.ok)return{sha:null,obj:await r.json()}}catch(e){}
  return null}
-async function loadAccess(){const v=await getJSON("access.json");if(v&&v.obj&&v.obj.members){ACC=v.obj;aSha=v.sha||aSha;
+async function loadAccess(){if(CF0)return;const v=await getJSON("access.json");if(v&&v.obj&&v.obj.members){ACC=v.obj;aSha=v.sha||aSha;
  if(ME()){const m=ACC.members[ME()];LS.set("dinnerplan-rights",JSON.stringify({rate:m&&m.rate?1:0,edit:m&&m.edit?1:0,attend:m&&m.attend!==0?1:0}));applyRights()}else renderAcc()}}
 async function saveAccess(){
  const msg=document.getElementById("accMsg");msg.textContent="Gemmer…";
@@ -864,7 +889,8 @@ applyRights();rateUI();loadAccess();loadAttend();
 // "Opdater" reloads the page, so a new version and everyone's latest changes show (the app has no pull-to-refresh)
 document.getElementById("reloadBtn").onclick=()=>{const b=document.getElementById("reloadBtn");b.textContent="↻ Henter…";location.reload()};
 // When the app comes back to the screen after a while, fetch the family's latest changes by itself
-let hiddenAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();return}if(hiddenAt&&Date.now()-hiddenAt>60000){try{loadShared()}catch(e){}loadRatings();loadAttend();loadAccess()}});
+let hiddenAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();return}if(hiddenAt&&Date.now()-hiddenAt>60000){if(CF0){cfRefresh().then(()=>{loadShared();all()});return}try{loadShared()}catch(e){}loadRatings();loadAttend();loadAccess()}});
+if(CF0){document.getElementById("cfLab").textContent=`Logget ind som ${CF0.me.name}`;const ab=document.getElementById("cfAdmin");ab.hidden=!CF0.me.admin;ab.onclick=()=>location.href="/admin";document.getElementById("cfOut").onclick=async()=>{try{await cfPost("/api/auth/logout",{})}catch(e){}location.replace("/login")}}
 if(JOINMSG){stat(JOINMSG);const r=document.getElementById("rnote");if(r)r.textContent=RKEY?"Vælg en ret, og tryk på stjernerne.":""}
 }
 </script>
@@ -890,6 +916,29 @@ html{scroll-behavior:smooth}
  .rec>summary{min-height:44px;display:flex;align-items:center}
 }
 </style>
+<style>
+#rowCf{display:none}html.cf #rowCf{display:flex;flex-wrap:wrap}
+html.cf #rowJoin,html.cf #rowEdit,html.cf #rowAcc{display:none!important}
+html.cf #rowMe{display:flex}
+html.cf.seeall .stars .who{display:block}
+html.nox .tabs{display:none}
+html.noshopdo .shopbtns{display:none!important}
+html.noshopdo #cols li input[type=checkbox]{display:none}
+html.noshopdo #cols li label{grid-template-columns:minmax(0,1fr) auto;cursor:default}
+.xtra:empty{display:none}
+.xtra{margin-top:24px;border-top:2px solid var(--ink);padding-top:14px;max-width:560px}
+.xtra h3{font-size:22px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.xtra h3 small{font-size:14px;font-weight:400;color:var(--mute)}
+.xtra ul{list-style:none;margin:10px 0 0;padding:0}
+.xtra li{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--line)}
+.xtra li .n{flex:1;display:flex;flex-direction:column}
+.xtra li .p{font-size:13px;color:var(--mute)}
+.xtra .xdel{width:44px;height:44px;border:0;background:none;font-size:18px;color:var(--mute);cursor:pointer;border-radius:8px}
+.xtra .xnone{color:var(--mute);margin:8px 0 0}
+.xadd{display:flex;gap:8px;margin-top:12px}
+.xadd input{flex:1;min-height:46px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--bg)}
+.xmsg{min-height:1.3em;margin:6px 0 0;font-size:14px;color:var(--mute)}
+</style>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
 <style>
 html.nomac .mac,html.nomac #nutrition,html.nomac .jump a[href="#nutrition"]{display:none}
@@ -905,7 +954,7 @@ html.nomac.noprice.noshop .jump{display:none}
 .macsw input:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.macsw input,.macsw input::after{transition:none}}
 </style>
-<script>(function(){var d=document.documentElement,k={mac:"dinnerplan-showmacros",price:"dinnerplan-showprices",shop:"dinnerplan-showshop"};document.querySelectorAll("[data-show]").forEach(function(c){var n=c.getAttribute("data-show");c.checked=!d.classList.contains("no"+n);c.addEventListener("change",function(){d.classList.toggle("no"+n,!c.checked);try{localStorage.setItem(k[n],c.checked?"1":"0")}catch(e){}})})})();</script>
+<script>(function(){var d=document.documentElement,k={mac:"dinnerplan-showmacros",price:"dinnerplan-showprices",shop:"dinnerplan-showshop"};document.querySelectorAll("[data-show]").forEach(function(c){var n=c.getAttribute("data-show");if(window.CF&&n!=="shop"&&!window.CF.me.p[n]){c.closest("label").style.display="none";return}c.checked=!d.classList.contains("no"+n);c.addEventListener("change",function(){d.classList.toggle("no"+n,!c.checked);try{localStorage.setItem(k[n],c.checked?"1":"0")}catch(e){}})})})();</script>
 <style>
 /* Top section v2 */
 html{background:var(--plum)}

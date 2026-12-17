@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log ind · Familiens madplan</title>
+<meta name="theme-color" content="#5b1a49">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Madplan">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141015);--ink:light-dark(#1b1419,#f3eef2);--mute:light-dark(#6d6169,#b3a7b0);--line:light-dark(#e8e1e6,#2d2530);--plum:#5b1a49;--plumhi:#8e2f73;--bad:light-dark(#a3261b,#ff8f84)}
+*{box-sizing:border-box}
+html{background:var(--plum)}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:17px/1.5 "Familjen Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--plum);color:#fff;padding:max(env(safe-area-inset-top),28px) 20px 26px}
+.w{max-width:440px;margin:0 auto}
+.kick{margin:0 0 6px;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#e6bfd9}
+h1{margin:0;font-size:clamp(30px,8vw,40px);line-height:1.08;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:#f0dcea}
+main{padding:24px 20px 48px}
+form{display:grid;gap:16px}
+label{display:grid;gap:6px;font-weight:600}
+label small{font-weight:400;color:var(--mute);font-size:14px}
+input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:0 14px;width:100%}
+input:focus-visible,button:focus-visible{outline:3px solid var(--plumhi);outline-offset:2px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;min-height:50px;background:var(--plum);color:#fff;cursor:pointer}
+button[disabled]{opacity:.6;cursor:default}
+.msg{min-height:1.5em;margin:0;font-size:15px}
+.msg.bad{color:var(--bad)}
+.note{color:var(--mute);font-size:15px;margin:20px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="w"><p class="kick">Familiens madplan</p><h1 id="h">Log ind</h1><p id="lead">Skriv dit brugernavn og din adgangskode.</p></div></header>
+<main class="w">
+ <form id="f" novalidate>
+  <label id="lName" hidden>Dit navn eller dine initialer<small>Vises ved stjerner og "Spiser med", fx RTJ.</small><input id="name" autocomplete="nickname" maxlength="20"></label>
+  <label id="lUser">Brugernavn<input id="user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30"></label>
+  <label id="lPw">Adgangskode<input id="pw" type="password" autocomplete="current-password" maxlength="200"></label>
+  <label id="lPw2" hidden>Gentag adgangskoden<input id="pw2" type="password" autocomplete="new-password" maxlength="200"></label>
+  <p class="msg" id="msg" role="status"></p>
+  <button id="go" type="submit">Log ind</button>
+ </form>
+ <p class="note" id="note">Har du ikke et login? Bed administratoren om et invitationslink.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let mode="login",invite=null;
+const say=(t,bad)=>{$("msg").textContent=t;$("msg").className="msg"+(bad?" bad":"")};
+async function post(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-MP":"1"},body:JSON.stringify(body),credentials:"same-origin"});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||("Fejl "+r.status));return j}
+function setMode(m,info){
+ mode=m;
+ if(m==="setup"){$("h").textContent="Opret administrator";$("lead").textContent="Første gang: opret dit eget login. Du bliver administrator og kan derefter oprette resten af familien.";$("lName").hidden=false;$("lPw2").hidden=false;$("pw").autocomplete="new-password";$("go").textContent="Opret og log ind";$("note").hidden=true;$("name").focus()}
+ if(m==="invite"){$("h").textContent="Velkommen, "+info.name;$("lead").textContent="Vælg en adgangskode til madplanen. Så er du logget ind på denne telefon.";$("user").value=info.username;$("user").readOnly=true;$("lPw2").hidden=false;$("pw").autocomplete="new-password";$("go").textContent="Gem adgangskode";$("note").textContent="Dit brugernavn er "+info.username+". Skriv det ned sammen med adgangskoden.";$("pw").focus()}
+}
+(async()=>{
+ const m=/invite=([A-Za-z0-9_-]+)/.exec(location.hash);
+ if(m){invite=m[1];try{history.replaceState(null,"",location.pathname)}catch(e){}
+  try{const r=await fetch("/api/auth/invite?t="+encodeURIComponent(invite),{cache:"no-store"});const j=await r.json();if(!r.ok)throw new Error(j.error);setMode("invite",j)}catch(e){say(e.message||"Linket virker ikke.",true);invite=null}
+  return}
+ try{const r=await fetch("/api/auth/status",{cache:"no-store"});const j=await r.json();if(j.user){location.replace("/");return}if(j.setup)setMode("setup")}catch(e){say("Kan ikke få forbindelse. Er du på nettet?",true)}
+ if(mode==="login")$("user").focus();
+})();
+$("f").onsubmit=async e=>{
+ e.preventDefault();
+ const user=$("user").value.trim().toLowerCase(),pw=$("pw").value;
+ if(mode!=="login"){if(pw.length<8)return say("Adgangskoden skal være mindst 8 tegn.",true);if(pw!==$("pw2").value)return say("De to adgangskoder er ikke ens.",true)}
+ if(mode!=="invite"&&!user)return say("Skriv dit brugernavn.",true);
+ $("go").disabled=true;say(mode==="login"?"Logger ind…":"Gemmer…");
+ try{
+  if(mode==="login")await post("/api/auth/login",{username:user,password:pw});
+  else if(mode==="setup")await post("/api/auth/setup",{name:$("name").value.trim(),username:user,password:pw});
+  else await post("/api/auth/invite",{t:invite,password:pw});
+  location.replace("/");
+ }catch(err){say(err.message,true);$("go").disabled=false}
+};
+</script>
+</body>
+</html>
