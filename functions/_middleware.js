@@ -5,8 +5,9 @@
 const PERMS = ["rate", "attend", "edit", "recipes", "shop", "add", "watch", "price", "mac", "extra", "others"];
 const DEF_PERMS = { rate: 1, attend: 1, edit: 0, recipes: 0, shop: 1, add: 1, watch: 1, price: 1, mac: 1, extra: 1, others: 0 };
 const ALL_PERMS = Object.fromEntries(PERMS.map(p => [p, 1]));
-const COOKIE = "mp_s";
-const SESSION_DAYS = 180;
+const COOKIE = "__Host-mp_s"; // __Host-: only this exact site, only over HTTPS
+const SESSION_DAYS = 180, ADMIN_DAYS = 30;
+const MIN_PW = 10;
 const INVITE_DAYS = 14;
 const ITER = 20000; // Cloudflare's free plan allows ~10 ms CPU per request; 20k PBKDF2 rounds take ~5 ms
 const RAW = "https://raw.githubusercontent.com/RTRacing24-ai/dinner-plan/main/";
@@ -47,11 +48,29 @@ const perms = u => u.admin ? Object.assign({}, ALL_PERMS) : Object.assign({}, DE
 const normPerms = p => Object.fromEntries(PERMS.map(k => [k, p && p[k] ? 1 : 0]));
 
 function cookieOf(req) {
-  const m = /(?:^|;\s*)mp_s=([A-Za-z0-9_-]+)/.exec(req.headers.get("Cookie") || "");
+  const m = /(?:^|;\s*)__Host-mp_s=([A-Za-z0-9_-]+)/.exec(req.headers.get("Cookie") || "");
   return m ? m[1] : null;
 }
 const setCookie = (tok, days) =>
   `${COOKIE}=${tok}; Path=/; Max-Age=${days * 86400}; HttpOnly; Secure; SameSite=Lax`;
+
+// Browser protection for every response: no embedding in other sites, no loading code or sending data elsewhere
+const SEC = {
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "same-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
+function harden(res) {
+  const h = new Headers(res.headers);
+  for (const [k, v] of Object.entries(SEC)) h.set(k, v);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+const ipOf = req => req.headers.get("CF-Connecting-IP") || req.headers.get("X-Forwarded-For") || "local";
+const ipShort = ip => ip.includes(":") ? ip.split(":").slice(0, 3).join(":") + ":…" : ip.split(".").slice(0, 3).join(".") + ".x";
 
 // ---------- database ----------
 let ready = false;
@@ -65,6 +84,8 @@ async function schema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS plans(week INTEGER PRIMARY KEY, data TEXT NOT NULL, by TEXT, at INTEGER)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS extras(id INTEGER PRIMARY KEY, text TEXT NOT NULL, by TEXT, at INTEGER)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS hist(k TEXT PRIMARY KEY, label TEXT NOT NULL, n INTEGER DEFAULT 0, last INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS authfail(ip TEXT PRIMARY KEY, n INTEGER, first INTEGER, until INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS loginlog(id INTEGER PRIMARY KEY, at INTEGER, who TEXT, ok INTEGER, ip TEXT, ua TEXT, what TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS recipes(id TEXT PRIMARY KEY, data TEXT, hidden INTEGER DEFAULT 0, custom INTEGER DEFAULT 0, by TEXT, at INTEGER)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS watch(id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, term TEXT NOT NULL, max REAL, at INTEGER)`),
   ]);
@@ -81,11 +102,31 @@ async function userFromReq(db, req) {
 }
 async function startSession(db, uid) {
   const tok = rnd(32);
+  const u = await db.prepare(`SELECT admin FROM users WHERE id = ?`).bind(uid).first();
+  const days = u && u.admin ? ADMIN_DAYS : SESSION_DAYS; // the admin logs in again every month
   await db.batch([
     db.prepare(`DELETE FROM sessions WHERE exp < ?`).bind(now()),
-    db.prepare(`INSERT INTO sessions(id, uid, exp) VALUES(?, ?, ?)`).bind(await sha(tok), uid, now() + SESSION_DAYS * 86400),
+    db.prepare(`INSERT INTO sessions(id, uid, exp) VALUES(?, ?, ?)`).bind(await sha(tok), uid, now() + days * 86400),
   ]);
-  return setCookie(tok, SESSION_DAYS);
+  return setCookie(tok, days);
+}
+// Guessing protection per network address: max 20 failed attempts in 15 min, then 30 min pause
+async function ipBlocked(db, req) {
+  const r = await db.prepare(`SELECT until FROM authfail WHERE ip = ?`).bind(ipOf(req)).first();
+  return r && r.until > now();
+}
+async function ipFail(db, req) {
+  const ip = ipOf(req), t = now();
+  const r = await db.prepare(`SELECT * FROM authfail WHERE ip = ?`).bind(ip).first();
+  if (!r || t - r.first > 900) await db.prepare(`INSERT OR REPLACE INTO authfail(ip, n, first, until) VALUES(?, 1, ?, 0)`).bind(ip, t).run();
+  else await db.prepare(`UPDATE authfail SET n = n + 1, until = ? WHERE ip = ?`).bind(r.n + 1 >= 20 ? t + 1800 : 0, ip).run();
+  await db.prepare(`DELETE FROM authfail WHERE first < ? AND until < ?`).bind(t - 86400, t).run();
+}
+async function logAuth(db, req, who, ok, what) {
+  await db.batch([
+    db.prepare(`INSERT INTO loginlog(at, who, ok, ip, ua, what) VALUES(?, ?, ?, ?, ?, ?)`).bind(now(), clean(who, 30) || "?", ok ? 1 : 0, ipShort(ipOf(req)), clean(req.headers.get("User-Agent"), 120), what),
+    db.prepare(`DELETE FROM loginlog WHERE id NOT IN (SELECT id FROM loginlog ORDER BY id DESC LIMIT 300)`),
+  ]);
 }
 
 async function famNames(db) {
@@ -130,40 +171,47 @@ async function api(req, env, path, u) {
     const n = await db.prepare(`SELECT COUNT(*) AS n FROM users`).first();
     return json({ setup: !n.n, user: u ? { name: u.name, admin: !!u.admin } : null });
   }
+  if (path.startsWith("/api/auth/") && req.method === "POST" && path !== "/api/auth/logout" && await ipBlocked(db, req))
+    return err("For mange forkerte forsøg herfra. Vent en halv time og prøv igen.", 429);
   if (path === "/api/auth/setup" && req.method === "POST") {
     const n = await db.prepare(`SELECT COUNT(*) AS n FROM users`).first();
     if (n.n) return err("Der er allerede en administrator.", 403);
     const name = clean(body.name, 20), username = clean(body.username, 30).toLowerCase(), pw = String(body.password || "");
     if (!okName(name)) return err("Skriv et navn på 1–20 tegn.");
     if (!okUser(username)) return err("Brugernavnet må kun have små bogstaver, tal, punktum og bindestreg (2–30 tegn).");
-    if (pw.length < 8) return err("Adgangskoden skal være mindst 8 tegn.");
+    if (pw.length < MIN_PW) return err(`Adgangskoden skal være mindst ${MIN_PW} tegn.`);
     const r = await db.prepare(`INSERT INTO users(name, username, pw, admin, perms, fam, created) VALUES(?, ?, ?, 1, ?, 1, ?)`)
       .bind(name, username, await hashPw(pw), JSON.stringify(ALL_PERMS), now()).run();
+    await logAuth(db, req, name, true, "oprettede administrator");
     return json({ ok: true }, 200, { "Set-Cookie": await startSession(db, r.meta.last_row_id) });
   }
   if (path === "/api/auth/login" && req.method === "POST") {
     const username = clean(body.username, 30).toLowerCase(), pw = String(body.password || "");
     const usr = await db.prepare(`SELECT * FROM users WHERE username = ?`).bind(username).first();
-    if (usr && usr.lock_until > now()) return err("For mange forsøg. Vent et par minutter og prøv igen.", 429);
+    if (usr && usr.lock_until > now()) { await logAuth(db, req, username, false, "låst"); return err("For mange forsøg. Vent et par minutter og prøv igen.", 429); }
     const good = await checkPw(pw, usr && usr.pw ? usr.pw : DUMMY); // same work for unknown users
     if (!usr || !usr.pw || !good) {
       if (usr) {
         const f = (usr.fails || 0) + 1;
         await db.prepare(`UPDATE users SET fails = ?, lock_until = ? WHERE id = ?`).bind(f >= 5 ? 0 : f, f >= 5 ? now() + 300 : 0, usr.id).run();
       }
+      await ipFail(db, req);
+      await logAuth(db, req, username, false, "forkert adgangskode");
       return err("Forkert brugernavn eller adgangskode.", 401);
     }
     await db.prepare(`UPDATE users SET fails = 0, lock_until = 0 WHERE id = ?`).bind(usr.id).run();
+    await logAuth(db, req, usr.name, true, "logget ind");
     return json({ ok: true }, 200, { "Set-Cookie": await startSession(db, usr.id) });
   }
   if (path === "/api/auth/invite") {
     const t = String(req.method === "POST" ? body.t : new URL(req.url).searchParams.get("t") || "");
-    if (!/^[A-Za-z0-9_-]{20,80}$/.test(t)) return err("Linket er ikke gyldigt.", 404);
+    if (!/^[A-Za-z0-9_-]{20,80}$/.test(t)) { if (req.method === "POST") await ipFail(db, req); return err("Linket er ikke gyldigt.", 404); }
     const usr = await db.prepare(`SELECT * FROM users WHERE invite = ? AND invite_exp > ?`).bind(await sha(t), now()).first();
-    if (!usr) return err("Linket er udløbet eller allerede brugt. Bed om et nyt.", 404);
+    if (!usr) { await ipFail(db, req); return err("Linket er udløbet eller allerede brugt. Bed om et nyt.", 404); }
     if (req.method !== "POST") return json({ name: usr.name, username: usr.username });
     const pw = String(body.password || "");
-    if (pw.length < 8) return err("Adgangskoden skal være mindst 8 tegn.");
+    if (pw.length < MIN_PW) return err(`Adgangskoden skal være mindst ${MIN_PW} tegn.`);
+    await logAuth(db, req, usr.name, true, "valgte adgangskode via link");
     await db.prepare(`UPDATE users SET pw = ?, invite = NULL, invite_exp = NULL, fails = 0, lock_until = 0 WHERE id = ?`).bind(await hashPw(pw), usr.id).run();
     await db.prepare(`DELETE FROM sessions WHERE uid = ?`).bind(usr.id).run();
     return json({ ok: true }, 200, { "Set-Cookie": await startSession(db, usr.id) });
@@ -195,7 +243,7 @@ async function api(req, env, path, u) {
   const p = perms(u);
   if (path === "/api/state") return json(await state(db, u));
 
-  if (req.method !== "POST" && path !== "/api/admin/users") return err("Ukendt adresse.", 404);
+  if (req.method !== "POST" && path !== "/api/admin/users" && path !== "/api/admin/log") return err("Ukendt adresse.", 404);
 
   if (path === "/api/rate") {
     if (!p.rate) return err("Du må ikke give stjerner.", 403);
@@ -356,6 +404,16 @@ async function api(req, env, path, u) {
     if (body.logout) await db.prepare(`DELETE FROM sessions WHERE uid = ?`).bind(id).run();
     return json({ users: await listUsers(), link });
   }
+  if (path === "/api/admin/log") {
+    const r = await db.prepare(`SELECT at, who, ok, ip, ua, what FROM loginlog ORDER BY id DESC LIMIT 40`).all();
+    const b = await db.prepare(`SELECT COUNT(*) AS n FROM authfail WHERE until > ?`).bind(now()).first();
+    return json({ log: r.results, blocked: b.n });
+  }
+  if (path === "/api/admin/logoutall") {
+    await db.prepare(`DELETE FROM sessions`).run();
+    await logAuth(db, req, u.name, true, "loggede alle ud");
+    return json({ ok: true }, 200, { "Set-Cookie": setCookie("x", 0) });
+  }
   if (path === "/api/admin/import") {
     // Copy stars and "Spiser med" from the GitHub version (one-off, or again when switching over)
     const get = async f => { try { const r = await fetch(RAW + f + "?t=" + Date.now(), { cf: { cacheTtl: 0 } }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
@@ -377,6 +435,9 @@ async function api(req, env, path, u) {
 
 // ---------- request handler ----------
 export async function onRequest(ctx) {
+  return harden(await handle(ctx));
+}
+async function handle(ctx) {
   const { request: req, env, next } = ctx;
   const url = new URL(req.url);
   const path = url.pathname;

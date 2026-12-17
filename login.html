@@ -72,7 +72,7 @@ function setMode(m,info){
 $("f").onsubmit=async e=>{
  e.preventDefault();
  const user=$("user").value.trim().toLowerCase(),pw=$("pw").value;
- if(mode!=="login"){if(pw.length<8)return say("Adgangskoden skal være mindst 8 tegn.",true);if(pw!==$("pw2").value)return say("De to adgangskoder er ikke ens.",true)}
+ if(mode!=="login"){if(pw.length<10)return say("Adgangskoden skal være mindst 10 tegn.",true);if(pw!==$("pw2").value)return say("De to adgangskoder er ikke ens.",true)}
  if(mode!=="invite"&&!user)return say("Skriv dit brugernavn.",true);
  $("go").disabled=true;say(mode==="login"?"Logger ind…":"Gemmer…");
  try{
