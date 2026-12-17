@@ -69,7 +69,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
   <p class="kicker">Uge 51 · 14.–20. december</p>
   <h1>Vores madplan</h1>
   <p class="estat" id="editStat" role="status"></p>
-  <p class="huntnote" id="huntNote" hidden></p>
   <p class="sum" aria-live="polite"><b id="tDin">0</b> aftener hjemme <span aria-hidden="true">·</span> <b id="tPor">0</b> portioner</p>
   <details class="settings" id="settings">
    <summary>Indstillinger</summary>
@@ -272,13 +271,8 @@ tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
   </div>
   <p class="bmsg" id="bmsg" role="status" hidden></p>
   <div class="cols" id="cols"></div>
-  <div class="xtra" id="xtra"></div>
   <p class="fine">Nettos tilbud gælder lør. 12. – fre. 18. dec., REMA 1000s tilbud søn. 13. – lør. 19. dec. BilkaToGos priser er onlinepriser fra 13. dec. og kan ændre sig. Køb ind til weekenden, før tilbuddene slutter. Salt, peber, olie og sukker regnes som noget, I har.</p>
  </div>
-</section>
-
-<section class="band huntsec" id="huntSec" hidden>
- <div class="wrap"><div class="hunt" id="hunt"></div></div>
 </section>
 
 <script>
@@ -516,6 +510,11 @@ function ingHTML(m,ppl){return m.i.map(([k,q,pp])=>{const it=IT[k],t=pp?q*ppl:q;
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 let JOINMSG="";
 // ---- Cloudflare version: the server tells the page who is logged in, their rights and the family's data (window.CF)
+// Its extra elements are made here, so the weekly plan update never has to touch them
+(()=>{const mk=(tag,attrs,html)=>{const e=document.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(html)e.innerHTML=html;return e};
+ const sum=document.querySelector(".top .sum");if(sum&&!document.getElementById("huntNote"))sum.before(mk("p",{class:"huntnote",id:"huntNote",hidden:""}));
+ const cols=document.getElementById("cols");if(cols&&!document.getElementById("xtra"))cols.after(mk("div",{class:"xtra",id:"xtra"}));
+ const shop=document.getElementById("shop");if(shop&&!document.getElementById("huntSec"))shop.after(mk("section",{class:"band huntsec",id:"huntSec",hidden:""},'<div class="wrap"><div class="hunt" id="hunt"></div></div>'))})();
 const CF0=window.CF||null;
 let AVG=CF0?CF0.avg:null,EXTRAS=CF0?(CF0.extras||[]):[];
 async function cfPost(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-MP":"1"},body:JSON.stringify(body),credentials:"same-origin",cache:"no-store"});let j={};try{j=await r.json()}catch(e){}if(r.status===401){location.replace("/login");throw new Error("Du er logget ud.")}if(!r.ok){const er=new Error(j.error||("fejl "+r.status));er.status=r.status;throw er}return j}
