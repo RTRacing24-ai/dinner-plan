@@ -69,6 +69,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
   <p class="kicker">Uge 51 · 14.–20. december</p>
   <h1>Vores madplan</h1>
   <p class="estat" id="editStat" role="status"></p>
+  <p class="huntnote" id="huntNote" hidden></p>
   <p class="sum" aria-live="polite"><b id="tDin">0</b> aftener hjemme <span aria-hidden="true">·</span> <b id="tPor">0</b> portioner</p>
   <details class="settings" id="settings">
    <summary>Indstillinger</summary>
@@ -274,6 +275,10 @@ tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
   <div class="xtra" id="xtra"></div>
   <p class="fine">Nettos tilbud gælder lør. 12. – fre. 18. dec., REMA 1000s tilbud søn. 13. – lør. 19. dec. BilkaToGos priser er onlinepriser fra 13. dec. og kan ændre sig. Køb ind til weekenden, før tilbuddene slutter. Salt, peber, olie og sukker regnes som noget, I har.</p>
  </div>
+</section>
+
+<section class="band huntsec" id="huntSec" hidden>
+ <div class="wrap"><div class="hunt" id="hunt"></div></div>
 </section>
 
 <script>
@@ -690,9 +695,12 @@ const areaOf=k=>AREA[k]||"Kolonial";
 const byArea=list=>AREAS.flatMap(a=>list.filter(x=>areaOf(x.k)===a));
 const colsEl=document.getElementById("cols");
 let LAST=null;
+const lc=t=>String(t||"").trim().toLowerCase().replace(/\s+/g," ");
+function quickHTML(){const on=new Set(EXTRAS.map(x=>lc(x.text)));const q=(CF0.quick||[]).filter(t=>!on.has(lc(t))).slice(0,12);
+ return q.length?`<div class="quick" role="group" aria-label="Tilføj med ét tryk"><span class="ql">Tilføj med ét tryk:</span>${q.map(t=>`<button type="button" class="qchip" data-quick="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>`:""}
 function renderXtra(){const el=document.getElementById("xtra");if(!el)return;if(!CF0){el.innerHTML="";return}
  const p=CF0.me.p,canDel=p.add||p.shop;
- el.innerHTML=`<h3>Ekstra varer <small>Det, familien selv har skrevet på listen</small></h3>${EXTRAS.length?`<ul>${EXTRAS.map(x=>`<li><span class="n">${esc(x.text)}<span class="p">${esc(x.by||"")}</span></span>${canDel?`<button type="button" class="xdel" data-xdel="${x.id}" aria-label="Fjern ${esc(x.text)}">✕</button>`:""}</li>`).join("")}</ul>`:`<p class="xnone">Ingen endnu.</p>`}${p.add?`<form class="xadd" id="xadd"><label class="sr" for="xin">Tilføj en vare</label><input id="xin" maxlength="60" placeholder="Fx mælk, salt, peber" autocomplete="off"><button type="submit" class="btn">Tilføj</button></form>`:""}<p class="xmsg" id="xmsg" role="status"></p>`}
+ el.innerHTML=`<h3>Ekstra varer <small>Det, familien selv har skrevet på listen</small></h3>${EXTRAS.length?`<ul>${EXTRAS.map(x=>`<li><span class="n">${esc(x.text)}<span class="p">${esc(x.by||"")}</span></span>${canDel?`<button type="button" class="xdel" data-xdel="${x.id}" aria-label="Fjern ${esc(x.text)}">✕</button>`:""}</li>`).join("")}</ul>`:`<p class="xnone">Ingen endnu.</p>`}${p.add?quickHTML():""}${p.add?`<form class="xadd" id="xadd"><label class="sr" for="xin">Tilføj en vare</label><input id="xin" maxlength="60" placeholder="Fx mælk, salt, peber" autocomplete="off"><button type="submit" class="btn">Tilføj</button></form>`:""}<p class="xmsg" id="xmsg" role="status"></p>`}
 function renderList(A){
  const g={netto:[],rema:[],bilka:[]};
  for(const r of A.rows){const b=r.b[r.at],P=r.P[r.at].p;g[r.at].push({k:r.k,name:IT[r.k][0],pack:P[0],n:b.n,loose:b.loose,q:fmtQ(r.q,IT[r.k][1]),cost:b.cost})}
@@ -706,11 +714,36 @@ function totals(){
  document.getElementById("allN").textContent=S.all;
 }
 let LASTA=null;
+// ---- Price hunter: each person's watched items; the Sunday task checks the new ads and writes watch.json
+let WJ=null;
+const huntDate=d=>{try{return new Date(d+"T12:00:00").toLocaleDateString("da-DK",{weekday:"short",day:"numeric",month:"short"})}catch(e){return d}};
+const offerText=o=>`${o.n}${o.d?" "+o.d:""}`;
+function huntDeals(w){const r=WJ&&WJ.items?WJ.items[lc(w.term)]:undefined;if(!Array.isArray(r))return{checked:false,all:[],deals:[]};const deals=r.filter(o=>w.max==null||o.p<=w.max).sort((a,b)=>a.p-b.p);return{checked:true,all:r,deals}}
+function renderHunt(){const sec=document.getElementById("huntSec"),el=document.getElementById("hunt"),note=document.getElementById("huntNote");
+ if(!CF0||!CF0.me.p.watch){sec.hidden=true;note.hidden=true;return}sec.hidden=false;
+ const W=CF0.watch||[],p=CF0.me.p,onList=new Set(EXTRAS.map(x=>lc(x.text)));let hits=0;
+ const rows=W.map(w=>{const h=huntDeals(w),nrm=WJ&&WJ.normal?WJ.normal[lc(w.term)]:null;if(h.deals.length)hits++;
+  let body;
+  if(!h.checked)body=`<p class="hs wait">Bliver tjekket på søndag, når de nye tilbudsaviser kommer.</p>`;
+  else if(h.deals.length)body=`<ul class="deals">${h.deals.map(o=>{const txt=`${offerText(o)} (${SN[o.s]||o.s}, ${kr(o.p)})`,got=onList.has(lc(txt));return `<li><span class="dl"><span class="tag ${o.s}">${SN[o.s]||o.s}</span> <b class="num">${kr(o.p)}</b>${o.was?` <s class="num">${kr(o.was)}</s>`:""}<span class="dn">${esc(offerText(o))}${o.to?` · til ${huntDate(o.to)}`:""}${o.lim?` · ${esc(o.lim)}`:""}</span></span>${p.add?`<button type="button" class="btn hadd" data-hadd="${esc(txt)}"${got?" disabled":""}>${got?"✓ På listen":"Læg på listen"}</button>`:""}</li>`}).join("")}</ul>`;
+  else if(h.all.length)body=`<p class="hs">På tilbud, men over din grænse: billigst ${kr(Math.min(...h.all.map(o=>o.p)))} i ${SN[h.all.slice().sort((a,b)=>a.p-b.p)[0].s]}.</p>`;
+  else body=`<p class="hs">Ikke på tilbud i denne uge.${nrm?` Normalpris i ${SN[nrm.s]||nrm.s}: ${kr(nrm.p)}${nrm.d?" ("+esc(nrm.d)+")":""}.`:""}</p>`;
+  return `<li class="w${h.deals.length?" hit":""}"><div class="wh"><b>${esc(w.term)}</b>${w.max!=null?`<span class="wm">under ${kr(w.max)}</span>`:""}<button type="button" class="wdel" data-wdel="${w.id}" aria-label="Stop med at holde øje med ${esc(w.term)}">✕</button></div>${body}</li>`}).join("");
+ el.innerHTML=`<h2>Prisjæger</h2><p class="hsub">${WJ&&WJ.made?`Tjekket ${huntDate(WJ.made)} i Netto, REMA 1000 og BilkaToGos tilbudsaviser.`:`Varerne bliver tjekket hver søndag i Netto, REMA 1000 og BilkaToGos tilbudsaviser.`} Kun du ser din liste.</p>
+  ${W.length?`<ul class="wl">${rows}</ul>`:`<p class="hs">Du holder ikke øje med noget endnu.</p>`}
+  <form class="wadd" id="wadd"><label class="t">Hold øje med<input id="win" maxlength="40" placeholder="Fx Pepsi Max" autocomplete="off"></label><label class="t sm">Maks. pris (valgfri)<input id="wmax" inputmode="decimal" maxlength="8" placeholder="kr"></label><button type="submit" class="btn">Tilføj</button></form><p class="xmsg" id="wmsg" role="status"></p>`;
+ note.hidden=!hits;if(hits)note.innerHTML=`<a href="#huntSec">Prisjæger: ${hits===1?"1 af dine varer er":hits+" af dine varer er"} på tilbud →</a>`}
+document.getElementById("hunt").addEventListener("submit",async e=>{e.preventDefault();const t=document.getElementById("win").value.trim(),mx=document.getElementById("wmax").value.trim(),m=document.getElementById("wmsg");if(!t)return;
+ try{cfApply(await cfPost("/api/watch",{add:t,max:mx}));renderHunt();const w=(CF0.watch||[]).find(x=>lc(x.term)===lc(t));document.getElementById("wmsg").textContent=w&&huntDeals(w).checked?"✓ Tilføjet.":"✓ Tilføjet. Den bliver tjekket på søndag.";document.getElementById("win").focus()}catch(err){m.textContent=err.message}});
+document.getElementById("hunt").addEventListener("click",async e=>{const a=e.target.closest("[data-hadd]"),d=e.target.closest("[data-wdel]");if(!a&&!d)return;
+ try{if(a){a.disabled=true;cfApply(await cfPost("/api/extra",{add:a.dataset.hadd}));renderXtra();renderHunt()}else{cfApply(await cfPost("/api/watch",{del:+d.dataset.wdel}));renderHunt()}}catch(err){const m=document.getElementById("wmsg");if(m)m.textContent=err.message;if(a)a.disabled=false}});
+if(CF0&&CF0.me.p.watch){fetch("watch.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{WJ=j;renderHunt()}).catch(()=>{})}
 document.getElementById("xtra").addEventListener("submit",async e=>{e.preventDefault();const inp=document.getElementById("xin"),t=inp.value.trim();if(!t)return;const m=document.getElementById("xmsg");
  try{cfApply(await cfPost("/api/extra",{add:t}));renderXtra();const i2=document.getElementById("xin");if(i2)i2.focus()}catch(err){if(m)m.textContent=err.message}});
-document.getElementById("xtra").addEventListener("click",async e=>{const b=e.target.closest("[data-xdel]");if(!b)return;
+document.getElementById("xtra").addEventListener("click",async e=>{const q=e.target.closest("[data-quick]");if(q){q.disabled=true;try{cfApply(await cfPost("/api/extra",{add:q.dataset.quick}));renderXtra();renderHunt()}catch(err){const m=document.getElementById("xmsg");if(m)m.textContent=err.message}return}
+ const b=e.target.closest("[data-xdel]");if(!b)return;
  try{cfApply(await cfPost("/api/extra",{del:+b.dataset.xdel}));renderXtra()}catch(err){const m=document.getElementById("xmsg");if(m)m.textContent=err.message}});
-function all(){if(!document.documentElement.classList.contains("ro"))S.meal.forEach((id,i)=>{if(!okT(byId[id]))S.meal[i]=nextMeal(i)});const A=analyse();LASTA=A;renderNut();try{renderExtra()}catch(e){}renderRows(A);renderCompare(A);renderList(A);renderXtra();totals();save()}
+function all(){if(!document.documentElement.classList.contains("ro"))S.meal.forEach((id,i)=>{if(!okT(byId[id]))S.meal[i]=nextMeal(i)});const A=analyse();LASTA=A;renderNut();try{renderExtra()}catch(e){}renderRows(A);renderCompare(A);renderList(A);renderXtra();renderHunt();totals();save()}
 
 function nextMeal(i){
  const used=new Set(S.meal.filter((m,j)=>j!==i&&S.home[j]));
@@ -938,6 +971,34 @@ html.noshopdo #cols li label{grid-template-columns:minmax(0,1fr) auto;cursor:def
 .xadd{display:flex;gap:8px;margin-top:12px}
 .xadd input{flex:1;min-height:46px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--bg)}
 .xmsg{min-height:1.3em;margin:6px 0 0;font-size:14px;color:var(--mute)}
+.quick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.quick .ql{font-size:14px;color:var(--mute);width:100%}
+.qchip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer}
+.huntsec{border-top:1px solid var(--line)}
+html.tabx .huntsec{display:none}
+.hunt{max-width:640px}
+.hunt h2{font-size:clamp(26px,4vw,36px)}
+.hsub{color:var(--mute);margin:6px 0 0}
+.wl{list-style:none;margin:16px 0 0;padding:0;border-top:2px solid var(--ink)}
+.wl>li{padding:12px 0;border-bottom:1px solid var(--line)}
+.wl>li.hit .wh b::after{content:"På tilbud";margin-left:8px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--plumhi);color:#fff;vertical-align:2px}
+.wh{display:flex;align-items:center;gap:10px}
+.wh b{font-size:19px;flex:1}
+.wm{font-size:14px;color:var(--mute)}
+.wdel{width:44px;height:44px;border:0;background:none;font-size:18px;color:var(--mute);cursor:pointer;border-radius:8px}
+.hs{margin:4px 0 0;color:var(--mute);font-size:15px}
+.deals{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.deals li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;justify-content:space-between}
+.dl{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;flex:1}
+.dl b{font-size:18px}.dl s{color:var(--mute);font-size:14px}
+.dn{width:100%;font-size:14px;color:var(--mute)}
+.hadd{min-height:44px}
+.wadd{display:grid;grid-template-columns:minmax(0,1fr) 8em auto;gap:8px;align-items:end;margin-top:16px}
+.wadd .t{display:grid;gap:4px;font-size:14px;font-weight:600}
+.wadd input{min-height:46px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--bg);width:100%}
+@media(max-width:520px){.wadd{grid-template-columns:minmax(0,1fr) 7em}.wadd button{grid-column:1/-1}}
+.huntnote{margin:8px 0 0}
+.huntnote a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:#ffffff26;color:#fff;font-weight:700;text-decoration:none}
 </style>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
 <style>

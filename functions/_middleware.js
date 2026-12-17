@@ -2,8 +2,8 @@
 // Runs in front of every request. Storage is a D1 database bound as "DB".
 // The GitHub Pages copy of the site ignores this folder.
 
-const PERMS = ["rate", "attend", "edit", "shop", "add", "price", "mac", "extra", "others"];
-const DEF_PERMS = { rate: 1, attend: 1, edit: 0, shop: 1, add: 1, price: 1, mac: 1, extra: 1, others: 0 };
+const PERMS = ["rate", "attend", "edit", "shop", "add", "watch", "price", "mac", "extra", "others"];
+const DEF_PERMS = { rate: 1, attend: 1, edit: 0, shop: 1, add: 1, watch: 1, price: 1, mac: 1, extra: 1, others: 0 };
 const ALL_PERMS = Object.fromEntries(PERMS.map(p => [p, 1]));
 const COOKIE = "mp_s";
 const SESSION_DAYS = 180;
@@ -62,6 +62,8 @@ async function schema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS attend(week INTEGER NOT NULL, day INTEGER NOT NULL, name TEXT NOT NULL, at INTEGER, PRIMARY KEY(week, day, name))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS plans(week INTEGER PRIMARY KEY, data TEXT NOT NULL, by TEXT, at INTEGER)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS extras(id INTEGER PRIMARY KEY, text TEXT NOT NULL, by TEXT, at INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS hist(k TEXT PRIMARY KEY, label TEXT NOT NULL, n INTEGER DEFAULT 0, last INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS watch(id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, term TEXT NOT NULL, max REAL, at INTEGER)`),
   ]);
   ready = true;
 }
@@ -90,12 +92,14 @@ async function famNames(db) {
 
 async function state(db, u) {
   const p = perms(u);
-  const [fam, rt, at, pl, ex] = await Promise.all([
+  const [fam, rt, at, pl, ex, hs, wa] = await Promise.all([
     famNames(db),
     db.prepare(`SELECT meal, name, score FROM ratings`).all(),
     db.prepare(`SELECT week, day, name FROM attend WHERE at > ?`).bind(now() - 40 * 86400).all(),
     db.prepare(`SELECT week, data FROM plans ORDER BY at DESC LIMIT 4`).all(),
     db.prepare(`SELECT id, text, by FROM extras ORDER BY id`).all(),
+    db.prepare(`SELECT label FROM hist WHERE n > 0 ORDER BY n DESC, last DESC LIMIT 14`).all(),
+    db.prepare(`SELECT id, term, max FROM watch WHERE uid = ? ORDER BY id`).bind(u.id).all(),
   ]);
   const scores = {};
   for (const r of rt.results) {
@@ -108,7 +112,7 @@ async function state(db, u) {
   for (const r of at.results) { const w = attend[r.week] = attend[r.week] || {}; (w[r.day] = w[r.day] || []).push(r.name); }
   const plans = {};
   for (const r of pl.results) { try { plans[r.week] = JSON.parse(r.data); } catch (e) {} }
-  return { me: { name: u.name, admin: !!u.admin, p }, fam, scores, avg, attend, plans, extras: ex.results };
+  return { me: { name: u.name, admin: !!u.admin, p }, fam, scores, avg, attend, plans, extras: ex.results, quick: hs.results.map(x => x.label), watch: p.watch ? wa.results : [] };
 }
 
 // ---------- API ----------
@@ -164,6 +168,12 @@ async function api(req, env, path, u) {
     return json({ ok: true }, 200, { "Set-Cookie": setCookie("x", 0) });
   }
 
+  if (path === "/api/watchterms") {
+    // What the family's price hunter watches, without names. The Sunday task reads this.
+    const r = await db.prepare(`SELECT DISTINCT lower(term) AS t FROM watch ORDER BY t`).all();
+    return json({ terms: r.results.map(x => x.t) });
+  }
+
   if (!u) return err("Log ind først.", 401);
   const p = perms(u);
   if (path === "/api/state") return json(await state(db, u));
@@ -202,13 +212,36 @@ async function api(req, env, path, u) {
       if (!t) return err("Skriv en vare.");
       const c = await db.prepare(`SELECT COUNT(*) AS n FROM extras`).first();
       if (c.n >= 60) return err("Listen er fuld. Slet nogle varer først.");
-      await db.prepare(`INSERT INTO extras(text, by, at) VALUES(?, ?, ?)`).bind(t, u.name, now()).run();
+      await db.batch([
+        db.prepare(`INSERT INTO extras(text, by, at) VALUES(?, ?, ?)`).bind(t, u.name, now()),
+        db.prepare(`INSERT INTO hist(k, label, n, last) VALUES(?, ?, 1, ?) ON CONFLICT(k) DO UPDATE SET n = n + 1, last = excluded.last, label = excluded.label`).bind(t.toLowerCase(), t, now()),
+      ]);
     } else if (body.del != null) {
       if (!(p.add || p.shop)) return err("Du må ikke slette varer.", 403);
       await db.prepare(`DELETE FROM extras WHERE id = ?`).bind(+body.del).run();
+    } else if (body.forget != null) {
+      if (!p.add) return err("Du må ikke ændre listen.", 403);
+      await db.prepare(`DELETE FROM hist WHERE k = ?`).bind(clean(body.forget, 60).toLowerCase()).run();
     } else if (body.clear) {
       if (!(p.add || p.shop)) return err("Du må ikke slette varer.", 403);
       await db.prepare(`DELETE FROM extras`).run();
+    }
+    return json(await state(db, u));
+  }
+
+  if (path === "/api/watch") {
+    if (!p.watch) return err("Du må ikke bruge prisjægeren.", 403);
+    if (body.add != null) {
+      const t = clean(body.add, 40).replace(/\s+/g, " ");
+      if (t.length < 2) return err("Skriv en vare, fx Pepsi Max.");
+      const c = await db.prepare(`SELECT COUNT(*) AS n FROM watch WHERE uid = ?`).bind(u.id).first();
+      if (c.n >= 30) return err("Du holder allerede øje med 30 varer. Slet nogle først.");
+      const dup = await db.prepare(`SELECT id FROM watch WHERE uid = ? AND lower(term) = lower(?)`).bind(u.id, t).first();
+      const mx = body.max === "" || body.max == null ? null : Math.max(0, Math.min(10000, Math.round(+String(body.max).replace(",", ".") * 100) / 100));
+      if (dup) await db.prepare(`UPDATE watch SET max = ? WHERE id = ?`).bind(Number.isFinite(mx) ? mx : null, dup.id).run();
+      else await db.prepare(`INSERT INTO watch(uid, term, max, at) VALUES(?, ?, ?, ?)`).bind(u.id, t, Number.isFinite(mx) ? mx : null, now()).run();
+    } else if (body.del != null) {
+      await db.prepare(`DELETE FROM watch WHERE id = ? AND uid = ?`).bind(+body.del, u.id).run();
     }
     return json(await state(db, u));
   }

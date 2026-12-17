@@ -86,9 +86,9 @@ input.i{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--l
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const DO=[["rate","Give stjerner"],["attend","Melde fra til aftensmad (Spiser med)"],["edit","Ændre planen (retter, personer, dage)"],["shop","Bruge indkøbslisten (flueben, Påmindelser, REMA-kurv)"],["add","Tilføje egne varer til listen (fx mælk, salt)"]];
+const DO=[["rate","Give stjerner"],["attend","Melde fra til aftensmad (Spiser med)"],["edit","Ændre planen (retter, personer, dage)"],["shop","Bruge indkøbslisten (flueben, Påmindelser, REMA-kurv)"],["add","Tilføje egne varer til listen (fx mælk, salt)"],["watch","Bruge prisjægeren (holde øje med tilbud)"]];
 const SEE=[["price","Priser og butikssammenligning"],["mac","Makroer"],["extra","Morgenmad og mellemmåltider"],["others","Hvem gav hvilke stjerner"]];
-const DEF={rate:1,attend:1,edit:0,shop:1,add:1,price:1,mac:1,extra:1,others:0};
+const DEF={rate:1,attend:1,edit:0,shop:1,add:1,watch:1,price:1,mac:1,extra:1,others:0};
 let U=[];
 async function call(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json","X-MP":"1"}:{},body:body?JSON.stringify(body):undefined,cache:"no-store",credentials:"same-origin"});let j={};try{j=await r.json()}catch(e){}if(r.status===401){location.replace("/login");throw new Error("Log ind igen.")}if(!r.ok)throw new Error(j.error||("Fejl "+r.status));return j}
 function permHTML(p,id,dis,fam){
