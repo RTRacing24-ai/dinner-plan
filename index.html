@@ -517,6 +517,12 @@ let JOINMSG="";
  const shop=document.getElementById("shop");if(shop&&!document.getElementById("huntSec"))shop.after(mk("section",{class:"band huntsec",id:"huntSec",hidden:""},'<div class="wrap"><div class="hunt" id="hunt"></div></div>'))})();
 const CF0=window.CF||null;
 let AVG=CF0?CF0.avg:null,EXTRAS=CF0?(CF0.extras||[]):[];
+// ---- Extra ingredients for the recipe editor. Added only if the weekly plan doesn't already have them,
+// so a price from the Sunday update always wins. [name, unit, pantry, Netto product, REMA product] + nutrition per 100 g + store area
+const XIT={
+ kalvfl:{it:["Hakket kalv og flæsk 8-12%","g",0,null,["HK gris & kalv 8-12%, 500 g",500,29.95,"r"]],nut:[175,19,0,11],area:"Kød og fisk"},
+};
+for(const k in XIT){if(!IT[k])IT[k]=XIT[k].it;if(!NUT[k])NUT[k]=XIT[k].nut}
 // ---- Recipe editor: the family's changes to dishes and their own dishes live on the server (CF0.recipes)
 const BASE=M.map(m=>m.id),BASESET=new Set(BASE),ORIG={},RKEYS=["n","en","t","i","s","url","src","ins"];
 let OWN=[];
@@ -732,6 +738,7 @@ function totals(){
  document.getElementById("allN").textContent=S.all;
 }
 let LASTA=null;
+for(const k in XIT)if(!AREA[k])AREA[k]=XIT[k].area;
 // ---- Price hunter: each person's watched items; the Sunday task checks the new ads and writes watch.json
 let WJ=null;
 // Grocery chains with stores in Aalborg on eTilbudsavis; the Sunday check may add others with a name in "sn"
