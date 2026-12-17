@@ -1,0 +1,27 @@
+# Copies every change on main (the Sunday plan, ratings etc.) to the "cloudflare" branch,
+# so the Cloudflare version of the dinner plan always shows the same week.
+name: Synkroniser til Cloudflare
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sync-cloudflare
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cloudflare
+          fetch-depth: 0
+      - name: Merge main into cloudflare
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git fetch origin main
+          git merge --no-edit origin/main -m "Hent ugens plan fra main"
+          git push origin cloudflare
