@@ -80,7 +80,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
      <div class="editbox" id="editBox" hidden><label for="tokIn">Indsæt din GitHub-nøgle</label><span class="sctl"><input id="tokIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="mini" id="tokSave">Gem</button></span><p class="emsg" id="tokMsg" role="status"></p></div></div>
     <div class="srow edit" id="rowJoin"><span id="joinLab">Har du fået et adgangslink?</span><span class="sctl"><button type="button" class="mini" id="joinBtn">Indsæt link</button></span><p class="emsg" id="joinMsg" role="status"></p></div>
     <div class="srow edit" id="rowMe"><span id="meLab"></span></div>
-    <div class="srow" id="rowCf"><span id="cfLab">Konto</span><span class="sctl"><button type="button" class="mini" id="cfAdmin">Administration</button><button type="button" class="mini" id="cfOut">Log ud</button></span></div>
+    <div class="srow" id="rowCf"><span id="cfLab">Konto</span><span class="sctl"><button type="button" class="mini" id="cfRec" hidden>Retter</button><button type="button" class="mini" id="cfAdmin">Administration</button><button type="button" class="mini" id="cfOut">Log ud</button></span></div>
     <div class="srow edit acc" id="rowAcc"><span>Familiens adgang</span>
      <div class="accbox"><p class="acchelp">Vælg, hvad hver person må, og tryk Send link. De trykker bare på linket i beskeden – mere skal de ikke gøre. Du kan altid ændre det her.</p>
       <div id="accList"></div>
@@ -517,8 +517,27 @@ let JOINMSG="";
  const shop=document.getElementById("shop");if(shop&&!document.getElementById("huntSec"))shop.after(mk("section",{class:"band huntsec",id:"huntSec",hidden:""},'<div class="wrap"><div class="hunt" id="hunt"></div></div>'))})();
 const CF0=window.CF||null;
 let AVG=CF0?CF0.avg:null,EXTRAS=CF0?(CF0.extras||[]):[];
+// ---- Recipe editor: the family's changes to dishes and their own dishes live on the server (CF0.recipes)
+const BASE=M.map(m=>m.id),BASESET=new Set(BASE),ORIG={},RKEYS=["n","en","t","i","s","url","src","ins"];
+let OWN=[];
+function applyRecipes(list){
+ const seen=new Set();OWN=[];
+ for(const r of (list||[])){seen.add(r.id);let m=byId[r.id];
+  if(!m){if(!r.d)continue;m={id:r.id};byId[r.id]=m}
+  if(BASESET.has(r.id)&&!ORIG[r.id])ORIG[r.id]=clone(m);
+  if(r.d){for(const k of RKEYS)delete m[k];Object.assign(m,clone(r.d));m.i=(m.i||[]).filter(x=>IT[x[0]]&&NUT[x[0]]);if(!m.i.length&&ORIG[r.id])m.i=clone(ORIG[r.id].i);if(!Array.isArray(m.s))m.s=[]}
+  else if(ORIG[r.id]){const o=ORIG[r.id];for(const k of RKEYS)delete m[k];Object.assign(m,clone(o))}
+  m.hide=!!r.hidden;m.own=!!r.custom;m.edited=!!r.d&&!r.custom;if(m.own)OWN.push(r.id)}
+ for(const id in ORIG)if(!seen.has(id)){const m=byId[id];for(const k of RKEYS)delete m[k];Object.assign(m,clone(ORIG[id]));m.hide=false;m.edited=false;delete ORIG[id]}
+ for(const id in byId){const m=byId[id];if(m.own&&!seen.has(id)){m.hide=true;m.gone=true}}
+ M.length=0;for(const id of BASE)if(!byId[id].hide)M.push(byId[id]);for(const id of OWN)if(!byId[id].hide)M.push(byId[id]);
+ if(!M.length)for(const id of BASE)M.push(byId[id]);
+}
+if(CF0){applyRecipes(CF0.recipes);
+ // the plan saved on this phone may use the family's own dishes, which weren't known when it was first read
+ try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&v.meal&&v.meal.length===7&&v.meal.some(id=>!BASESET.has(id))&&v.meal.every(id=>byId[id])){S=Object.assign(clone(DEF),v);S.tg=Object.assign(clone(DEF.tg),v.tg||{});S.use=Object.assign(clone(DEF.use),v.use||{})}}catch(e){}}
 async function cfPost(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-MP":"1"},body:JSON.stringify(body),credentials:"same-origin",cache:"no-store"});let j={};try{j=await r.json()}catch(e){}if(r.status===401){location.replace("/login");throw new Error("Du er logget ud.")}if(!r.ok){const er=new Error(j.error||("fejl "+r.status));er.status=r.status;throw er}return j}
-function cfApply(st){if(!CF0||!st||!st.me)return;Object.assign(CF0,st);RT=st.scores||{};AVG=st.avg||{};if(Array.isArray(st.fam)&&st.fam.length)FAM=st.fam.slice();AT={week:WEEK,out:(st.attend||{})[WEEK]||{}};EXTRAS=st.extras||[]}
+function cfApply(st){if(!CF0||!st||!st.me)return;if(st.recipes&&JSON.stringify(st.recipes)!==JSON.stringify(CF0.recipes||[]))applyRecipes(st.recipes);Object.assign(CF0,st);RT=st.scores||{};AVG=st.avg||{};if(Array.isArray(st.fam)&&st.fam.length)FAM=st.fam.slice();AT={week:WEEK,out:(st.attend||{})[WEEK]||{}};EXTRAS=st.extras||[]}
 async function cfRefresh(){if(!CF0)return;try{const r=await fetch("/api/state",{cache:"no-store",credentials:"same-origin"});if(r.status===401){location.replace("/login");return}if(r.ok)cfApply(await r.json())}catch(e){}}
 function takeJoin(str){
  const m=/join=([A-Za-z0-9_\-]+)/.exec(str||"");if(!m)return false;
@@ -645,15 +664,15 @@ document.getElementById("xlist").addEventListener("click",e=>{const b=e.target.c
 function renderRows(A){
  rowsEl.innerHTML=DAYS.map((d,i)=>{
   const home=!!S.home[i],m=byId[S.meal[i]];
-  const opts=M.filter(okT).map(x=>`<option value="${x.id}"${x.id===m.id?" selected":""}>${esc(x.n)}</option>`).join("");
+  const opts=(M.includes(m)?M.filter(okT):[m,...M.filter(okT)]).map(x=>`<option value="${x.id}"${x.id===m.id?" selected":""}>${esc(x.n)}</option>`).join("");
   const c=perMeal(m,EP(i),A.main),ep=EP(i);
-  const meal=home?`<h3>${esc(m.n)}</h3><p class="en">${esc(m.en)} · <span class="nw">${m.t} min</span>${m.ins?` · <span class="nw">idé fra ${esc(m.ins)}</span>`:m.src?` · <span class="nw">testet opskrift fra ${esc(m.src)}</span>`:""}</p>
+  const meal=home?`<h3>${esc(m.n)}</h3><p class="en">${esc(m.en)} · <span class="nw">${m.t} min</span>${m.own?` · <span class="nw">familiens egen ret</span>`:m.ins?` · <span class="nw">idé fra ${esc(m.ins)}</span>`:m.src?` · <span class="nw">testet opskrift fra ${esc(m.src)}</span>`:""}${m.edited?` · <span class="nw">rettet af familien</span>`:""}</p>
    ${starHTML(m.id)}
    ${macHTML(m,ep)}
    ${attHTML(i)}
    <p class="cost">Ca. <b>${kr0(c)}</b> for ${ep}, ${kr0(c/ep)} pr. person, i ${SN[A.main]}</p>
    <div class="mctl"><label class="sr" for="sel${i}">Aftensmad ${d[0]}</label><select id="sel${i}" data-i="${i}">${opts}</select><button type="button" class="btn" data-swap="${i}">Byt</button></div>
-   <details class="rec"><summary>Opskrift</summary><h4>Ingredienser til ${ep} ${ep===1?"person":"personer"}</h4><ul class="ing">${ingHTML(m,ep)}</ul><p class="ingnote">Plus salt, peber og olie.</p>${m.url?`<p class="ingnote"><a href="${esc(m.url)}" target="_blank" rel="noopener" style="color:var(--plumhi);font-weight:600">Se hele opskriften hos ${esc(m.src||"kilden")} ↗</a></p>`:""}<h4>Sådan gør du</h4><ol>${m.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`
+   <details class="rec"><summary>Opskrift</summary><h4>Ingredienser til ${ep} ${ep===1?"person":"personer"}</h4><ul class="ing">${ingHTML(m,ep)}</ul><p class="ingnote">Plus salt, peber og olie.</p>${m.url?`<p class="ingnote"><a href="${esc(m.url)}" target="_blank" rel="noopener" style="color:var(--plumhi);font-weight:600">Se hele opskriften hos ${esc(m.src||"kilden")} ↗</a></p>`:""}<h4>Sådan gør du</h4><ol>${m.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>${CF0&&CF0.me.p.recipes?`<p class="redit"><button type="button" class="mini" data-redit="${esc(m.id)}">Ret opskriften</button></p>`:""}</details>`
    :`<p class="offnote">Spiser ude</p>`;
   return `<li class="row${home?"":" off"}">
    <div class="day"><b>${d[0]}</b><span>${d[1]}</span>${home?`<span class="pplro">${EP(i)} ${EP(i)===1?"person":"personer"}</span>`:""}</div>
@@ -924,6 +943,57 @@ applyRights();rateUI();loadAccess();loadAttend();
 document.getElementById("reloadBtn").onclick=()=>{const b=document.getElementById("reloadBtn");b.textContent="↻ Henter…";location.reload()};
 // When the app comes back to the screen after a while, fetch the family's latest changes by itself
 let hiddenAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();return}if(hiddenAt&&Date.now()-hiddenAt>60000){if(CF0){cfRefresh().then(()=>{loadShared();all()});return}try{loadShared()}catch(e){}loadRatings();loadAttend();loadAccess()}});
+// ---- Recipe editor (Cloudflare, right "recipes")
+if(CF0&&CF0.me.p.recipes){
+ const dlg=document.createElement("dialog");dlg.id="recDlg";dlg.setAttribute("aria-labelledby","recH");document.body.appendChild(dlg);
+ const ITK=Object.keys(IT).filter(k=>NUT[k]).sort((a,b)=>IT[a][0].localeCompare(IT[b][0],"da"));
+ const unitTxt=k=>{const u=IT[k][1];return u==="g"?"g":u==="dl"?"dl":u==="pk"?"pakke":u};
+ const ingRow=(k,q,pp)=>`<div class="ir"><label class="sr">Ingrediens</label><select class="ik">${ITK.map(x=>`<option value="${x}"${x===k?" selected":""}>${esc(IT[x][0])}</option>`).join("")}</select><span class="iq"><input class="iqn" type="number" min="0" step="any" inputmode="decimal" value="${q??""}" aria-label="Mængde"><span class="iu">${unitTxt(k||ITK[0])}</span></span><select class="ipp" aria-label="Pr. person eller til hele retten"><option value="1"${pp!==0?" selected":""}>pr. person</option><option value="0"${pp===0?" selected":""}>til hele retten</option></select><button type="button" class="idel" aria-label="Fjern ingrediens">✕</button></div>`;
+ let editId=null;
+ const listView=()=>{const rows=Object.values(byId).filter(m=>!m.gone).sort((a,b)=>(b.own-a.own)||a.n.localeCompare(b.n,"da"));
+  dlg.innerHTML=`<div class="rd"><div class="rdh"><h2 id="recH">Retter</h2><button type="button" class="mini" data-rclose>Luk</button></div><p class="hint">Ret en opskrift, lav jeres egne retter, eller skjul retter, I ikke vil have foreslået. Ændringerne gælder for hele familien.</p><p><button type="button" class="btn p" data-rnew>+ Ny ret</button></p>
+   <ul class="rl">${rows.map(m=>`<li><span class="rn"><b>${esc(m.n)}</b><span>${m.t} min${m.own?" · egen ret":""}${m.edited?" · rettet":""}${m.hide?" · skjult":""}</span></span><button type="button" class="mini" data-redit="${esc(m.id)}">Ret</button><button type="button" class="mini" data-rhide="${esc(m.id)}" data-h="${m.hide?0:1}">${m.hide?"Vis igen":"Skjul"}</button></li>`).join("")}</ul><p class="msg" id="recMsg" role="status"></p></div>`};
+ const editView=id=>{editId=id;const m=id?byId[id]:null;const own=m&&m.own,builtin=m&&!m.own;
+  dlg.innerHTML=`<form class="rd" id="recForm" novalidate><div class="rdh"><h2 id="recH">${m?"Ret opskriften":"Ny ret"}</h2><button type="button" class="mini" data-rclose>Luk</button></div>
+   ${builtin?`<p class="hint">Dine ændringer gemmes for familien. Den oprindelige opskrift kan altid gendannes.</p>`:""}
+   <label class="f">Navn<input name="n" maxlength="60" value="${esc(m?m.n:"")}"></label>
+   <label class="f">Kort beskrivelse<textarea name="en" rows="2" maxlength="300">${esc(m?m.en||"":"")}</textarea></label>
+   <div class="two"><label class="f">Tid i minutter<input name="t" type="number" min="1" max="240" inputmode="numeric" value="${m?m.t:30}"></label>
+   <label class="f">Link til opskriften (valgfri)<input name="url" type="url" maxlength="290" placeholder="https://" value="${esc(m&&m.url||"")}"></label></div>
+   <fieldset class="ings"><legend>Ingredienser</legend><p class="hint">Vælg fra listen, så priser, indkøbsliste og makroer passer. "Pr. person" ganges med antal personer.</p><div id="ingRows">${(m?m.i:[[ITK[0],"",1]]).map(([k,q,pp])=>ingRow(k,q,pp)).join("")}</div><button type="button" class="mini" data-iadd>+ Tilføj ingrediens</button></fieldset>
+   <label class="f">Sådan gør du <small>(ét trin pr. linje)</small><textarea name="s" rows="6" maxlength="3000">${esc(m?m.s.join("\n"):"")}</textarea></label>
+   <label class="ck"><input type="checkbox" name="hidden"${m&&m.hide?" checked":""}> Skjul retten (den bliver ikke foreslået)</label>
+   <p class="msg" id="recMsg" role="status"></p>
+   <div class="acts"><button type="submit" class="btn p">Gem</button><button type="button" class="mini" data-rlist>Til listen</button>${builtin&&m.edited?`<button type="button" class="mini" data-rreset>Gendan original</button>`:""}${own?`<button type="button" class="mini bad" data-rdel>Slet retten</button>`:""}</div></form>`};
+ const say=(t,bad)=>{const m=document.getElementById("recMsg");if(m){m.textContent=t;m.className="msg"+(bad?" bad":"")}};
+ const done=st=>{cfApply(st);all()};
+ const openList=()=>{listView();if(!dlg.open)dlg.showModal()};
+ const openEdit=id=>{editView(id);if(!dlg.open)dlg.showModal();const f=dlg.querySelector("input[name=n]");if(f)f.focus()};
+ const rb=document.getElementById("cfRec");rb.hidden=false;rb.onclick=openList;
+ document.addEventListener("click",e=>{const b=e.target.closest("[data-redit]");if(b&&!dlg.contains(b)){e.preventDefault();openEdit(b.dataset.redit)}});
+ dlg.addEventListener("change",e=>{if(e.target.classList.contains("ik")){const u=e.target.closest(".ir").querySelector(".iu");u.textContent=unitTxt(e.target.value)}});
+ dlg.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.rclose!=null)return dlg.close();
+  if(b.dataset.rnew!=null)return openEdit(null);
+  if(b.dataset.rlist!=null)return listView();
+  if(b.dataset.redit)return openEdit(b.dataset.redit);
+  if(b.dataset.iadd!=null){document.getElementById("ingRows").insertAdjacentHTML("beforeend",ingRow(ITK[0],"",1));const r=dlg.querySelectorAll(".ir");r[r.length-1].querySelector("select").focus();return}
+  if(b.classList.contains("idel")){if(dlg.querySelectorAll(".ir").length>1)b.closest(".ir").remove();return}
+  try{
+   if(b.dataset.rhide){b.disabled=true;done(await cfPost("/api/recipe",{id:b.dataset.rhide,hidden:b.dataset.h==="1"}));listView();say(b.dataset.h==="1"?"✓ Retten er skjult.":"✓ Retten vises igen.")}
+   else if(b.dataset.rreset!=null){done(await cfPost("/api/recipe",{id:editId,del:true}));editView(editId);say("✓ Den oprindelige opskrift er gendannet.")}
+   else if(b.dataset.rdel!=null){if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tryk igen for at slette";return}done(await cfPost("/api/recipe",{id:editId,del:true}));listView();say("✓ Retten er slettet.")}
+  }catch(err){say(err.message,true);b.disabled=false}});
+ dlg.addEventListener("submit",async e=>{e.preventDefault();const f=e.target;
+  const i=[...f.querySelectorAll(".ir")].map(r=>[r.querySelector(".ik").value,parseFloat(String(r.querySelector(".iqn").value).replace(",",".")),+r.querySelector(".ipp").value]);
+  if(!f.n.value.trim())return say("Skriv et navn.",true);
+  if(i.some(x=>!(x[1]>0)))return say("Skriv en mængde ved hver ingrediens.",true);
+  const data={n:f.n.value.trim(),en:f.en.value.trim(),t:+f.t.value,url:f.url.value.trim(),i,s:f.s.value.split("\n").map(x=>x.trim()).filter(Boolean)};
+  if(editId&&byId[editId]&&!data.url&&byId[editId].ins)data.src=byId[editId].ins;
+  if(data.url&&byId[editId]&&byId[editId].url===data.url)data.src=byId[editId].src;
+  say("Gemmer…");
+  try{const st=await cfPost("/api/recipe",{id:editId||"",data,hidden:f.hidden.checked});done(st);editView(st.saved);say("✓ Gemt. Retten er opdateret for hele familien.")}catch(err){say(err.message,true)}});
+}
 if(CF0){document.getElementById("cfLab").textContent=`Logget ind som ${CF0.me.name}`;const ab=document.getElementById("cfAdmin");ab.hidden=!CF0.me.admin;ab.onclick=()=>location.href="/admin";document.getElementById("cfOut").onclick=async()=>{try{await cfPost("/api/auth/logout",{})}catch(e){}location.replace("/login")}}
 if(JOINMSG){stat(JOINMSG);const r=document.getElementById("rnote");if(r)r.textContent=RKEY?"Vælg en ret, og tryk på stjernerne.":""}
 }
@@ -1003,6 +1073,37 @@ html.tabx .huntsec{display:none}
 .wadd .t{display:grid;gap:4px;font-size:14px;font-weight:600}
 .wadd input{min-height:46px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--bg);width:100%}
 .huntnote{margin:8px 0 0}
+.redit{margin:10px 0 0}
+#recDlg{width:min(680px,100vw);max-height:100dvh;margin:auto;padding:0;border:0;border-radius:14px;background:var(--bg);color:var(--ink)}
+#recDlg::backdrop{background:#0008}
+@media(max-width:600px){#recDlg{border-radius:0;height:100dvh;max-width:100vw}}
+#recDlg .rd{padding:18px 18px 28px}
+#recDlg .rdh{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);padding:12px 0 8px;margin-top:-12px;z-index:1;border-bottom:1px solid var(--line)}
+#recDlg h2{font-size:26px;margin:0}
+#recDlg .hint{color:var(--mute);font-size:14px;margin:6px 0 10px}
+#recDlg .rl{list-style:none;margin:0;padding:0}
+#recDlg .rl li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+#recDlg .rn{flex:1;display:flex;flex-direction:column}
+#recDlg .rn span{font-size:13px;color:var(--mute)}
+#recDlg .f{display:grid;gap:4px;font-weight:600;margin:0 0 12px}
+#recDlg .f small{font-weight:400;color:var(--mute)}
+#recDlg input,#recDlg textarea,#recDlg select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;width:100%}
+#recDlg .two{display:grid;grid-template-columns:8em minmax(0,1fr);gap:10px}
+#recDlg .ings{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin:0 0 12px}
+#recDlg legend{font-weight:700;padding:0 4px}
+#recDlg .ir{display:grid;grid-template-columns:minmax(0,1fr) 8.5em 9.5em 44px;gap:6px;align-items:center;margin:0 0 8px}
+#recDlg .iq{display:flex;align-items:center;gap:4px}
+#recDlg .iu{font-size:13px;color:var(--mute);min-width:2.6em}
+#recDlg .idel{width:44px;height:44px;border:0;background:none;font-size:18px;color:var(--mute);cursor:pointer}
+@media(max-width:600px){#recDlg .ir{grid-template-columns:minmax(0,1fr) 44px;padding:8px 0;border-bottom:1px solid var(--line)}#recDlg .ir .ik{grid-column:1/2}#recDlg .ir .iq,#recDlg .ir .ipp{grid-column:1/2}#recDlg .ir .idel{grid-column:2;grid-row:1}#recDlg .two{grid-template-columns:1fr}}
+#recDlg .ck{display:flex;gap:10px;align-items:center;min-height:44px}
+#recDlg .ck input{width:22px;min-height:22px;height:22px}
+#recDlg .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#recDlg .msg{min-height:1.4em;margin:8px 0 0}
+#recDlg .msg.bad,#recDlg .bad{color:var(--bad,#a3261b)}
+#recDlg .mini,.redit .mini{border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;cursor:pointer}
+#recDlg .btn.p{background:var(--plum);color:#fff;border:0;min-height:46px;padding:0 18px;border-radius:10px;font-weight:700;cursor:pointer}
+#recDlg .mini.sure{background:#a3261b;color:#fff}
 .huntnote a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:#ffffff26;color:#fff;font-weight:700;text-decoration:none}
 </style>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>

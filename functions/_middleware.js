@@ -2,8 +2,8 @@
 // Runs in front of every request. Storage is a D1 database bound as "DB".
 // The GitHub Pages copy of the site ignores this folder.
 
-const PERMS = ["rate", "attend", "edit", "shop", "add", "watch", "price", "mac", "extra", "others"];
-const DEF_PERMS = { rate: 1, attend: 1, edit: 0, shop: 1, add: 1, watch: 1, price: 1, mac: 1, extra: 1, others: 0 };
+const PERMS = ["rate", "attend", "edit", "recipes", "shop", "add", "watch", "price", "mac", "extra", "others"];
+const DEF_PERMS = { rate: 1, attend: 1, edit: 0, recipes: 0, shop: 1, add: 1, watch: 1, price: 1, mac: 1, extra: 1, others: 0 };
 const ALL_PERMS = Object.fromEntries(PERMS.map(p => [p, 1]));
 const COOKIE = "mp_s";
 const SESSION_DAYS = 180;
@@ -65,6 +65,7 @@ async function schema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS plans(week INTEGER PRIMARY KEY, data TEXT NOT NULL, by TEXT, at INTEGER)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS extras(id INTEGER PRIMARY KEY, text TEXT NOT NULL, by TEXT, at INTEGER)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS hist(k TEXT PRIMARY KEY, label TEXT NOT NULL, n INTEGER DEFAULT 0, last INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS recipes(id TEXT PRIMARY KEY, data TEXT, hidden INTEGER DEFAULT 0, custom INTEGER DEFAULT 0, by TEXT, at INTEGER)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS watch(id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, term TEXT NOT NULL, max REAL, at INTEGER)`),
   ]);
   ready = true;
@@ -94,7 +95,7 @@ async function famNames(db) {
 
 async function state(db, u) {
   const p = perms(u);
-  const [fam, rt, at, pl, ex, hs, wa] = await Promise.all([
+  const [fam, rt, at, pl, ex, hs, wa, rc] = await Promise.all([
     famNames(db),
     db.prepare(`SELECT meal, name, score FROM ratings`).all(),
     db.prepare(`SELECT week, day, name FROM attend WHERE at > ?`).bind(now() - 40 * 86400).all(),
@@ -102,6 +103,7 @@ async function state(db, u) {
     db.prepare(`SELECT id, text, by FROM extras ORDER BY id`).all(),
     db.prepare(`SELECT label FROM hist WHERE n > 0 ORDER BY n DESC, last DESC LIMIT 14`).all(),
     db.prepare(`SELECT id, term, max FROM watch WHERE uid = ? ORDER BY id`).bind(u.id).all(),
+    db.prepare(`SELECT id, data, hidden, custom FROM recipes ORDER BY at`).all(),
   ]);
   const scores = {};
   for (const r of rt.results) {
@@ -114,7 +116,8 @@ async function state(db, u) {
   for (const r of at.results) { const w = attend[r.week] = attend[r.week] || {}; (w[r.day] = w[r.day] || []).push(r.name); }
   const plans = {};
   for (const r of pl.results) { try { plans[r.week] = JSON.parse(r.data); } catch (e) {} }
-  return { me: { name: u.name, admin: !!u.admin, p }, fam, scores, avg, attend, plans, extras: ex.results, quick: hs.results.map(x => x.label), watch: p.watch ? wa.results : [] };
+  return { me: { name: u.name, admin: !!u.admin, p }, fam, scores, avg, attend, plans, extras: ex.results, quick: hs.results.map(x => x.label), watch: p.watch ? wa.results : [],
+    recipes: rc.results.map(x => { let d = null; try { d = x.data ? JSON.parse(x.data) : null; } catch (e) {} return { id: x.id, d, hidden: !!x.hidden, custom: !!x.custom }; }) };
 }
 
 // ---------- API ----------
@@ -176,6 +179,12 @@ async function api(req, env, path, u) {
     const r = await db.prepare(`SELECT term FROM watch`).all();
     return json({ terms: [...new Set(r.results.map(x => norm(x.term)))].sort() });
   }
+  if (path === "/api/recipesinfo") {
+    // For the Sunday plan task: which dinners the family hid, and their own dinners
+    const r = await db.prepare(`SELECT id, data, hidden, custom FROM recipes`).all();
+    return json({ hidden: r.results.filter(x => x.hidden).map(x => x.id), own: r.results.filter(x => x.custom && !x.hidden).map(x => { try { return Object.assign({ id: x.id }, JSON.parse(x.data)); } catch (e) { return null; } }).filter(Boolean) });
+  }
+
   if (path === "/api/ratingsavg") {
     // Average stars per dinner, without names, for the Sunday plan task
     const r = await db.prepare(`SELECT meal, ROUND(AVG(score), 2) AS avg, COUNT(*) AS n FROM ratings GROUP BY meal`).all();
@@ -260,6 +269,50 @@ async function api(req, env, path, u) {
     return json(await state(db, u));
   }
 
+  if (path === "/api/recipe") {
+    if (!p.recipes) return err("Du må ikke rette retter.", 403);
+    const okId = x => /^[a-z0-9_-]{1,40}$/.test(x);
+    let id = String(body.id || "");
+    if (id && !okId(id)) return err("Ukendt ret.");
+    const cur = id ? await db.prepare(`SELECT * FROM recipes WHERE id = ?`).bind(id).first() : null;
+    if (body.del) { // own dish: delete; built-in dish: drop the changes (back to the original)
+      if (cur) await db.prepare(`DELETE FROM recipes WHERE id = ?`).bind(id).run();
+      return json(await state(db, u));
+    }
+    if (body.hidden != null && !body.data) {
+      if (!id) return err("Ukendt ret.");
+      if (cur) await db.prepare(`UPDATE recipes SET hidden = ?, by = ?, at = ? WHERE id = ?`).bind(body.hidden ? 1 : 0, u.name, now(), id).run();
+      else await db.prepare(`INSERT INTO recipes(id, data, hidden, custom, by, at) VALUES(?, NULL, ?, 0, ?, ?)`).bind(id, body.hidden ? 1 : 0, u.name, now()).run();
+      return json(await state(db, u));
+    }
+    const d = body.data || {};
+    const n = clean(d.n, 60), en = clean(d.en, 300), t = Math.round(+d.t);
+    if (!n) return err("Retten skal have et navn.");
+    if (!(t >= 1 && t <= 240)) return err("Skriv en tid mellem 1 og 240 minutter.");
+    if (!Array.isArray(d.i) || !d.i.length || d.i.length > 30) return err("Retten skal have 1–30 ingredienser.");
+    const ing = [];
+    for (const r of d.i) {
+      const k = String(r && r[0] || ""), q = +(r && r[1]);
+      if (!/^[A-Za-z0-9_]{1,24}$/.test(k) || !(q > 0 && q <= 5000)) return err("En ingrediens mangler en mængde.");
+      ing.push([k, Math.round(q * 1000) / 1000, r[2] ? 1 : 0]);
+    }
+    const steps = (Array.isArray(d.s) ? d.s : []).map(x => clean(x, 300)).filter(Boolean).slice(0, 12);
+    const url = /^https:\/\/[^\s<>"]{3,290}$/.test(String(d.url || "")) ? String(d.url) : "";
+    const data = { n, en, t, i: ing, s: steps };
+    if (url) { data.url = url; data.src = clean(d.src, 40) || new URL(url).hostname.replace(/^www\./, ""); }
+    else if (d.src) data.ins = clean(d.src, 60);
+    if (!id) {
+      const c = await db.prepare(`SELECT COUNT(*) AS n FROM recipes WHERE custom = 1`).first();
+      if (c.n >= 200) return err("Der er allerede 200 egne retter.");
+      id = "eg" + rnd(6).toLowerCase().replace(/[^a-z0-9]/g, "x");
+      await db.prepare(`INSERT INTO recipes(id, data, hidden, custom, by, at) VALUES(?, ?, 0, 1, ?, ?)`).bind(id, JSON.stringify(data), u.name, now()).run();
+    } else if (cur) {
+      await db.prepare(`UPDATE recipes SET data = ?, hidden = ?, by = ?, at = ? WHERE id = ?`).bind(JSON.stringify(data), body.hidden ? 1 : 0, u.name, now(), id).run();
+    } else {
+      await db.prepare(`INSERT INTO recipes(id, data, hidden, custom, by, at) VALUES(?, ?, ?, 0, ?, ?)`).bind(id, JSON.stringify(data), body.hidden ? 1 : 0, u.name, now()).run();
+    }
+    return json(Object.assign(await state(db, u), { saved: id }));
+  }
   // ---------- admin ----------
   if (!path.startsWith("/api/admin/")) return err("Ukendt adresse.", 404);
   if (!u.admin) return err("Kun for administratoren.", 403);
