@@ -518,7 +518,7 @@ let JOINMSG="";
 // ---- Cloudflare version: the server tells the page who is logged in, their rights and the family's data (window.CF)
 const CF0=window.CF||null;
 let AVG=CF0?CF0.avg:null,EXTRAS=CF0?(CF0.extras||[]):[];
-async function cfPost(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-MP":"1"},body:JSON.stringify(body),credentials:"same-origin",cache:"no-store"});let j={};try{j=await r.json()}catch(e){}if(r.status===401){location.replace("/login");throw new Error("Du er logget ud.")}if(!r.ok)throw new Error(j.error||("fejl "+r.status));return j}
+async function cfPost(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-MP":"1"},body:JSON.stringify(body),credentials:"same-origin",cache:"no-store"});let j={};try{j=await r.json()}catch(e){}if(r.status===401){location.replace("/login");throw new Error("Du er logget ud.")}if(!r.ok){const er=new Error(j.error||("fejl "+r.status));er.status=r.status;throw er}return j}
 function cfApply(st){if(!CF0||!st||!st.me)return;Object.assign(CF0,st);RT=st.scores||{};AVG=st.avg||{};if(Array.isArray(st.fam)&&st.fam.length)FAM=st.fam.slice();AT={week:WEEK,out:(st.attend||{})[WEEK]||{}};EXTRAS=st.extras||[]}
 async function cfRefresh(){if(!CF0)return;try{const r=await fetch("/api/state",{cache:"no-store",credentials:"same-origin"});if(r.status===401){location.replace("/login");return}if(r.ok)cfApply(await r.json())}catch(e){}}
 function takeJoin(str){
@@ -543,7 +543,7 @@ const avgR=id=>{if(AVG){const a=AVG[id];return a&&a[1]?{avg:a[0]/a[1],n:a[1]}:nu
 function starHTML(id){const a=avgR(id),mine=(RT[id]||{})[RATER]||0,full=a?Math.round(a.avg):0;
  return `<div class="stars"><span class="avg" aria-hidden="true">${"★".repeat(full)}${"☆".repeat(5-full)}</span><span class="avgt">${a?`${a.avg.toFixed(1).replace(".",",")} fra ${a.n} bedømmelse${a.n>1?"r":""}`:"Ikke bedømt endnu"}</span><span class="mine" role="group" aria-label="${esc(RATER)}s stjerner">${[1,2,3,4,5].map(n=>`<button type="button" data-rate="${id}" data-s="${n}" aria-pressed="${n<=mine}" aria-label="${n} stjerne${n>1?"r":""}">★</button>`).join("")}</span>${Object.keys(RT[id]||{}).length?`<span class="who">${FAM.filter(n=>(RT[id]||{})[n]).concat(Object.keys(RT[id]).filter(n=>!FAM.includes(n))).map(n=>`${esc(n)} ${"★".repeat(RT[id][n])}`).join(" · ")}</span>`:""}</div>`}
 function renderRbar(){if(ME())RATER=ME();if(!CF0&&!FAM.includes(RATER))RATER=FAM[0]||"";document.getElementById("rater").innerHTML=FAM.map(n=>`<option${n===RATER?" selected":""}>${esc(n)}</option>`).join("");
- const ro=document.documentElement.classList.contains("ro")&&!RKEY;document.getElementById("rnote").textContent=(JOINMSG?JOINMSG+" ":"")+(ME()&&RKEY?`Du giver stjerner som ${ME()}. Tryk på stjernerne ved en ret.`:ro?"Vil du give stjerner? Bed om et adgangslink.":"Tryk på stjernerne ved en ret. Alles stjerner bliver til et gennemsnit.")}
+ const ro=document.documentElement.classList.contains("ro")&&!RKEY;document.getElementById("rnote").textContent=(JOINMSG?JOINMSG+" ":"")+(ME()&&RKEY?`Du giver stjerner som ${ME()}. Tryk på stjernerne ved en ret.`:CF0?"Du kan se familiens stjerner.":ro?(CF0?"Du kan se familiens stjerner.":"Vil du give stjerner? Bed om et adgangslink."):"Tryk på stjernerne ved en ret. Alles stjerner bliver til et gennemsnit.")}
 async function loadRatings(){
  if(CF0){await cfRefresh();renderRbar();if(LASTA)renderRows(LASTA);return}
  let v=null;
@@ -846,7 +846,7 @@ async function pushShared(retry){
  const body=shared();if(!TOKEN||body===lastPushed)return;
  if(pushing){pushT=setTimeout(pushShared,1500);return}
  pushing=true;stat("Gemmer for familien…");
- if(CF0){try{const j=await cfPost("/api/plan",JSON.parse(body));CF0.plans=CF0.plans||{};CF0.plans[WEEK]=j.plan;lastPushed=body;stat("✓ Gemt for familien kl. "+hhmm()+".")}catch(e){stat("Kunne ikke gemme: "+e.message+" Prøver igen om lidt…");pushT=setTimeout(pushShared,15000)}pushing=false;return}
+ if(CF0){try{const j=await cfPost("/api/plan",JSON.parse(body));CF0.plans=CF0.plans||{};CF0.plans[WEEK]=j.plan;lastPushed=body;stat("✓ Gemt for familien kl. "+hhmm()+".")}catch(e){if(e.status===403||e.status===400){stat("Kunne ikke gemme: "+e.message);lastPushed=body}else{stat("Kunne ikke gemme lige nu. Prøver igen om lidt…");pushT=setTimeout(pushShared,15000)}}pushing=false;return}
  try{
   if(!sha){const r=await fetch(API+"?ref=main&t="+Date.now(),{headers:hdr(),cache:"no-store"});if(r.ok)sha=(await r.json()).sha}
   const r=await fetch(API,{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},hdr()),body:JSON.stringify({message:"Plan opdateret fra telefonen",content:b64(body+"\n"),branch:"main",...(sha?{sha}:{})})});
@@ -956,6 +956,7 @@ html{scroll-behavior:smooth}
 html.cf #rowJoin,html.cf #rowEdit,html.cf #rowAcc{display:none!important}
 html.cf #rowMe{display:flex}
 html.cf.seeall .stars .who{display:block}
+html.cf:not(.rk) .stars .mine,html.cf .rbar select,html.cf .rbar label{display:none}
 html.nox .tabs{display:none}
 html.noshopdo .shopbtns{display:none!important}
 html.noshopdo #cols li input[type=checkbox]{display:none}
