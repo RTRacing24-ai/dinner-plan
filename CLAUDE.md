@@ -40,6 +40,7 @@ A weekly family dinner plan for a Danish family in Aalborg. Dinners are built fr
 ## Cloudflare backend: `functions/_middleware.js`
 
 One file runs in front of every request: login, sessions, rights, all `/api/*` routes, and injects `window.CF` into `/`.
+- Recipes in D1: `hidden` 1 = hidden from suggestions, 2 = deleted for the family (built-in dishes can be restored in the editor under "Slettede retter"; own dishes are deleted for good). `/api/recipesinfo` lists both as hidden.
 - D1 tables (created automatically): `users`, `sessions`, `ratings`, `attend`, `plans` (family edits per week, ignored after 60 days), `extras` (Ekstra varer), `hist` (quick-add buttons), `watch` (price hunter, per user), `recipes` (edited/own/hidden dishes), `authfail`, `loginlog`.
 - Rights (`PERMS`): rate, attend, edit, recipes, shop, add, watch, price, mac, extra, others. The admin always has all.
 - Public endpoints (no login, no names): `/api/watchterms`, `/api/ratingsavg`, `/api/recipesinfo`, `/api/auth/*`.
@@ -83,5 +84,5 @@ The plan week is Monday–Sunday. Next week's plan is built on Saturday, when th
 ## Open items
 
 - When the family switches to Cloudflare for good: delete the GitHub keys "Madplan familie" and "Madplan telefon"; copy ratings and "Spiser med" with the admin import button; update the Sunday plan task to read `/api/ratingsavg` (favourites) and `/api/recipesinfo` (hidden and own dishes) instead of `ratings.json`.
-- Older dinners without `url`/`src`/`ins` were written by Claude and are untested; replace them with tested recipes when the owner asks.
+- All dinners now have a tested recipe (`url` + `src`) or are Muskelmad / Rene Macapili dishes (`ins`). In Dec 2026 the 26 untested ones (incl. RetNemt/HelloFresh ideas) were replaced in place with similar tested recipes, keeping their ids.
 - Optional: authenticator-app code for the admin login.
