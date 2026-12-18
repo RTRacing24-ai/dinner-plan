@@ -10,7 +10,9 @@ set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.."; pwd); cd "$REPO"
 export GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-Claude}" GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-noreply@anthropic.com}"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-git fetch -q origin naeste cloudflare
+# Explicit refspecs: a single-branch or shallow clone would otherwise not update origin/naeste and origin/cloudflare
+[ -f "$(git rev-parse --git-dir)/shallow" ] && git fetch -q --unshallow origin main 2>/dev/null || true
+git fetch -q origin +refs/heads/naeste:refs/remotes/origin/naeste +refs/heads/cloudflare:refs/remotes/origin/cloudflare
 WT=$(mktemp -d /tmp/naeste-cf.XXXX); rm -rf "$WT"
 git worktree add -q --detach "$WT" origin/cloudflare
 trap 'cd "$REPO"; git worktree remove -f "$WT" 2>/dev/null || true' EXIT
@@ -34,6 +36,6 @@ W=$(python3 -c 'import json;print(json.load(open("naeste.json"))["week"])')
 git commit -qm "Næste uge: uge $W"
 for i in 1 2 3; do
   git -c push.negotiate=true push -q origin HEAD:cloudflare && { echo "OK: Næste uge (uge $W) er publiceret."; exit 0; }
-  git pull -q --rebase origin cloudflare
+  git fetch -q origin +refs/heads/cloudflare:refs/remotes/origin/cloudflare && git rebase -q origin/cloudflare
 done
 echo "FEJL: kunne ikke pushe til cloudflare"; exit 1
