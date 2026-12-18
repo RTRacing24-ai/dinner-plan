@@ -158,7 +158,7 @@ async function state(db, u) {
   const plans = {};
   for (const r of pl.results) { try { plans[r.week] = JSON.parse(r.data); } catch (e) {} }
   return { me: { name: u.name, admin: !!u.admin, p }, fam, scores, avg, attend, plans, extras: ex.results, quick: hs.results.map(x => x.label), watch: p.watch ? wa.results : [],
-    recipes: rc.results.map(x => { let d = null; try { d = x.data ? JSON.parse(x.data) : null; } catch (e) {} return { id: x.id, d, hidden: !!x.hidden, custom: !!x.custom }; }) };
+    recipes: rc.results.map(x => { let d = null; try { d = x.data ? JSON.parse(x.data) : null; } catch (e) {} return { id: x.id, d, hidden: !!x.hidden, gone: x.hidden === 2, custom: !!x.custom }; }) };
 }
 
 // ---------- API ----------
@@ -325,6 +325,17 @@ async function api(req, env, path, u) {
     const cur = id ? await db.prepare(`SELECT * FROM recipes WHERE id = ?`).bind(id).first() : null;
     if (body.del) { // own dish: delete; built-in dish: drop the changes (back to the original)
       if (cur) await db.prepare(`DELETE FROM recipes WHERE id = ?`).bind(id).run();
+      return json(await state(db, u));
+    }
+    if (body.deleted != null && !body.data) { // delete or restore a dish for the whole family
+      if (!id) return err("Ukendt ret.");
+      if (cur && cur.custom) { // the family's own dish: gone for good
+        if (body.deleted) await db.prepare(`DELETE FROM recipes WHERE id = ?`).bind(id).run();
+        return json(await state(db, u));
+      }
+      const h = body.deleted ? 2 : 0; // built-in dish: hidden = 2 marks it deleted (it can be restored)
+      if (cur) await db.prepare(`UPDATE recipes SET hidden = ?, by = ?, at = ? WHERE id = ?`).bind(h, u.name, now(), id).run();
+      else await db.prepare(`INSERT INTO recipes(id, data, hidden, custom, by, at) VALUES(?, NULL, ?, 0, ?, ?)`).bind(id, h, u.name, now()).run();
       return json(await state(db, u));
     }
     if (body.hidden != null && !body.data) {

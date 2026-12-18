@@ -544,8 +544,9 @@ function applyRecipes(list){
   if(BASESET.has(r.id)&&!ORIG[r.id])ORIG[r.id]=clone(m);
   if(r.d){for(const k of RKEYS)delete m[k];Object.assign(m,clone(r.d));m.i=(m.i||[]).filter(x=>IT[x[0]]&&NUT[x[0]]);if(!m.i.length&&ORIG[r.id])m.i=clone(ORIG[r.id].i);if(!Array.isArray(m.s))m.s=[]}
   else if(ORIG[r.id]){const o=ORIG[r.id];for(const k of RKEYS)delete m[k];Object.assign(m,clone(o))}
-  m.hide=!!r.hidden;m.own=!!r.custom;m.edited=!!r.d&&!r.custom;if(m.own)OWN.push(r.id)}
- for(const id in ORIG)if(!seen.has(id)){const m=byId[id];for(const k of RKEYS)delete m[k];Object.assign(m,clone(ORIG[id]));m.hide=false;m.edited=false;delete ORIG[id]}
+  m.hide=!!r.hidden;m.del=!!r.gone;m.own=!!r.custom;m.edited=!!r.d&&!r.custom;if(m.own)OWN.push(r.id)}
+ for(const id in ORIG)if(!seen.has(id)){const m=byId[id];for(const k of RKEYS)delete m[k];Object.assign(m,clone(ORIG[id]));m.hide=false;m.del=false;m.edited=false;delete ORIG[id]}
+ for(const id of BASE)if(!seen.has(id)&&byId[id].del){byId[id].del=false;byId[id].hide=false}
  for(const id in byId){const m=byId[id];if(m.own&&!seen.has(id)){m.hide=true;m.gone=true}}
  M.length=0;for(const id of BASE)if(!byId[id].hide)M.push(byId[id]);for(const id of OWN)if(!byId[id].hide)M.push(byId[id]);
  if(!M.length)for(const id of BASE)M.push(byId[id]);
@@ -1044,7 +1045,7 @@ if(CF0){(()=>{const H=document.documentElement;H.classList.add("tabsui");H.class
  rs.innerHTML=`<div class="wrap"><h2>Opskrifter</h2>${subs.length>1?`<div class="seg" role="tablist" aria-label="Slags">${subs.map(([k,t])=>`<button type="button" role="tab" data-sub="${k}">${t}</button>`).join("")}</div>`:""}
   <div id="recWrap"><label class="sr" for="recQ">Søg i opskrifterne</label><input id="recQ" type="search" placeholder="Søg: ret eller ingrediens" autocomplete="off">
   <div class="chips" role="group" aria-label="Filter">${[["alle","Alle"],["hurtig","Hurtige"],["fav","Favoritter"],["test","Testede"],["egen","Egne"]].map(([k,t])=>`<button type="button" class="rchip" data-rf="${k}">${t}</button>`).join("")}</div>
-  <p class="rcount" id="recCount" aria-live="polite"></p><ul class="rlist" id="recList"></ul></div></div>`;
+  <div class="rtop"><p class="rcount" id="recCount" aria-live="polite"></p>${CF0.me.p.recipes?`<button type="button" class="btn rnew" data-redit="">+ Ny ret</button>`:""}</div><ul class="rlist" id="recList"></ul></div></div>`;
  plan.before(rs);
  rs.addEventListener("click",e=>{const sb=e.target.closest("button[data-sub]");if(sb){SUB=sb.dataset.sub;try{sessionStorage.setItem("mp-sub",SUB)}catch(x){}cfView("opskrifter");return}
   const f=e.target.closest("button[data-rf]");if(f){RF=f.dataset.rf;renderRec();return}
@@ -1063,9 +1064,10 @@ if(CF0&&CF0.me.p.recipes){
  const unitTxt=k=>{const u=IT[k][1];return u==="g"?"g":u==="dl"?"dl":u==="pk"?"pakke":u};
  const ingRow=(k,q,pp)=>`<div class="ir"><label class="sr">Ingrediens</label><select class="ik">${ITK.map(x=>`<option value="${x}"${x===k?" selected":""}>${esc(IT[x][0])}</option>`).join("")}</select><span class="iq"><input class="iqn" type="number" min="0" step="any" inputmode="decimal" value="${q??""}" aria-label="Mængde"><span class="iu">${unitTxt(k||ITK[0])}</span></span><select class="ipp" aria-label="Pr. person eller til hele retten"><option value="1"${pp!==0?" selected":""}>pr. person</option><option value="0"${pp===0?" selected":""}>til hele retten</option></select><button type="button" class="idel" aria-label="Fjern ingrediens">✕</button></div>`;
  let editId=null;
- const listView=()=>{const rows=Object.values(byId).filter(m=>!m.gone).sort((a,b)=>(b.own-a.own)||a.n.localeCompare(b.n,"da"));
+ const listView=()=>{const all=Object.values(byId).filter(m=>!m.gone),rows=all.filter(m=>!m.del).sort((a,b)=>(b.own-a.own)||a.n.localeCompare(b.n,"da")),dels=all.filter(m=>m.del).sort((a,b)=>a.n.localeCompare(b.n,"da"));
   dlg.innerHTML=`<div class="rd"><div class="rdh"><h2 id="recH">Retter</h2><button type="button" class="mini" data-rclose>Luk</button></div><p class="hint">Ret en opskrift, lav jeres egne retter, eller skjul retter, I ikke vil have foreslået. Ændringerne gælder for hele familien.</p><p><button type="button" class="btn p" data-rnew>+ Ny ret</button></p>
-   <ul class="rl">${rows.map(m=>`<li><span class="rn"><b>${esc(m.n)}</b><span>${m.t} min${m.own?" · egen ret":""}${m.edited?" · rettet":""}${m.hide?" · skjult":""}</span></span><button type="button" class="mini" data-redit="${esc(m.id)}">Ret</button><button type="button" class="mini" data-rhide="${esc(m.id)}" data-h="${m.hide?0:1}">${m.hide?"Vis igen":"Skjul"}</button></li>`).join("")}</ul><p class="msg" id="recMsg" role="status"></p></div>`};
+   <ul class="rl">${rows.map(m=>`<li><span class="rn"><b>${esc(m.n)}</b><span>${m.t} min${m.own?" · egen ret":""}${m.edited?" · rettet":""}${m.hide?" · skjult":""}</span></span><button type="button" class="mini" data-redit="${esc(m.id)}">Ret</button><button type="button" class="mini" data-rhide="${esc(m.id)}" data-h="${m.hide?0:1}">${m.hide?"Vis igen":"Skjul"}</button></li>`).join("")}</ul>
+   ${dels.length?`<details class="rdels"><summary>Slettede retter (${dels.length})</summary><ul class="rl">${dels.map(m=>`<li><span class="rn"><b>${esc(m.n)}</b><span>slettet</span></span><button type="button" class="mini" data-rundel="${esc(m.id)}">Gendan</button></li>`).join("")}</ul></details>`:""}<p class="msg" id="recMsg" role="status"></p></div>`};
  const editView=id=>{editId=id;const m=id?byId[id]:null;const own=m&&m.own,builtin=m&&!m.own;
   dlg.innerHTML=`<form class="rd" id="recForm" novalidate><div class="rdh"><h2 id="recH">${m?"Ret opskriften":"Ny ret"}</h2><button type="button" class="mini" data-rclose>Luk</button></div>
    ${builtin?`<p class="hint">Dine ændringer gemmes for familien. Den oprindelige opskrift kan altid gendannes.</p>`:""}
@@ -1077,7 +1079,7 @@ if(CF0&&CF0.me.p.recipes){
    <label class="f">Sådan gør du <small>(ét trin pr. linje)</small><textarea name="s" rows="6" maxlength="3000">${esc(m?m.s.join("\n"):"")}</textarea></label>
    <label class="ck"><input type="checkbox" name="hidden"${m&&m.hide?" checked":""}> Skjul retten (den bliver ikke foreslået)</label>
    <p class="msg" id="recMsg" role="status"></p>
-   <div class="acts"><button type="submit" class="btn p">Gem</button><button type="button" class="mini" data-rlist>Til listen</button>${builtin&&m.edited?`<button type="button" class="mini" data-rreset>Gendan original</button>`:""}${own?`<button type="button" class="mini bad" data-rdel>Slet retten</button>`:""}</div></form>`};
+   <div class="acts"><button type="submit" class="btn p">Gem</button><button type="button" class="mini" data-rlist>Til listen</button>${builtin&&m.edited?`<button type="button" class="mini" data-rreset>Gendan original</button>`:""}${m?`<button type="button" class="mini bad" data-rdel>Slet retten</button>`:""}</div>${builtin?`<p class="hint">"Slet retten" fjerner den for hele familien. Den kan gendannes under "Slettede retter" i listen.</p>`:""}</form>`};
  const say=(t,bad)=>{const m=document.getElementById("recMsg");if(m){m.textContent=t;m.className="msg"+(bad?" bad":"")}};
  const done=st=>{cfApply(st);all()};
  const openList=()=>{listView();if(!dlg.open)dlg.showModal()};
@@ -1095,7 +1097,8 @@ if(CF0&&CF0.me.p.recipes){
   try{
    if(b.dataset.rhide){b.disabled=true;done(await cfPost("/api/recipe",{id:b.dataset.rhide,hidden:b.dataset.h==="1"}));listView();say(b.dataset.h==="1"?"✓ Retten er skjult.":"✓ Retten vises igen.")}
    else if(b.dataset.rreset!=null){done(await cfPost("/api/recipe",{id:editId,del:true}));editView(editId);say("✓ Den oprindelige opskrift er gendannet.")}
-   else if(b.dataset.rdel!=null){if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tryk igen for at slette";return}done(await cfPost("/api/recipe",{id:editId,del:true}));listView();say("✓ Retten er slettet.")}
+   else if(b.dataset.rdel!=null){if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tryk igen for at slette";return}b.disabled=true;done(await cfPost("/api/recipe",{id:editId,deleted:true}));listView();say("✓ Retten er slettet.")}
+   else if(b.dataset.rundel){b.disabled=true;done(await cfPost("/api/recipe",{id:b.dataset.rundel,deleted:false}));listView();say("✓ Retten er gendannet.")}
   }catch(err){say(err.message,true);b.disabled=false}});
  dlg.addEventListener("submit",async e=>{e.preventDefault();const f=e.target;
   const i=[...f.querySelectorAll(".ir")].map(r=>[r.querySelector(".ik").value,parseFloat(String(r.querySelector(".iqn").value).replace(",",".")),+r.querySelector(".ipp").value]);
@@ -1296,6 +1299,8 @@ html.tabsui main.band,html.tabsui section.band{padding-bottom:20px}
 #recDlg h2{font-size:26px;margin:0}
 #recDlg .hint{color:var(--mute);font-size:14px;margin:6px 0 10px}
 #recDlg .rl{list-style:none;margin:0;padding:0}
+#recDlg .rdels{margin-top:14px}#recDlg .rdels summary{cursor:pointer;font-weight:600;padding:8px 0}
+.recsec .rtop{display:flex;align-items:center;justify-content:space-between;gap:10px}.recsec .rtop .rnew{min-height:40px;padding:0 14px}
 #recDlg .rl li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 #recDlg .rn{flex:1;display:flex;flex-direction:column}
 #recDlg .rn span{font-size:13px;color:var(--mute)}
