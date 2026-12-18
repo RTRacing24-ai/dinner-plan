@@ -628,7 +628,7 @@ async function rateMeal(id,n){
 }
 document.getElementById("rater").onchange=e=>{RATER=e.target.value;try{localStorage.setItem("dinnerplan-rater",RATER)}catch(x){}if(LASTA)renderRows(LASTA)};
 // ---- Who eats with us: everyone is in by default; attend.json lists who is out per day this week
-let XMSG={};
+let XMSG={};const CHG=new Set();
 let AT=CF0?{week:WEEK,out:cfOut(CF0)}:{week:0,out:{}},atSha=null;
 const outL=i=>AT.week===WEEK?(AT.out[i]||[]).filter(n=>FAM.includes(n)):[];
 const outN=i=>outL(i).length;
@@ -1012,6 +1012,7 @@ function rowSum(i,isToday){const d=DAYS[i],home=!!S.home[i],m=byId[S.meal[i]],o=
  const meta=home?[`${EP(i)} ${EP(i)===1?"person":"pers."}`,`${m.t} min`,a?`★ ${a.avg.toFixed(1).replace(".",",")}`:"",out.length?`${out.join(", ")} spiser ikke med`:""].filter(Boolean).join(" · "):"";
  const pr=home?prot(m):null;
  return `<button type="button" class="csum" data-cs="${i}" data-pg="${pr?pr.g:"out"}" aria-expanded="${o}"><span class="cd"><b>${d[0]}</b><span>${d[1]}</span>${isToday?`<em>I dag</em>`:""}</span><span class="cm">${home?`<b>${esc(m.n)}</b><span>${meta}</span>`:`<b class="out">${d[2]?esc(d[2])+": ":""}Spiser ude</b>`}</span><span class="cv" aria-hidden="true"></span></button>`}
+rowsEl.addEventListener("click",e=>{const b=e.target.closest("[data-chg]");if(!b)return;e.stopImmediatePropagation();const i=+b.dataset.chg;CHG.has(i)?CHG.delete(i):CHG.add(i);cfDecor();document.querySelector(`[data-chg="${i}"]`)?.focus()},true);
 rowsEl.addEventListener("change",e=>{const s=e.target.closest("select[data-xday]");if(!s||s.value==="")return;e.stopImmediatePropagation();
  const i=+s.dataset.xday,j=+s.value;[S.meal[i],S.meal[j]]=[S.meal[j],S.meal[i]];XMSG={i,t:`✓ Byttet: ${DAYS[i][0].toLowerCase()}dag får ${byId[S.meal[i]].n}, ${DAYS[j][0].toLowerCase()}dag får ${byId[S.meal[j]].n}.`};OPEN.add(j);clearTimeout(XMSG.tm);XMSG.tm=setTimeout(()=>{XMSG={};document.querySelectorAll(".xmsg").forEach(e=>e.remove())},8000);all();document.getElementById("xday"+i)?.focus()},true);
 function cfDecor(){if(!CF0)return;document.documentElement.classList.toggle("gmode",GMODE());applyTheme();
@@ -1021,7 +1022,8 @@ function cfDecor(){if(!CF0)return;document.documentElement.classList.toggle("gmo
   if(!OPEN.size&&t&&!cfDecor.did){OPEN.add(i);cfDecor.did=1;cfDecor.center=i}
   li.classList.toggle("open",OPEN.has(i));const old=li.querySelector(":scope > .csum");if(old)old.remove();li.insertAdjacentHTML("afterbegin",rowSum(i,t));
   // swap this day's dish with another home day
-  li.querySelectorAll(".mctl .xday,.mctl label.xl,.xmsg").forEach(e=>e.remove());const mc=li.querySelector(".mctl");if(mc&&S.home[i]){const nb=mc.querySelector("[data-swap]");if(nb){nb.textContent="Anden ret";nb.title="Vis en anden ret for denne dag"}const o=DAYS.map((x,j)=>j!==i&&S.home[j]?`<option value="${j}">${x[0]} ${x[1]} – ${esc(byId[S.meal[j]].n)}</option>`:"").join("");
+  li.querySelectorAll(".mctl .xday,.mctl label.xl,.xmsg,.chgbtn").forEach(e=>e.remove());const mc=li.querySelector(".mctl");li.classList.toggle("chg",CHG.has(i));
+  if(mc)mc.insertAdjacentHTML("beforebegin",`<button type="button" class="chgbtn" data-chg="${i}" aria-expanded="${CHG.has(i)}">${CHG.has(i)?"Luk":"Skift ret"}</button>`);if(mc&&S.home[i]){const nb=mc.querySelector("[data-swap]");if(nb){nb.textContent="Anden ret";nb.title="Vis en anden ret for denne dag"}const o=DAYS.map((x,j)=>j!==i&&S.home[j]?`<option value="${j}">${x[0]} ${x[1]} – ${esc(byId[S.meal[j]].n)}</option>`:"").join("");
    if(o)mc.insertAdjacentHTML("beforeend",`<label class="sr xl" for="xday${i}">Byt retten med en anden dag</label><select class="xday" id="xday${i}" data-xday="${i}"><option value="">⇄ Byt med en anden dag…</option>${o}</select>`);
    if(XMSG.i===i)mc.insertAdjacentHTML("afterend",`<p class="xmsg" role="status">${esc(XMSG.t)}</p>`)}});
  // on opening the app, put today's day in the middle of the screen (once)
@@ -1295,6 +1297,9 @@ html.tabsui #rows li .mctl select,html.tabsui #rows li .mctl [data-swap]{backgro
 html.tabsui #rows li .mctl select{padding:0 6px;margin-left:-6px}html.tabsui #rows li .mctl [data-swap]{padding:0 10px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
 html.tabsui #rows li .mctl select:hover,html.tabsui #rows li .mctl [data-swap]:hover{color:var(--ink);border-color:var(--line)}
 html.tabsui #rows li .mctl{gap:2px 6px;margin-top:2px}
+html.tabsui #rows li:not(.chg) .mctl{display:none}
+.chgbtn{background:none;border:0;padding:4px 0;min-height:32px;font:inherit;font-size:13px;color:var(--mute);cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.chgbtn:hover{color:var(--ink)}
+html.ro .chgbtn{display:none}
 @media(min-width:700px){html.tabsui #rows .mctl{gap:8px}html.tabsui #rows li .mctl select,html.tabsui #rows li .mctl select.xday{flex:0 1 auto;flex-basis:auto;width:auto;max-width:300px;min-height:36px;font-size:14px}html.tabsui #rows li .mctl [data-swap]{min-height:36px;font-size:14px;padding:0 12px}}.xmsg{margin:6px 0 0;font-size:14px;color:var(--mute)}
 .att.many{gap:6px}.att.many .attl{flex-basis:100%;margin-bottom:-2px}.att.many .chip[data-att]{padding-left:11px;padding-right:11px}
 .att .attmsg{flex-basis:100%;margin:2px 0 0;font-size:14px;color:var(--mute)}.att .attmsg:empty{display:none}

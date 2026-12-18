@@ -43,7 +43,7 @@ try:
         before = state(pg); old_this = (before.get("plans") or {}).get(str(W))
         pg.evaluate("document.querySelectorAll('#rows .csum[aria-expanded=false]').forEach(b=>b.click())"); pg.wait_for_timeout(200)
         m0 = pg.locator("#rows > li").first.locator(".csum b").nth(1).inner_text()
-        pg.locator("#rows > li").first.locator("[data-swap]").first.click(); pg.wait_for_timeout(2800)
+        pg.locator("#rows > li").first.locator(".chgbtn").click(); pg.wait_for_timeout(150); pg.locator("#rows > li").first.locator("[data-swap]").first.click(); pg.wait_for_timeout(2800)
         m1 = pg.locator("#rows > li").first.locator(".csum b").nth(1).inner_text()
         st = state(pg); pl = (st.get("plans") or {})
         ok(m1 != m0 and str(NW) in pl, f"swapping a dish on next week saves week {NW} ({m0} → {m1})")

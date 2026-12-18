@@ -43,6 +43,7 @@ with sync_playwright() as p:
     pa.click("[data-rclose]"); pa.click('.tabbar [data-v="uge"]'); pa.wait_for_timeout(250)
     D=pa.evaluate("[...document.querySelectorAll('#rows select')].map(s=>+s.dataset.i).filter(i=>i>0)[0]"); print("   using day",D)
     opts=pa.locator(f"#sel{D} option").all_inner_texts(); ok("Familiens kyllingegryde" in opts,"own dish can be chosen in the plan")
+    pa.evaluate(f"(()=>{{const b=document.querySelector('#rows > li:nth-child({D+1}) .chgbtn');if(b&&b.getAttribute('aria-expanded')==='false')b.click()}})()"); pa.wait_for_timeout(150)
     pa.locator(f"#sel{D}").select_option(label="Familiens kyllingegryde"); pa.wait_for_timeout(2500)
     t=pa.locator("#rows .row").nth(D).inner_text(); ok("Familiens kyllingegryde" in t and "familiens egen ret" in t,"own dish planned")
     pa.reload(); pa.wait_for_timeout(900); openall(pa); ok("Familiens kyllingegryde" in pa.locator("#rows .row").nth(D).inner_text(),"own dish stays planned after reload")

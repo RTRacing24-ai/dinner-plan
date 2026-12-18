@@ -87,7 +87,7 @@ with sync_playwright() as p:
     ok(pt.locator("#cfAdmin").is_hidden(),"ATJ: no admin button")
     # ATJ edits plan: swap tuesday
     before=pt.evaluate("JSON.parse(localStorage.getItem('dinnerplan-v3')||localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('dinnerplan-v'))||'null')||'null')")
-    pt.click('.tabbar [data-v="uge"]'); pt.wait_for_timeout(250); pt.locator('#rows [data-swap]').first.click(); pt.wait_for_timeout(3000)
+    pt.click('.tabbar [data-v="uge"]'); pt.wait_for_timeout(250); pt.locator('#rows .chgbtn').first.click(); pt.wait_for_timeout(150); pt.locator('#rows [data-swap]:visible').first.click(); pt.wait_for_timeout(3000)
     st=pt.locator("#editStat").inner_text(); ok("Gemt for familien" in st,"ATJ plan change saved: "+st)
     # ATJ blocked from admin + rating? (rate allowed default) ; others' api
     r=pt.request.get(B+"/api/admin/users"); ok(r.status==403,"ATJ admin api blocked")
