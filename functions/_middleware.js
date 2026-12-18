@@ -416,6 +416,19 @@ async function api(req, env, path, u) {
       await db.batch([db.prepare(`DELETE FROM sessions WHERE uid = ?`).bind(id), db.prepare(`DELETE FROM users WHERE id = ?`).bind(id)]);
       return json({ users: await listUsers() });
     }
+    if (body.rename) { // new name and/or username; stars, "Spiser med" etc. are stored by name and move along
+      const name = clean(body.name, 20), username = clean(body.username, 30).toLowerCase();
+      if (!okName(name)) return err("Skriv et navn på 1–20 tegn (bogstaver, tal, mellemrum).");
+      if (!okUser(username)) return err("Brugernavnet må kun have små bogstaver, tal, punktum og bindestreg (2–30 tegn).");
+      const dup = await db.prepare(`SELECT name, username FROM users WHERE (name = ? OR username = ?) AND id <> ?`).bind(name, username, id).first();
+      if (dup) return err(dup.name === name ? "Navnet er allerede brugt." : "Brugernavnet er allerede brugt.");
+      const st = [db.prepare(`UPDATE users SET name = ?, username = ? WHERE id = ?`).bind(name, username, id)];
+      if (name !== t.name) for (const q of [`UPDATE ratings SET name = ? WHERE name = ?`, `UPDATE attend SET name = ? WHERE name = ?`,
+        `UPDATE extras SET by = ? WHERE by = ?`, `UPDATE recipes SET by = ? WHERE by = ?`, `UPDATE plans SET by = ? WHERE by = ?`])
+        st.push(db.prepare(q).bind(name, t.name));
+      await db.batch(st);
+      return json({ users: await listUsers() });
+    }
     let link = null;
     if (body.p && !t.admin) await db.prepare(`UPDATE users SET perms = ? WHERE id = ?`).bind(JSON.stringify(normPerms(body.p)), id).run();
     if (body.fam != null) await db.prepare(`UPDATE users SET fam = ? WHERE id = ?`).bind(body.fam ? 1 : 0, id).run();

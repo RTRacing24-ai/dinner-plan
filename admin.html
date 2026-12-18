@@ -39,6 +39,8 @@ details.card>.body{padding:0 16px 16px;border-top:1px solid var(--line)}
 .sm{display:flex;flex-direction:column;min-width:0}
 .sm b{font-size:18px;line-height:1.2}.sm span{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sm .ok{color:var(--ok);font-weight:600}.sm .wait{color:var(--plumhi);font-weight:600}
+.ren{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin:12px 0 4px}
+@media(max-width:560px){.ren{grid-template-columns:1fr 1fr}.ren button{grid-column:1/-1}}
 .newbtn{width:100%;font:inherit;font-weight:600;min-height:52px;border-radius:16px;border:1.5px dashed var(--plumhi);background:transparent;color:var(--plumhi);cursor:pointer}
 @media (prefers-reduced-motion:reduce){details.card>summary::after{transition:none}}
 .card h3{margin:0;font-size:20px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -135,6 +137,7 @@ function render(links={}){
  for(const id in links)OPENU.add(+id);
  $("list").innerHTML=U.map(u=>`<details class="card" data-id="${u.id}"${OPENU.has(u.id)?" open":""}><summary><span class="av${u.admin?" adm":""}" aria-hidden="true">${esc(u.name.slice(0,3))}</span><span class="sm"><b>${esc(u.name)}</b><span>@${esc(u.username)} · ${short(u)}</span></span></summary><div class="body">
   <p class="st">${status(u)}${u.admin?"":" · Ændringer gemmes med det samme. Personen skal ikke have et nyt link."}</p>
+  <div class="ren"><label class="t">Navn<input class="i" data-rn="name" value="${esc(u.name)}" maxlength="20" autocomplete="off"></label><label class="t">Brugernavn<input class="i" data-rn="username" value="${esc(u.username)}" maxlength="30" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></label><button class="b" type="button" data-ren="${u.id}">Gem navn</button></div>
   <div class="grp">${permHTML(u.p,u.id,u.admin,u.fam,u.away)}</div>
   ${u.admin?`<p class="lock">Administratoren kan altid alt.</p>`:`<div class="acts"><button class="b" type="button" data-re="${u.id}">${u.active?"Nyt link (glemt adgangskode)":"Nyt invitationslink"}</button>${u.active?`<button class="b" type="button" data-lo="${u.id}">Log ud på alle enheder</button>`:""}<button class="b d" type="button" data-del="${u.id}">Slet bruger</button></div>`}
   <p class="msg" role="status"></p>${links[u.id]?linkHTML(u.name,links[u.id]):""}</div></details>`).join("")||`<p class="st">Ingen brugere endnu.</p>`}
@@ -144,7 +147,7 @@ $("nPerms").innerHTML=permHTML(DEF,"new",false,true).replace(/data-u="new"/g,"")
 const msgOf=el=>el.closest(".card").querySelector(".msg");
 $("list").addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details.card")){const id=+d.dataset.id;d.open?OPENU.add(id):OPENU.delete(id)}},true);
 $("list").addEventListener("change",async e=>{
- const c=e.target;const card=c.closest(".card");if(!card)return;const id=+card.dataset.id;const m=msgOf(c);
+ const c=e.target;if(c.dataset.rn!=null)return;const card=c.closest(".card");if(!card)return;const id=+card.dataset.id;const m=msgOf(c);
  try{
   if(c.dataset.p){const p={};card.querySelectorAll("[data-p]").forEach(x=>p[x.dataset.p]=x.checked?1:0);U=(await call("/api/admin/user",{id,p})).users}
   else if(c.dataset.fam!=null){U=(await call("/api/admin/user",{id,fam:c.checked})).users}
@@ -154,6 +157,9 @@ $("list").addEventListener("change",async e=>{
 $("list").addEventListener("click",async e=>{
  const b=e.target.closest("button");if(!b)return;const card=b.closest(".card"),m=card&&card.querySelector(".msg");
  if(b.dataset.share||b.dataset.copy)return shareOrCopy(b,m);
+ if(b.dataset.ren){const id=+b.dataset.ren,name=card.querySelector('[data-rn="name"]').value.trim(),username=card.querySelector('[data-rn="username"]').value.trim().toLowerCase(),old=U.find(x=>x.id===id)||{};
+  if(name===old.name&&username===old.username){m.className="msg";m.textContent="Intet at gemme.";return}
+  b.disabled=true;try{U=(await call("/api/admin/user",{id,rename:true,name,username})).users;render();const m2=document.querySelector(`details.card[data-id="${id}"] .msg`);if(m2){m2.className="msg";m2.textContent=`✓ Gemt.${username!==old.username?` Log ind med brugernavnet ${username} fremover.`:""}${name!==old.name?" Stjerner og \"Spiser med\" følger med til det nye navn.":""}`}}catch(err){b.disabled=false;m.className="msg bad";m.textContent=err.message}return}
  const id=+(b.dataset.re||b.dataset.lo||b.dataset.del);if(!id)return;
  try{
   if(b.dataset.re){const j=await call("/api/admin/user",{id,reinvite:true});U=j.users;render({[id]:j.link})}
