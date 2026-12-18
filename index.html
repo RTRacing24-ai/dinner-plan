@@ -1290,7 +1290,8 @@ html.tabsui .csum .cd em{background:var(--acc);color:var(--accink)}
 .att .chip.gadd,.att .chip.gdel{border-style:dashed}
 .att .chip[aria-disabled=true]{cursor:default}
 #rowCf .sctl{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;min-width:0}
-html.tabsui #rows .mctl select.xday{flex-basis:100%;max-width:520px}.xmsg{margin:6px 0 0;font-size:14px;color:var(--mute)}
+html.tabsui #rows .mctl select.xday{flex-basis:100%;max-width:520px}
+@media(min-width:700px){html.tabsui #rows .mctl{gap:8px}html.tabsui #rows li .mctl select,html.tabsui #rows li .mctl select.xday{flex:0 1 auto;flex-basis:auto;width:auto;max-width:300px;min-height:36px;font-size:14px}html.tabsui #rows li .mctl [data-swap]{min-height:36px;font-size:14px;padding:0 12px}}.xmsg{margin:6px 0 0;font-size:14px;color:var(--mute)}
 .att.many{gap:6px}.att.many .attl{flex-basis:100%;margin-bottom:-2px}.att.many .chip[data-att]{padding-left:11px;padding-right:11px}
 .att .attmsg{flex-basis:100%;margin:2px 0 0;font-size:14px;color:var(--mute)}.att .attmsg:empty{display:none}
 .att .ptot{flex-basis:100%;color:var(--mute);font-size:14px;margin-top:2px}
