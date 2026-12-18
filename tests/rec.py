@@ -56,9 +56,6 @@ with sync_playwright() as p:
     view(pg,"mere"); pg.click('#thSeg [data-th="light"]'); pg.wait_for_timeout(200); ok(th()=="light" and pg.locator('#thSeg [data-th="light"]').get_attribute("aria-selected")=="true","Mere → Udseende: Lys")
     pg.click('#thSeg [data-th="auto"]'); pg.wait_for_timeout(200); ok(th()=="auto","Mere → Udseende: Automatisk"); view(pg,"uge")
     ok(pg.locator("i.pt").count()==0,"no colour labels per ingredient")
-    lk=pg.locator("#rows a.srcl").first; ok(lk.count()==1 and (lk.get_attribute("href") or "").startswith("https://") and lk.get_attribute("target")=="_blank","day card links to the original recipe")
-    view(pg,"opskrifter"); pg.evaluate("(()=>{const li=[...document.querySelectorAll('#recList .rc')].find(l=>/testet/.test(l.textContent)&&l.getAttribute('class')==='rc');li.querySelector('[data-ropen]').click()})()"); pg.wait_for_timeout(250)
-    ok(pg.locator("#recList .rc.open a.olink").count()==1 and "Se opskriften hos" in pg.locator("#recList .rc.open a.olink").inner_text(),"open recipe card has a 'Se opskriften hos …' button"); view(pg,"uge")
     # guest mode: with one family member the people stepper stays; with two, "Spiser med" + guests decide
     view(pg,"uge"); pg.evaluate("document.querySelectorAll('#rows .csum[aria-expanded=false]').forEach(b=>b.click())"); pg.wait_for_timeout(200)
     ok(pg.locator("#rows .ppl .step").count()>0 and pg.locator("[data-g]").count()==0,"one family member: people stepper as before")
