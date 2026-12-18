@@ -48,6 +48,9 @@ with sync_playwright() as p:
     view(pg,"uge"); ok(pg.locator("#rows").is_visible() and pg.locator("#extra").is_hidden(),"week view unaffected")
     view(pg,"mere"); ok(pg.locator(".mhint.hp").is_visible() and pg.locator("#compare").is_hidden(),"hint shown when Priser is off")
     pg.locator('label[for="showPrice"]').click(); pg.wait_for_timeout(300); ok(pg.locator(".mhint.hp").is_hidden() and pg.locator("#compare").is_visible(),"Priser on: store comparison shows, hint gone")
+    # colours: the week strip in the header and a protein label on every planned day
+    ok(pg.locator("#wkStrip i").count()==7 and "Ugens retter efter protein" in (pg.locator("#wkStrip").get_attribute("aria-label") or ""),"week strip with 7 days in the header")
+    home=pg.locator("#rows .csum:not([data-pg=out])").count(); ok(home>0 and pg.locator("#rows .csum i.pt").count()==home,"each planned day shows its main protein")
     # guest mode: with one family member the people stepper stays; with two, "Spiser med" + guests decide
     view(pg,"uge"); pg.evaluate("document.querySelectorAll('#rows .csum[aria-expanded=false]').forEach(b=>b.click())"); pg.wait_for_timeout(200)
     ok(pg.locator("#rows .ppl .step").count()>0 and pg.locator("[data-g]").count()==0,"one family member: people stepper as before")

@@ -526,6 +526,10 @@ let JOINMSG="";
  const shop=document.getElementById("shop");if(shop&&!document.getElementById("huntSec"))shop.after(mk("section",{class:"band huntsec",id:"huntSec",hidden:""},'<div class="wrap"><div class="hunt" id="hunt"></div></div>'))})();
 const CF0=window.CF||null;
 let VIEW="uge",SUB="d";const OPEN=new Set(),ROPEN=new Set(),RPPL={};let RF="alle",RQ="";
+// The main protein of a dish (the meat/fish ingredient giving the most protein) decides its colour
+const PGRP={kyl:"kyl",underl:"kyl",hkyl:"kyl",and:"kyl",kbacon:"kyl",kalkun:"kyl",okse:"okse",lam:"okse",kalv:"okse",gris:"gris",skinke:"gris",kalvfl:"gris",morb:"gris",flaesk:"gris",kot:"gris",med:"gris",steg:"gris",bacon:"gris",skstr:"gris",pepp:"gris",fisk:"fisk",laks:"fisk",rodsp:"fisk",sej:"fisk",rlaks:"fisk",torsk:"fisk",rejer:"fisk",tun:"fisk",aeg:"veg"};
+const PLAB={kyl:"Kylling",underl:"Kylling",hkyl:"Kylling",and:"And",kbacon:"Kalkun",kalkun:"Kalkun",okse:"Okse",lam:"Lam",kalv:"Kalv",gris:"Gris",skinke:"Gris",kalvfl:"Kalv og gris",morb:"Gris",flaesk:"Flæsk",kot:"Gris",med:"Gris",steg:"Gris",bacon:"Gris",skstr:"Skinke",pepp:"Gris",fisk:"Fisk",laks:"Laks",rodsp:"Rødspætte",sej:"Sej",rlaks:"Laks",torsk:"Torsk",rejer:"Rejer",tun:"Tun",aeg:"Æg"};
+function prot(m){let best=null,bv=0;for(const[k,q,pp]of m.i||[]){if(!PGRP[k]||!NUT[k]||!IT[k])continue;const a=pp?q:q/4,v=(IT[k][1]==="g"?a/100:a)*NUT[k][1];if(v>bv){bv=v;best=k}}return best?{g:PGRP[best],l:PLAB[best]}:{g:"veg",l:"Grønt"}}
 try{JSON.parse(sessionStorage.getItem("mp-open")||"null")?.forEach(x=>OPEN.add(x))}catch(e){}
 let AVG=CF0?CF0.avg:null,EXTRAS=CF0?(CF0.extras||[]):[];
 // ---- Extra ingredients for the recipe editor. Added only if the weekly plan doesn't already have them,
@@ -986,16 +990,23 @@ function cfView(v,keepScroll){if(!CF0||!VIEWS[v])return;const H=document.documen
  try{sessionStorage.setItem("mp-view",v)}catch(e){}
  if(!keepScroll)window.scrollTo(0,0)}
 // ---- Compact week: each day is a small box; tap it to open everything
+function weekStrip(){const top=document.querySelector(".top");if(!top)return;let w=document.getElementById("wkStrip");
+ if(!w){w=document.createElement("div");w.id="wkStrip";w.className="wkstrip";w.setAttribute("role","img");top.appendChild(w)}
+ const parts=DAYS.map((d,i)=>{const home=!!S.home[i],m=byId[S.meal[i]];return home&&m?{d:d[0],...prot(m)}:{d:d[0],g:"out",l:"ude"}});
+ w.innerHTML=parts.map(p=>`<i style="--pc:var(--p-${p.g})"><span>${p.d}</span></i>`).join("");
+ w.setAttribute("aria-label","Ugens retter efter protein: "+parts.map(p=>`${p.d} ${p.l.toLowerCase()}`).join(", "))}
 function rowSum(i,isToday){const d=DAYS[i],home=!!S.home[i],m=byId[S.meal[i]],o=OPEN.has(i);
  const a=home?avgR(m.id):null,out=home?outL(i):[];
  const meta=home?[`${EP(i)} ${EP(i)===1?"person":"pers."}`,`${m.t} min`,a?`★ ${a.avg.toFixed(1).replace(".",",")}`:"",out.length?`${out.join(", ")} spiser ikke med`:""].filter(Boolean).join(" · "):"";
- return `<button type="button" class="csum" data-cs="${i}" aria-expanded="${o}"><span class="cd"><b>${d[0]}</b><span>${d[1]}</span>${isToday?`<em>I dag</em>`:""}</span><span class="cm">${home?`<b>${esc(m.n)}</b><span>${meta}</span>`:`<b class="out">${d[2]?esc(d[2])+": ":""}Spiser ude</b>`}</span><span class="cv" aria-hidden="true"></span></button>`}
+ const pr=home?prot(m):null;
+ return `<button type="button" class="csum" data-cs="${i}" data-pg="${pr?pr.g:"out"}" aria-expanded="${o}"><span class="cd"><b>${d[0]}</b><span>${d[1]}</span>${isToday?`<em>I dag</em>`:""}</span><span class="cm">${home?`<b>${esc(m.n)}</b><span><i class="pt">${pr.l}</i>${meta}</span>`:`<b class="out">${d[2]?esc(d[2])+": ":""}Spiser ude</b>`}</span><span class="cv" aria-hidden="true"></span></button>`}
 function cfDecor(){if(!CF0)return;document.documentElement.classList.toggle("gmode",GMODE());
  // today's day gets a frame
  const mo=["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"],d=new Date(),tk=`${d.getDate()} ${mo[d.getMonth()]}`;
  document.querySelectorAll("#rows > li").forEach((li,i)=>{const dd=String((DAYS[i]||[])[1]||"").replace(/\./g,"").trim(),t=dd===tk;li.classList.toggle("today",t);
   if(!OPEN.size&&t&&!cfDecor.did){OPEN.add(i);cfDecor.did=1}
   li.classList.toggle("open",OPEN.has(i));const old=li.querySelector(":scope > .csum");if(old)old.remove();li.insertAdjacentHTML("afterbegin",rowSum(i,t))});
+ weekStrip();
  if(VIEW==="opskrifter")renderRec();
  // badges: items left to buy, watched items on offer
  const left=document.querySelectorAll('#cols li input[type=checkbox]:not(:checked)').length+EXTRAS.length,hits=document.querySelectorAll("#hunt .wl>li.hit").length;
@@ -1016,7 +1027,8 @@ function renderRec(){const L=document.getElementById("recList");if(!L)return;
  const p=CF0.me.p,canPut=!!TOKEN,days=DAYS.map((d,i)=>[i,d]);
  L.innerHTML=list.map(m=>{const o=ROPEN.has(m.id),pp=RPPL[m.id]||4,mc=macro(m,pp),a=avgR(m.id),on=plannedOn(m.id);
   const src=m.own?"egen ret":m.ins?"idé fra "+m.ins:m.src?"testet · "+m.src:"ikke testet";
-  return `<li class="rc${o?" open":""}"><button type="button" class="rch" data-ropen="${esc(m.id)}" aria-expanded="${o}"><span class="rcn"><b>${esc(m.n)}</b><span>${m.t} min · ${Math.round(mc[0])} kcal · ${Math.round(mc[1])} g protein${a?` · ★ ${a.avg.toFixed(1).replace(".",",")}`:""}</span><span class="rsrc">${esc(src)}${on.length?` · <em>på planen ${on.join(", ").toLowerCase()}</em>`:""}</span></span><span class="cv" aria-hidden="true"></span></button>
+  const pr=prot(m);
+  return `<li class="rc${o?" open":""}" style="--pc:var(--p-${pr.g})"><button type="button" class="rch" data-ropen="${esc(m.id)}" aria-expanded="${o}"><span class="rcn"><b>${esc(m.n)}</b><span><i class="pt">${pr.l}</i>${m.t} min · ${Math.round(mc[0])} kcal · ${Math.round(mc[1])} g protein${a?` · ★ ${a.avg.toFixed(1).replace(".",",")}`:""}</span><span class="rsrc">${esc(src)}${on.length?` · <em>på planen ${on.join(", ").toLowerCase()}</em>`:""}</span></span><span class="cv" aria-hidden="true"></span></button>
   ${o?`<div class="rcb">${m.en?`<p class="en">${esc(m.en)}</p>`:""}
    <div class="rpp"><span>Ingredienser til</span><span class="step"><button type="button" data-rpp="${esc(m.id)}" data-d="-1" aria-label="Færre personer">−</button><output>${pp}</output><button type="button" data-rpp="${esc(m.id)}" data-d="1" aria-label="Flere personer">+</button></span><span>${pp===1?"person":"personer"}</span></div>
    <ul class="ing">${ingHTML(m,pp)}</ul><p class="ingnote">Plus salt, peber og olie.</p>
@@ -1223,6 +1235,21 @@ html[data-view=opskrifter] #plan{padding-top:0}
 .seg button[aria-selected=true]{background:var(--plum);color:#fff}
 .wksw .seg{margin:0 0 12px}
 html.gmode #rowPpl{display:none}
+/* Colour scheme: aubergine brand, cards that lift off a soft background, and one colour per main protein */
+html.tabsui{--bg:light-dark(#f3f0f4,#110d12);--panel:light-dark(#ffffff,#1d171f);--line:light-dark(#e6dfe7,#2c2430);--plum:light-dark(#4a1240,#2e0b28);--plumhi:light-dark(#9b2f7f,#e27cc4);
+ --p-kyl:light-dark(#d9930f,#f2b33d);--p-okse:light-dark(#c0392b,#ef6b55);--p-gris:light-dark(#cf5f88,#f08fb2);--p-fisk:light-dark(#2878a8,#5fb0dd);--p-veg:light-dark(#3f8f45,#72c477);--p-out:light-dark(#d9d2db,#3a3140)}
+html.tabsui .top{background:var(--plum);position:relative;padding-bottom:38px}
+.wkstrip{position:absolute;left:0;right:0;bottom:0;display:flex;gap:3px;height:12px;padding:0 max(3vw,12px)}
+.wkstrip i{flex:1;background:var(--pc);border-radius:6px 6px 0 0;position:relative}
+.wkstrip i span{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-style:normal;font-size:10px;font-weight:600;color:#ffffffa0;letter-spacing:.02em}
+html.tabsui #rows > li.row,.rc{background:var(--panel);box-shadow:inset 6px 0 0 var(--pc,transparent)}
+html.tabsui #rows > li.row:has(.csum[data-pg=kyl]){--pc:var(--p-kyl)}html.tabsui #rows > li.row:has(.csum[data-pg=okse]){--pc:var(--p-okse)}
+html.tabsui #rows > li.row:has(.csum[data-pg=gris]){--pc:var(--p-gris)}html.tabsui #rows > li.row:has(.csum[data-pg=fisk]){--pc:var(--p-fisk)}
+html.tabsui #rows > li.row:has(.csum[data-pg=veg]){--pc:var(--p-veg)}
+html.tabsui #rows > li.row.today{box-shadow:inset 6px 0 0 var(--pc,transparent),0 4px 14px rgb(142 47 115 / 14%)}
+i.pt{font-style:normal;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;margin-right:6px;background:color-mix(in srgb,var(--pc) 18%,transparent);color:color-mix(in srgb,var(--pc) 62%,var(--ink));white-space:nowrap}
+.csum .cm span i.pt{display:inline-block;margin-bottom:1px}
+.csum .cd em{background:var(--plumhi);color:light-dark(#fff,#2a0a22)}
 .att .chip.gst{background:color-mix(in srgb,var(--plum) 14%,transparent);border-color:transparent;cursor:default}
 .att .chip.gadd,.att .chip.gdel{border-style:dashed}
 .att .ptot{flex-basis:100%;color:var(--mute);font-size:14px;margin-top:2px}
