@@ -30,7 +30,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           if ! git ls-remote --exit-code --heads origin naeste >/dev/null; then echo "Ingen næste uge at skifte til."; exit 0; fi
-          git fetch -q origin naeste cloudflare
+          git fetch -q origin +refs/heads/naeste:refs/remotes/origin/naeste +refs/heads/cloudflare:refs/remotes/origin/cloudflare
           NW=$(git show origin/naeste:plan.json | jq -r .week)
           CW=$(jq -r .week plan.json)
           TW=$(TZ=Europe/Copenhagen date +%V | sed 's/^0//')
