@@ -1291,6 +1291,10 @@ html.tabsui .csum .cd em{background:var(--acc);color:var(--accink)}
 .att .chip[aria-disabled=true]{cursor:default}
 #rowCf .sctl{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;min-width:0}
 html.tabsui #rows .mctl select.xday{flex-basis:100%;max-width:520px}
+html.tabsui #rows li .mctl select,html.tabsui #rows li .mctl [data-swap]{background:transparent;border-color:transparent;color:var(--mute);font-size:14px;min-height:36px;box-shadow:none;font-weight:500}
+html.tabsui #rows li .mctl select{padding:0 6px;margin-left:-6px}html.tabsui #rows li .mctl [data-swap]{padding:0 10px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+html.tabsui #rows li .mctl select:hover,html.tabsui #rows li .mctl [data-swap]:hover{color:var(--ink);border-color:var(--line)}
+html.tabsui #rows li .mctl{gap:2px 6px;margin-top:2px}
 @media(min-width:700px){html.tabsui #rows .mctl{gap:8px}html.tabsui #rows li .mctl select,html.tabsui #rows li .mctl select.xday{flex:0 1 auto;flex-basis:auto;width:auto;max-width:300px;min-height:36px;font-size:14px}html.tabsui #rows li .mctl [data-swap]{min-height:36px;font-size:14px;padding:0 12px}}.xmsg{margin:6px 0 0;font-size:14px;color:var(--mute)}
 .att.many{gap:6px}.att.many .attl{flex-basis:100%;margin-bottom:-2px}.att.many .chip[data-att]{padding-left:11px;padding-right:11px}
 .att .attmsg{flex-basis:100%;margin:2px 0 0;font-size:14px;color:var(--mute)}.att .attmsg:empty{display:none}
