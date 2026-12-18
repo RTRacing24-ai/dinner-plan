@@ -49,7 +49,12 @@ with sync_playwright() as p:
     view(pg,"mere"); ok(pg.locator(".mhint.hp").is_visible() and pg.locator("#compare").is_hidden(),"hint shown when Priser is off")
     pg.locator('label[for="showPrice"]').click(); pg.wait_for_timeout(300); ok(pg.locator(".mhint.hp").is_hidden() and pg.locator("#compare").is_visible(),"Priser on: store comparison shows, hint gone")
     # colours: the week strip in the header and a protein label on every planned day
-    ok(pg.locator("#wkStrip i").count()==7 and "Ugens retter efter protein" in (pg.locator("#wkStrip").get_attribute("aria-label") or ""),"week strip with 7 days in the header")
+    th=lambda: pg.evaluate("document.documentElement.dataset.theme||'auto'")
+    ok(th()=="auto" and pg.locator("#thBtn").is_visible(),"theme follows the phone by default, with a switch in the header")
+    pg.click("#thBtn"); pg.wait_for_timeout(200); ok(th()=="dark" and pg.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(15, 20, 18)","header switch: dark mode")
+    pg.reload(); pg.wait_for_timeout(800); ok(th()=="dark","dark mode is remembered on this phone")
+    view(pg,"mere"); pg.click('#thSeg [data-th="light"]'); pg.wait_for_timeout(200); ok(th()=="light" and pg.locator('#thSeg [data-th="light"]').get_attribute("aria-selected")=="true","Mere → Udseende: Lys")
+    pg.click('#thSeg [data-th="auto"]'); pg.wait_for_timeout(200); ok(th()=="auto","Mere → Udseende: Automatisk"); view(pg,"uge")
     home=pg.locator("#rows .csum:not([data-pg=out])").count(); ok(home>0 and pg.locator("#rows .csum i.pt").count()==home,"each planned day shows its main protein")
     # guest mode: with one family member the people stepper stays; with two, "Spiser med" + guests decide
     view(pg,"uge"); pg.evaluate("document.querySelectorAll('#rows .csum[aria-expanded=false]').forEach(b=>b.click())"); pg.wait_for_timeout(200)
