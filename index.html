@@ -615,10 +615,16 @@ const outL=i=>AT.week===WEEK?(AT.out[i]||[]).filter(n=>FAM.includes(n)):[];
 const outN=i=>outL(i).length;
 // People for a day: the planned number, but never more than the family members still eating.
 // Above the family size the extra are guests, and each family member who is out is subtracted.
-const EP=i=>{const p=S.ppl[i],inF=FAM.length-outN(i);return Math.max(1,p>FAM.length?p-outN(i):Math.min(p,inF))};
+// Cloudflare version with 2+ family members ("gæstetilstand"): the people per day follow "Spiser med" (family members eating)
+// plus guests; S.ppl[i] then holds family size + guests. With only one family member the people stepper stays.
+const GMODE=()=>!!(CF0&&FAM.length>1);
+const GUESTS=i=>Math.max(0,S.ppl[i]-FAM.length);
+const EP=i=>{const p=S.ppl[i],inF=FAM.length-outN(i);if(GMODE())return Math.max(1,inF+GUESTS(i));return Math.max(1,p>FAM.length?p-outN(i):Math.min(p,inF))};
 const canAtt=n=>CF0?!!(CF0.me.admin||(ME()===n&&CF0.me.p.attend)):!!((TOKEN&&!ME())||(ME()===n&&RIGHTS().attend&&MKEY()));
 function attHTML(i){const out=outL(i);
- return `<div class="att"><span class="attl">Spiser med:</span>${FAM.map(n=>{const o=out.includes(n),c=canAtt(n);return `<button type="button" class="chip${o?" no":""}" data-att="${i}" data-n="${esc(n)}" aria-pressed="${!o}"${c?"":" disabled"} aria-label="${esc(n)} ${o?"spiser ikke med":"spiser med"}">${o?"✕":"✓"} ${esc(n)}</button>`}).join("")}</div>`}
+ return `<div class="att"><span class="attl">Spiser med:</span>${FAM.map(n=>{const o=out.includes(n),c=canAtt(n);return `<button type="button" class="chip${o?" no":""}" data-att="${i}" data-n="${esc(n)}" aria-pressed="${!o}"${c?"":" disabled"} aria-label="${esc(n)} ${o?"spiser ikke med":"spiser med"}">${o?"✕":"✓"} ${esc(n)}</button>`}).join("")}${GMODE()?guestHTML(i):""}</div>`}
+function guestHTML(i){const g=GUESTS(i),ed=!!TOKEN,n=EP(i);
+ return `${g?`<span class="chip gst">+ ${g} ${g===1?"gæst":"gæster"}</span>`:""}${ed?`<button type="button" class="chip gadd" data-g="${i}" data-d="1">+ Gæst</button>${g?`<button type="button" class="chip gdel" data-g="${i}" data-d="-1" aria-label="Én gæst færre">− Gæst</button>`:""}`:""}<span class="ptot">${n} ${n===1?"person":"personer"} i alt</span>`}
 async function loadAttend(){if(CF0){await cfRefresh();if(LASTA)all();return}const v=await getJSON("attend.json");if(v&&v.obj){AT=v.obj.week===WEEK?{week:WEEK,out:v.obj.out||{}}:{week:WEEK,out:{}};atSha=v.sha||atSha}else AT={week:WEEK,out:{}};if(LASTA)all()}
 async function toggleAtt(i,n){
  if(!canAtt(n))return;
@@ -696,7 +702,7 @@ function renderRows(A){
    <div class="day"><b>${d[0]}</b><span>${d[1]}</span>${home?`<span class="pplro">${EP(i)} ${EP(i)===1?"person":"personer"}</span>`:""}</div>
    <div class="ctl">
     <div class="sw" role="group" aria-label="Hjemme ${d[0]}?"><button type="button" data-home="${i}" data-v="1" aria-pressed="${home}">Hjemme</button><button type="button" data-home="${i}" data-v="0" aria-pressed="${!home}">Ude</button></div>
-    ${home?`<div class="ppl"><span class="step"><button type="button" data-p="${i}" data-d="-1" aria-label="Færre personer ${d[0]}">−</button><output>${S.ppl[i]}</output><button type="button" data-p="${i}" data-d="1" aria-label="Flere personer ${d[0]}">+</button></span>personer${S.ppl[i]-EP(i)>0?` <small class="minus">(−${S.ppl[i]-EP(i)} spiser ikke med)</small>`:""}</div>`:""}
+    ${home&&!GMODE()?`<div class="ppl"><span class="step"><button type="button" data-p="${i}" data-d="-1" aria-label="Færre personer ${d[0]}">−</button><output>${S.ppl[i]}</output><button type="button" data-p="${i}" data-d="1" aria-label="Flere personer ${d[0]}">+</button></span>personer${S.ppl[i]-EP(i)>0?` <small class="minus">(−${S.ppl[i]-EP(i)} spiser ikke med)</small>`:""}</div>`:""}
    </div>
    <div class="meal">${meal}</div></li>`}).join("");
  cfDecor();
@@ -797,6 +803,7 @@ rowsEl.addEventListener("click",e=>{
  if(b.dataset.rate){rateMeal(b.dataset.rate,+b.dataset.s);return}
  if(b.dataset.att){toggleAtt(+b.dataset.att,b.dataset.n);return}
  if(b.dataset.home){S.home[+b.dataset.home]=+b.dataset.v;all()}
+ else if(b.dataset.g){const i=+b.dataset.g,g=Math.max(0,Math.min(12-FAM.length,GUESTS(i)+ +b.dataset.d));S.ppl[i]=FAM.length+g;all()}
  else if(b.dataset.p){const i=+b.dataset.p;S.ppl[i]=Math.max(1,Math.min(12,S.ppl[i]+ +b.dataset.d));all()}
  else if(b.dataset.swap){const i=+b.dataset.swap;S.meal[i]=nextMeal(i);all();document.querySelector(`[data-swap="${i}"]`)?.focus()}
 });
@@ -983,7 +990,7 @@ function rowSum(i,isToday){const d=DAYS[i],home=!!S.home[i],m=byId[S.meal[i]],o=
  const a=home?avgR(m.id):null,out=home?outL(i):[];
  const meta=home?[`${EP(i)} ${EP(i)===1?"person":"pers."}`,`${m.t} min`,a?`★ ${a.avg.toFixed(1).replace(".",",")}`:"",out.length?`${out.join(", ")} spiser ikke med`:""].filter(Boolean).join(" · "):"";
  return `<button type="button" class="csum" data-cs="${i}" aria-expanded="${o}"><span class="cd"><b>${d[0]}</b><span>${d[1]}</span>${isToday?`<em>I dag</em>`:""}</span><span class="cm">${home?`<b>${esc(m.n)}</b><span>${meta}</span>`:`<b class="out">${d[2]?esc(d[2])+": ":""}Spiser ude</b>`}</span><span class="cv" aria-hidden="true"></span></button>`}
-function cfDecor(){if(!CF0)return;
+function cfDecor(){if(!CF0)return;document.documentElement.classList.toggle("gmode",GMODE());
  // today's day gets a frame
  const mo=["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"],d=new Date(),tk=`${d.getDate()} ${mo[d.getMonth()]}`;
  document.querySelectorAll("#rows > li").forEach((li,i)=>{const dd=String((DAYS[i]||[])[1]||"").replace(/\./g,"").trim(),t=dd===tk;li.classList.toggle("today",t);
@@ -1215,6 +1222,10 @@ html[data-view=opskrifter] #plan{padding-top:0}
 .seg button{flex:1 1 auto;min-height:42px;border:0;border-radius:10px;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--ink);cursor:pointer;padding:0 8px;min-width:0}
 .seg button[aria-selected=true]{background:var(--plum);color:#fff}
 .wksw .seg{margin:0 0 12px}
+html.gmode #rowPpl{display:none}
+.att .chip.gst{background:color-mix(in srgb,var(--plum) 14%,transparent);border-color:transparent;cursor:default}
+.att .chip.gadd,.att .chip.gdel{border-style:dashed}
+.att .ptot{flex-basis:100%;color:var(--mute);font-size:14px;margin-top:2px}
 .wksw .seg a{flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:10px;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none;padding:0 8px}
 .wksw .seg a[aria-current]{background:var(--plum);color:#fff}
 .wksw .wknote{margin:0 0 14px;color:var(--mute);font-size:14px}
