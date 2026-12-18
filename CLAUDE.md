@@ -26,11 +26,12 @@ A weekly family dinner plan for a Danish family in Aalborg. Dinners are built fr
 - **One-store shopping:** he only goes to a second store when the saving is meaningful (adjustable threshold in the page).
 - **Only dinners go on the shopping list.** Breakfast and snacks (tabs Morgenmad / Mellemmåltider) are inspiration and macros only.
 - **The owner pays and logs in himself.** Never type passwords, keys or tokens into any site; never check out a basket.
-- Shops: chains with a store in Aalborg on etilbudsavis.dk.
+- Shops: chains with a store in Aalborg on etilbudsavis.dk, both for the dinners and the price hunter.
 
 ## index.html data model (main script)
 
 - `IT` ingredients: `key: [name, unit("g"|"dl"|"stk"|"pk"), pantry 0/1, NettoProduct|null, REMAProduct]`, product = `[label, packSize, price, flag]`, flag `o` offer / `r` shelf price / `l` loose.
+- `XO` offers from the other Aalborg chains, filled by the Sunday update: `XO[chain][key]=[label, packSize, price, "o"]`; chain names in `XCN` (foetex, lidl, coop365, kvickly, superbrugsen, daglibrugsen, meny, spar, minkobmand, lovbjerg, abc). Items a chain has no offer on use REMA's shelf price, marked "ikke tjekket" (as for Netto). Each chain becomes a store in `ST`/`SN`, the comparison, the main-store switch and the shopping list.
 - `BK` BilkaToGo products by key. `NUT` nutrition per 100 g / dl / stk: `[kcal, protein, carbs, fat]`. `AREA[key]` store area for the sorted shopping list.
 - `M` dinners: `{id, t (min), n (name), en (Danish description), i: [[key, qty, perPerson 1|0]], s: [steps], url?, src?, ins?}`.
 - `X` breakfast/snack ideas (`c:"b"|"s"`), `DAYS`, `DEF` (default plan), `KEY` (localStorage key, bump per week), `WEEK`.
@@ -55,7 +56,7 @@ The Sunday plan task edits `main`'s `index.html`: the kicker line, `BK`, `IT`, `
 ## Scheduled tasks (claude.ai scheduled tasks, Sundays, Copenhagen time)
 
 - 07:59 "Weekly meal plan from new ads": updates the old Claude artifact version (needs the owner's computer).
-- 08:17 "Weekly dinner plan to GitHub": builds next week's plan on `main` and tests it.
+- 08:17 "Weekly dinner plan to GitHub": builds next week's plan on `main` from all Aalborg chains' offers, using only tested recipes; reads star averages and hidden dishes from the Cloudflare version (`/api/ratingsavg`, `/api/recipesinfo`) as well as `ratings.json`; runs `tests/ghtask.py` before publishing.
 - 08:43 "Prisjæger: ugens tilbud": reads `/api/watchterms`, checks the Aalborg chains' ads, writes only matches to `watch.json` on `main`.
 
 ## Testing
