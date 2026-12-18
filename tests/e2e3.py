@@ -49,7 +49,7 @@ with sync_playwright() as p:
     ok("kalv og flæsk" in pa.locator("#rows .row").nth(D).text_content().lower() and "HK gris & kalv 8-12%" in pa.locator("#cols").text_content(),"kalv og flæsk in recipe and shopping list (REMA 29,95)")
     print("   shop has kalv:", "kalv" in pa.locator("#cols").text_content().lower())
     # second user sees it, cannot edit
-    pa.goto(B+"/admin"); pa.wait_for_timeout(400); pa.fill("#nName","CTJ"); pa.fill("#nUser","ctj"); pa.click("#nf button[type=submit]"); pa.wait_for_timeout(500)
+    pa.goto(B+"/admin"); pa.wait_for_timeout(400); (pa.locator("#nf").is_hidden() and pa.click("#newBtn")); pa.fill("#nName","CTJ"); pa.fill("#nUser","ctj"); pa.click("#nf button[type=submit]"); pa.wait_for_timeout(500)
     link=pa.locator("#nLink .link span").first.inner_text()
     pc=ctx("ctj"); pc.goto(link); pc.wait_for_timeout(400); pc.fill("#pw",PW); pc.fill("#pw2",PW); pc.click("#go"); pc.wait_for_url(B+"/"); pc.wait_for_timeout(900)
     ok("Familiens kyllingegryde" in pc.locator("#rows .row").nth(D).inner_text() and old+" (vores)" in pc.locator("#rows .row").first.inner_text(),"family member sees edited and own dishes")
