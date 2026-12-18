@@ -1158,7 +1158,7 @@ if(CF0&&CF0.me.p.recipes){
   say("Gemmer…");
   try{const st=await cfPost("/api/recipe",{id:editId||"",data,hidden:f.hidden.checked});done(st);editView(st.saved);say("✓ Gemt. Retten er opdateret for hele familien.")}catch(err){say(err.message,true)}});
 }
-if(CF0){document.getElementById("cfLab").textContent=`Logget ind som ${CF0.me.name}`;const ab=document.getElementById("cfAdmin");ab.hidden=!CF0.me.admin;ab.onclick=()=>location.href="/admin";document.getElementById("cfOut").onclick=async()=>{try{await cfPost("/api/auth/logout",{})}catch(e){}location.replace("/login")}}
+if(CF0){document.getElementById("cfLab").textContent=`Logget ind som ${CF0.me.name}`;const ab=document.getElementById("cfAdmin");ab.hidden=!CF0.me.admin;ab.onclick=()=>location.href="/admin";document.getElementById("cfOut").onclick=async()=>{try{await cfPost("/api/auth/logout",{})}catch(e){}try{for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace("/login")}}
 if(JOINMSG){stat(JOINMSG);const r=document.getElementById("rnote");if(r)r.textContent=RKEY?"Vælg en ret, og tryk på stjernerne.":""}
 }
 </script>

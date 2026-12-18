@@ -26,6 +26,7 @@ with sync_playwright() as p:
     pg.goto(B+"/admin"); pg.wait_for_timeout(800); ok(pg.url.endswith("/admin") and pg.locator("#list .card").count()==1,"admin page through SW")
     pg.goto(B+"/"); pg.wait_for_timeout(800); openall(pg)
     pg.click('.tabbar [data-v="mere"]'); pg.wait_for_timeout(250); pg.click("#cfOut"); pg.wait_for_url("**/login"); pg.wait_for_timeout(500)
+    ok(pg.evaluate("caches.keys().then(async ks=>{let n=0;for(const k of ks)n+=(await (await caches.open(k)).keys()).filter(r=>!/\\/login/.test(r.url)).length;return n})")==0,"logging out removes the saved copy of the plan")
     pg.goto(B+"/"); pg.wait_for_timeout(1000); openall(pg)
     ok(pg.url.endswith("/login") and pg.locator("#go").is_visible(),"logged out: / goes to login through SW ("+pg.url+")")
     pg.fill("#user","rtj"); pg.fill("#pw",PW); pg.click("#go"); pg.wait_for_url(B+"/"); pg.wait_for_timeout(1000)

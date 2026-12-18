@@ -188,7 +188,7 @@ $("logMore").onclick=loadLog;
 $("outAll").onclick=async e=>{const b=e.target;if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tryk igen: alle skal logge ind igen";setTimeout(()=>{b.classList.remove("sure");b.textContent="Log alle ud på alle enheder"},5000);return}
  try{await call("/api/admin/logoutall",{go:1});location.replace("/login")}catch(err){$("sMsg").className="msg bad";$("sMsg").textContent=err.message}};
 loadLog();
-$("out").onclick=async()=>{try{await call("/api/auth/logout",{})}catch(e){}location.replace("/login")};
+$("out").onclick=async()=>{try{await call("/api/auth/logout",{})}catch(e){}try{for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace("/login")};
 load();
 </script>
 </body>
