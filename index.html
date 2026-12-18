@@ -708,7 +708,7 @@ function renderRows(A){
   const home=!!S.home[i],m=byId[S.meal[i]];
   const opts=(M.includes(m)?M.filter(okT):[m,...M.filter(okT)]).map(x=>`<option value="${x.id}"${x.id===m.id?" selected":""}>${esc(x.n)}</option>`).join("");
   const c=perMeal(m,EP(i),A.main),ep=EP(i);
-  const meal=home?`<h3>${esc(m.n)}</h3><p class="en">${esc(m.en)} · <span class="nw">${m.t} min</span>${m.own?` · <span class="nw">familiens egen ret</span>`:m.ins?` · <span class="nw">idé fra ${esc(m.ins)}</span>`:m.src?` · <span class="nw">testet opskrift fra ${esc(m.src)}</span>`:""}${m.edited?` · <span class="nw">rettet af familien</span>`:""}</p>
+  const meal=home?`<h3>${esc(m.n)}</h3><p class="en">${esc(m.en)} · <span class="nw">${m.t} min</span>${m.own?` · <span class="nw">familiens egen ret</span>`:m.ins?` · <span class="nw">idé fra ${esc(m.ins)}</span>`:m.src?` · ${m.url?`<a class="srcl" href="${esc(m.url)}" target="_blank" rel="noopener">testet opskrift fra ${esc(m.src)} ↗</a>`:`<span class="nw">testet opskrift fra ${esc(m.src)}</span>`}`:""}${m.edited?` · <span class="nw">rettet af familien</span>`:""}</p>
    ${starHTML(m.id)}
    ${macHTML(m,ep)}
    ${attHTML(i)}
@@ -1036,10 +1036,9 @@ function renderRec(){const L=document.getElementById("recList");if(!L)return;
  L.innerHTML=list.map(m=>{const o=ROPEN.has(m.id),pp=RPPL[m.id]||4,mc=macro(m,pp),a=avgR(m.id),on=plannedOn(m.id);
   const src=m.own?"egen ret":m.ins?"idé fra "+m.ins:m.src?"testet · "+m.src:"ikke testet";
   return `<li class="rc${o?" open":""}"><button type="button" class="rch" data-ropen="${esc(m.id)}" aria-expanded="${o}"><span class="rcn"><b>${esc(m.n)}</b><span>${m.t} min · ${Math.round(mc[0])} kcal · ${Math.round(mc[1])} g protein${a?` · ★ ${a.avg.toFixed(1).replace(".",",")}`:""}</span><span class="rsrc">${esc(src)}${on.length?` · <em>på planen ${on.join(", ").toLowerCase()}</em>`:""}</span></span><span class="cv" aria-hidden="true"></span></button>
-  ${o?`<div class="rcb">${m.en?`<p class="en">${esc(m.en)}</p>`:""}
+  ${o?`<div class="rcb">${m.en?`<p class="en">${esc(m.en)}</p>`:""}${m.url?`<a class="olink" href="${esc(m.url)}" target="_blank" rel="noopener">Se opskriften hos ${esc(m.src||"kilden")} ↗</a>`:""}
    <div class="rpp"><span>Ingredienser til</span><span class="step"><button type="button" data-rpp="${esc(m.id)}" data-d="-1" aria-label="Færre personer">−</button><output>${pp}</output><button type="button" data-rpp="${esc(m.id)}" data-d="1" aria-label="Flere personer">+</button></span><span>${pp===1?"person":"personer"}</span></div>
    <ul class="ing">${ingHTML(m,pp)}</ul><p class="ingnote">Plus salt, peber og olie.</p>
-   ${m.url?`<p class="ingnote"><a href="${esc(m.url)}" target="_blank" rel="noopener" style="color:var(--plumhi);font-weight:600">Se hele opskriften hos ${esc(m.src||"kilden")} ↗</a></p>`:""}
    <h4>Sådan gør du</h4><ol>${m.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
    <div class="ract">${canPut?`<label class="sr" for="rday-${esc(m.id)}">Vælg dag</label><select id="rday-${esc(m.id)}">${days.map(([i,d])=>`<option value="${i}">${d[0]} ${d[1]}${S.home[i]?" – nu: "+esc(byId[S.meal[i]].n):" – ude"}</option>`).join("")}</select><button type="button" class="btn" data-rput="${esc(m.id)}">Sæt på planen</button>`:""}${p.recipes?`<button type="button" class="mini" data-redit="${esc(m.id)}">Ret opskriften</button><button type="button" class="mini bad" data-rcdel="${esc(m.id)}">Slet retten</button>`:""}</div><p class="rmsg" id="rmsg-${esc(m.id)}" role="status"></p></div>`:""}</li>`}).join("")||`<li class="rnone">Ingen retter passer. Prøv et andet filter eller søgeord.</li>`}
 if(CF0){(()=>{const H=document.documentElement;H.classList.add("tabsui");H.classList.remove("noshop");
@@ -1246,6 +1245,8 @@ html[data-view=opskrifter] #plan{padding-top:0}
 .seg button[aria-selected=true]{background:var(--plum);color:#fff}
 .wksw .seg{margin:0 0 12px}
 html.gmode #rowPpl{display:none}
+.srcl{color:var(--plumhi);font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.olink{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;margin:4px 0 8px;border-radius:999px;background:var(--plum);color:#fff!important;font-weight:600;text-decoration:none!important}
 /* Colour scheme "Blåbær & lime": blueberry header and buttons, lime accent for today; light/dark switch per phone */
 html.tabsui{background:var(--bg);--bg:light-dark(#f4f4fa,#0f0f1c);--panel:light-dark(#ffffff,#1a1a2e);--line:light-dark(#e4e3f0,#2b2a45);--ink:light-dark(#17162e,#ecebfa);--mute:light-dark(#5f5d78,#a3a1c0);
  --plum:light-dark(#2b2a78,#5552d6);--plumhi:light-dark(#4c47c9,#a9a6ff);--soft:light-dark(#e7e6fb,#26254a);--head:light-dark(#2b2a78,#1d1c52);--acc:#b5e853;--accink:#1d2a05}
