@@ -123,5 +123,17 @@ with sync_playwright() as p:
     ad.evaluate("localStorage.setItem('mp-theme','dark')"); ad.reload(); ad.wait_for_timeout(800); ad.locator('#list details.card:has-text("@camilla") summary').click(); ad.wait_for_timeout(200); ad.screenshot(path="/tmp/admin-dark.png"); ad.evaluate("localStorage.removeItem('mp-theme')"); ad.close()
     pg.screenshot(path="/tmp/madplan-test-guests.png")
     pg.screenshot(path="/tmp/madplan-test-week.png"); view(pg,"opskrifter"); pg.screenshot(path="/tmp/madplan-test-recipes.png")
+    # opening the app puts today's day in the middle of the screen
+    import datetime
+    src=open("../index.html" if __import__("os").path.exists("../index.html") else "index.html",encoding="utf-8").read()
+    dd=re.search(r'const DAYS=\[\["[^"]+","(\d+)\. (\w+)\."\]',src); mo=["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"].index(dd.group(2))+1
+    d0=datetime.datetime(datetime.date.today().year,mo,int(dd.group(1)),18,0)
+    for k,h in((4,844),(0,844),(6,844)):
+        c2=br.new_context(viewport={"width":390,"height":h},storage_state=c.storage_state()); p2=c2.new_page(); p2.route(re.compile(r"fonts\.(googleapis|gstatic)"),lambda r:r.abort())
+        p2.clock.set_fixed_time(d0+datetime.timedelta(days=k)); p2.goto(B+"/"); p2.wait_for_timeout(900)
+        r=p2.evaluate(f"(()=>{{const li=document.querySelectorAll('#rows > li')[{k}],b=li.getBoundingClientRect(),tb=document.querySelector('.tabbar').offsetHeight;return [li.classList.contains('today'),b.top,b.bottom,innerHeight-tb,scrollY]}})()")
+        ok(r[0] and r[1]>=0 and r[2]<=r[3]+1 if True else False,f"day {k}: today's card is fully on screen when the app opens {r}")
+        if k==4: ok(abs((r[1]+r[2])/2-r[3]/2)<60 or r[1]<120,f"day {k}: today's card sits in the middle {r}")
+        c2.close()
     br.close()
 print("errors",errs,"FAILS",F[0])

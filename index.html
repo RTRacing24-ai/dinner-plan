@@ -1018,12 +1018,17 @@ function cfDecor(){if(!CF0)return;document.documentElement.classList.toggle("gmo
  // today's day gets a frame
  const mo=["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"],d=new Date(),tk=`${d.getDate()} ${mo[d.getMonth()]}`;
  document.querySelectorAll("#rows > li").forEach((li,i)=>{const dd=String((DAYS[i]||[])[1]||"").replace(/\./g,"").trim(),t=dd===tk;li.classList.toggle("today",t);
-  if(!OPEN.size&&t&&!cfDecor.did){OPEN.add(i);cfDecor.did=1}
+  if(!OPEN.size&&t&&!cfDecor.did){OPEN.add(i);cfDecor.did=1;cfDecor.center=i}
   li.classList.toggle("open",OPEN.has(i));const old=li.querySelector(":scope > .csum");if(old)old.remove();li.insertAdjacentHTML("afterbegin",rowSum(i,t));
   // swap this day's dish with another home day
   li.querySelectorAll(".mctl .xday,.mctl label.xl,.xmsg").forEach(e=>e.remove());const mc=li.querySelector(".mctl");if(mc&&S.home[i]){const nb=mc.querySelector("[data-swap]");if(nb){nb.textContent="Anden ret";nb.title="Vis en anden ret for denne dag"}const o=DAYS.map((x,j)=>j!==i&&S.home[j]?`<option value="${j}">${x[0]} ${x[1]} – ${esc(byId[S.meal[j]].n)}</option>`:"").join("");
    if(o)mc.insertAdjacentHTML("beforeend",`<label class="sr xl" for="xday${i}">Byt retten med en anden dag</label><select class="xday" id="xday${i}" data-xday="${i}"><option value="">⇄ Byt med en anden dag…</option>${o}</select>`);
    if(XMSG.i===i)mc.insertAdjacentHTML("afterend",`<p class="xmsg" role="status">${esc(XMSG.t)}</p>`)}});
+ // on opening the app, put today's day in the middle of the screen (once)
+ if(cfDecor.center!=null){const ci=cfDecor.center;cfDecor.center=null;let ly=0;const go=()=>{if(VIEW!=="uge"||(scrollY>40&&Math.abs(scrollY-ly)>5))return;const li=document.querySelectorAll("#rows > li")[ci];if(!li)return;
+  const tb=document.querySelector(".tabbar"),vh=innerHeight-(tb&&getComputedStyle(tb).display!=="none"?tb.offsetHeight:0),r=li.getBoundingClientRect();
+  const y=r.height<vh-40?r.top+scrollY-(vh-r.height)/2:r.top+scrollY-vh*.18;if(y>0){scrollTo({top:y,behavior:"instant"});ly=scrollY}};
+  requestAnimationFrame(()=>requestAnimationFrame(go));(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(go,50))}
  if(VIEW==="opskrifter")renderRec();
  // badges: items left to buy, watched items on offer
  const left=document.querySelectorAll('#cols li input[type=checkbox]:not(:checked)').length+EXTRAS.length,hits=document.querySelectorAll("#hunt .wl>li.hit").length;
