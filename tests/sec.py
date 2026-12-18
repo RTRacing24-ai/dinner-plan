@@ -34,5 +34,9 @@ with sync_playwright() as p:
     ok("spærret" in pg.locator("#blk").inner_text(),"blocked network shown: "+pg.locator("#blk").inner_text())
     pg.screenshot(path="/tmp/madplan-test-sec.png",full_page=True)
     pg.click("#outAll"); pg.click("#outAll"); pg.wait_for_url("**/login"); pg.goto(B+"/"); pg.wait_for_timeout(300); ok(pg.url.endswith("/login"),"log everyone out works")
+    for f in ("/CLAUDE.md","/tests/run_all.sh","/tools/naeste.sh","/.github/workflows/promote-next.yml","/functions/_middleware.js"):
+        ok(c.request.get(B+f).status==404,"project file is not served: "+f)
+    r=c.request.post(B+"/api/auth/login",data="null",headers={"Content-Type":"application/json","X-MP":"1"}); ok(r.status<500,f"login with a null body gives a normal error ({r.status})")
+    r=c.request.post(B+"/api/plan",data='{"week":51,"meal":["","","","","","",""],"home":[1,1,1,1,1,1,1],"ppl":[2,2,2,2,2,2,2]}',headers={"Content-Type":"application/json","X-MP":"1"}); ok(r.status in (400,401,403),f"empty dishes are refused ({r.status})")
     br.close()
 print("errors",errs,"FAILS",F[0])

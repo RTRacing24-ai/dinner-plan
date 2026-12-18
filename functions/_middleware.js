@@ -169,7 +169,7 @@ async function state(db, u) {
 // ---------- API ----------
 async function api(req, env, path, u) {
   const db = env.DB;
-  const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
+  const body = req.method === "POST" ? await req.json().then(b => b && typeof b === "object" && !Array.isArray(b) ? b : {}, () => ({})) : {};
 
   // public auth endpoints
   if (path === "/api/auth/status") {
@@ -276,6 +276,7 @@ async function api(req, env, path, u) {
     const week = +body.week, ok7 = a => Array.isArray(a) && a.length === 7;
     if (!(week >= 1 && week <= 53) || !ok7(body.meal) || !ok7(body.home) || !ok7(body.ppl)) return err("Planen ser forkert ud.");
     const data = { week, meal: body.meal.map(x => clean(x, 40)), home: body.home.map(x => x ? 1 : 0), ppl: body.ppl.map(x => Math.max(1, Math.min(12, Math.round(+x) || 1))) };
+    if (data.meal.some(x => !x)) return err("Planen ser forkert ud.");
     await db.batch([
       db.prepare(`DELETE FROM plans WHERE at < ?`).bind(now() - 60 * 86400),
       db.prepare(`INSERT OR REPLACE INTO plans(week, data, by, at) VALUES(?, ?, ?, ?)`).bind(week, JSON.stringify(data), u.name, now()),
@@ -502,7 +503,7 @@ async function handle(ctx) {
     try { return await api(req, env, path, u); }
     catch (e) { return err("Serverfejl: " + (e && e.message || e), 500); }
   }
-  if (path.startsWith("/functions/")) return new Response("Not found", { status: 404 });
+  if (/^\/(functions|tests|tools|\.github)\//.test(path) || /\.md$/i.test(path)) return new Response("Not found", { status: 404 });
 
   if (PUBLIC.some(r => r.test(path))) return next();
   if (!u) {
