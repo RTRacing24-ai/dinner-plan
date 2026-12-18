@@ -46,6 +46,8 @@ with sync_playwright() as p:
     pg.click('#recSec button[data-sub="s"]'); pg.wait_for_timeout(300); ok("mellemmåltider" in pg.locator("#xlead").inner_text().lower(),"Mellemmåltider sub-tab")
     pg.click('#recSec button[data-sub="d"]'); pg.wait_for_timeout(300); ok(pg.locator("#recList").is_visible() and pg.locator("#plan").is_hidden(),"back to dinner recipes")
     view(pg,"uge"); ok(pg.locator("#rows").is_visible() and pg.locator("#extra").is_hidden(),"week view unaffected")
+    view(pg,"mere"); ok(pg.locator(".mhint.hp").is_visible() and pg.locator("#compare").is_hidden(),"hint shown when Priser is off")
+    pg.locator('label[for="showPrice"]').click(); pg.wait_for_timeout(300); ok(pg.locator(".mhint.hp").is_hidden() and pg.locator("#compare").is_visible(),"Priser on: store comparison shows, hint gone")
     pg.screenshot(path="/tmp/madplan-test-week.png"); view(pg,"opskrifter"); pg.screenshot(path="/tmp/madplan-test-recipes.png")
     br.close()
 print("errors",errs,"FAILS",F[0])

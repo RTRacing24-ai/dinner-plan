@@ -1022,7 +1022,7 @@ if(CF0){(()=>{const H=document.documentElement;H.classList.add("tabsui");H.class
  const plan=document.getElementById("plan");
  // "Mere": settings, macros, store comparison and the rest
  const more=document.createElement("section");more.className="band moresec";more.id="moreSec";more.dataset.view="mere";
- more.innerHTML='<div class="wrap"><h2>Mere</h2><p class="mlead">Indstillinger, makroer og butikssammenligning.</p><div class="mcard setcard" id="moreSet"></div></div>';
+ more.innerHTML='<div class="wrap"><h2>Mere</h2><p class="mlead">Indstillinger, makroer og butikssammenligning.</p><div class="mcard setcard" id="moreSet"></div>'+(CF0.me.p.price?'<p class="mhint hp">Slå <b>Priser</b> til ovenfor for at se, hvad ugen koster i hver butik (”Hvor skal I handle?”).</p>':'')+(CF0.me.p.mac?'<p class="mhint hm">Slå <b>Makroer</b> til ovenfor for at se ugens makroer.</p>':'')+'</div>';
  const nut=document.getElementById("nutrition");(nut||plan).before(more);
  const st=document.getElementById("settings");if(st){document.getElementById("moreSet").appendChild(st);st.open=true}
  const ex=PERM_VIEW();
@@ -1270,6 +1270,8 @@ html.tabsui #nutrition,html.tabsui #compare,html.tabsui .moresec{border-top:0;pa
 html.tabsui .moresec{padding-top:clamp(20px,4vw,40px)}
 html.tabsui .moresec h2{font-size:clamp(28px,6vw,38px)}
 html.tabsui .moresec .mlead{color:var(--mute);margin:4px 0 14px}
+.mhint{display:none;margin:12px 0 0;padding:12px 14px;border-radius:14px;background:light-dark(#f3e6ef,#2a1f29);font-size:15px}
+html.noprice .mhint.hp,html.nomac .mhint.hm{display:block}
 html.tabsui .setcard{background:var(--plum);color:#fff;border:0}
 html.tabsui .setcard .settings{margin:0;max-width:none}
 html.tabsui .setcard .settings>summary{display:none}
