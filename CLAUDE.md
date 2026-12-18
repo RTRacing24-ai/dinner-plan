@@ -41,6 +41,7 @@ A weekly family dinner plan for a Danish family in Aalborg. Dinners are built fr
 
 One file runs in front of every request: login, sessions, rights, all `/api/*` routes, and injects `window.CF` into `/`.
 - Recipes in D1: `hidden` 1 = hidden from suggestions, 2 = deleted for the family (built-in dishes can be restored in the editor under "Slettede retter"; own dishes are deleted for good). `/api/recipesinfo` lists both as hidden.
+- "Spiser normalt ikke med": `users.away` = 1 means the person is out every day by default; for them an `attend` row with `inn` = 1 means "eats with us that day" (the page builds each day's out-list in `cfOut`). Ticking or unticking it in Administration clears that person's old marks.
 - D1 tables (created automatically): `users`, `sessions`, `ratings`, `attend`, `plans` (family edits per week, ignored after 60 days), `extras` (Ekstra varer), `hist` (quick-add buttons), `watch` (price hunter, per user), `recipes` (edited/own/hidden dishes), `authfail`, `loginlog`.
 - Rights (`PERMS`): rate, attend, edit, recipes, shop, add, watch, price, mac, extra, others. The admin always has all.
 - Public endpoints (no login, no names): `/api/watchterms`, `/api/ratingsavg`, `/api/recipesinfo`, `/api/auth/*`.
