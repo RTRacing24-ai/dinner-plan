@@ -13,7 +13,7 @@ const ITER = 20000; // Cloudflare's free plan allows ~10 ms CPU per request; 20k
 const RAW = "https://raw.githubusercontent.com/RTRacing24-ai/dinner-plan/main/";
 
 const PUBLIC = [/^\/login(\.html)?$/, /^\/api\/auth\//, /^\/icons\//, /^\/manifest\.webmanifest$/, /^\/sw\.js$/, /^\/favicon/];
-const PAGES = new Set(["/", "/index.html", "/app.html", "/admin.html", "/admin"]);
+const PAGES = new Set(["/", "/index.html", "/naeste", "/app.html", "/admin.html", "/admin"]);
 
 // ---------- helpers ----------
 const enc = new TextEncoder();
@@ -437,6 +437,17 @@ async function api(req, env, path, u) {
 export async function onRequest(ctx) {
   return harden(await handle(ctx));
 }
+async function nextWeek(env, url) {
+  try {
+    if (!env.ASSETS) return null;
+    const r = await env.ASSETS.fetch(new Request(url.origin + "/naeste.json"));
+    if (!r.ok) return null;
+    const j = await r.json();
+    const week = +j.week;
+    return week >= 1 && week <= 53 ? { week, label: String(j.label || "").slice(0, 60) } : null;
+  } catch (e) { return null; }
+}
+
 async function handle(ctx) {
   const { request: req, env, next } = ctx;
   const url = new URL(req.url);
@@ -463,9 +474,11 @@ async function handle(ctx) {
   if ((path === "/admin.html" || path === "/admin") && !u.admin) return Response.redirect(url.origin + "/", 302);
 
   const res = await next();
-  if ((path === "/" || path === "/index.html") && res.status === 200) {
+  if ((path === "/" || path === "/index.html" || path === "/naeste") && res.status === 200) {
     // Hand the page who is logged in, their rights and the family's data, before any of its own scripts run
     const st = await state(env.DB, u);
+    // Next week's plan ("Næste uge"), built on Saturday as naeste.html; naeste.json says which week it is
+    st.next = await nextWeek(env, url);
     const html = await res.text();
     const tag = `<script>window.CF=${JSON.stringify(st).replace(/</g, "\\u003c")};</script>`;
     const out = html.replace(/<head>/i, m => m + tag);

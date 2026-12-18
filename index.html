@@ -1025,6 +1025,11 @@ if(CF0){(()=>{const H=document.documentElement;H.classList.add("tabsui");H.class
  more.innerHTML='<div class="wrap"><h2>Mere</h2><p class="mlead">Indstillinger, makroer og butikssammenligning.</p><div class="mcard setcard" id="moreSet"></div>'+(CF0.me.p.price?'<p class="mhint hp">Slå <b>Priser</b> til ovenfor for at se, hvad ugen koster i hver butik (”Hvor skal I handle?”).</p>':'')+(CF0.me.p.mac?'<p class="mhint hm">Slå <b>Makroer</b> til ovenfor for at se ugens makroer.</p>':'')+'</div>';
  const nut=document.getElementById("nutrition");(nut||plan).before(more);
  const st=document.getElementById("settings");if(st){document.getElementById("moreSet").appendChild(st);st.open=true}
+ // "Denne uge / Næste uge": next week's plan is its own page (/naeste), built on Saturday when the new ads are out
+ const NXT=/^\/naeste\/?$/.test(location.pathname),nw=CF0.next;
+ if(NXT||(nw&&nw.week!==WEEK)){const ws=document.createElement("div");ws.className="wksw";ws.id="wkSw";
+  ws.innerHTML=`<nav class="seg" aria-label="Uge"><a href="/"${NXT?"":' aria-current="page"'}>Denne uge</a><a href="/naeste"${NXT?' aria-current="page"':""}>Næste uge${nw&&!NXT?" · uge "+nw.week:""}</a></nav>${NXT?'<p class="wknote">Planen for næste uge, lavet ud fra de nye tilbudsaviser. Den bliver ugens plan natten til mandag. I kan allerede bytte retter og melde, hvem der spiser med.</p>':""}`;
+  (plan.querySelector(".wrap")||plan).prepend(ws)}
  const ex=PERM_VIEW();
  const nav=document.createElement("nav");nav.className="tabbar";nav.setAttribute("aria-label","Sider");
  nav.innerHTML=Object.entries(VIEWS).filter(([k])=>ex[k]).map(([k,o])=>`<button type="button" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${o.ic}</svg><span>${o.t}</span><i class="badge" aria-hidden="true"></i></button>`).join("");
@@ -1202,6 +1207,11 @@ html[data-view=opskrifter] #plan{padding-top:0}
 .seg{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin:12px 0 14px}
 .seg button{flex:1 1 auto;min-height:42px;border:0;border-radius:10px;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--ink);cursor:pointer;padding:0 8px;min-width:0}
 .seg button[aria-selected=true]{background:var(--plum);color:#fff}
+.wksw .seg{margin:0 0 12px}
+.wksw .seg a{flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:10px;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none;padding:0 8px}
+.wksw .seg a[aria-current]{background:var(--plum);color:#fff}
+.wksw .wknote{margin:0 0 14px;color:var(--mute);font-size:14px}
+html:not([data-view="uge"]) .wksw{display:none}
 #recQ{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);font:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .rchip{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font:inherit;font-weight:600;font-size:14px;cursor:pointer;color:var(--ink)}

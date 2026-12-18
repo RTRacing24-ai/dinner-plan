@@ -1,0 +1,58 @@
+# Monday night: next week's plan (branch "naeste", built on Saturday) becomes this week's plan.
+# Merges "naeste" into main (GitHub version), then main into "cloudflare", and removes the
+# "Næste uge" page (naeste.html/naeste.json) from the Cloudflare version.
+# Pushes made with the workflow's own token don't start other workflows, so this job also does
+# the Cloudflare sync itself and asks GitHub Pages to rebuild.
+name: Næste uge bliver denne uge
+on:
+  schedule:
+    - cron: "11 23 * * 0"   # Sunday 23:11 UTC = Monday 00:11 Danish winter time (01:11 summer time)
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: sync-cloudflare
+  cancel-in-progress: false
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Næste uge → denne uge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          if ! git ls-remote --exit-code --heads origin naeste >/dev/null; then echo "Ingen næste uge at skifte til."; exit 0; fi
+          git fetch -q origin naeste cloudflare
+          NW=$(git show origin/naeste:plan.json | jq -r .week)
+          CW=$(jq -r .week plan.json)
+          TW=$(TZ=Europe/Copenhagen date +%V | sed 's/^0//')
+          if [ "$NW" != "$CW" ]; then
+            if [ "$NW" != "$TW" ]; then echo "naeste er uge $NW, men denne uge er $TW: venter."; exit 0; fi
+            if ! git merge -q --no-edit origin/naeste -m "Madplan uge $NW"; then
+              # plan.json: next week's version wins (the family's edits were for the old week)
+              git checkout --theirs plan.json 2>/dev/null && git add plan.json || true
+              if git diff --name-only --diff-filter=U | grep -q .; then
+                git diff --name-only --diff-filter=U
+                git merge --abort; echo "::error::naeste kunne ikke flettes ind i main"; exit 1
+              fi
+              git commit -q --no-edit
+            fi
+            git push -q origin main
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" >/dev/null || true
+            echo "main er nu uge $NW."
+          fi
+          git push -q origin --delete naeste || true
+          git checkout -q -B cloudflare origin/cloudflare
+          git merge -q --no-edit main -m "Hent ugens plan fra main"
+          git rm -q --ignore-unmatch naeste.html naeste.json
+          git diff --cached --quiet || git commit -qm "Næste uge er nu denne uge"
+          git push -q origin cloudflare
+          echo "Cloudflare er opdateret."
