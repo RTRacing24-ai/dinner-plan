@@ -12,7 +12,7 @@ A weekly family dinner plan for a Danish family in Aalborg. Dinners are built fr
 | Shared data | JSON files in the repo (`plan.json`, `ratings.json`, `access.json`, `attend.json`) | Cloudflare D1 database `madplan-db`, bound as `DB` |
 
 - The family is moving to the Cloudflare version. The GitHub version must keep working unchanged until the owner decides to switch.
-- `.github/workflows/sync-cloudflare.yml` merges every push to `main` into `cloudflare` automatically. **Never let the two branches drift so far that this merge conflicts** (see "Merge safety").
+- `.github/workflows/sync-cloudflare.yml` merges every push to `main` into `cloudflare` automatically. `promote-next.yml` switches to next week on Monday night (see "Next week"). **Never let the two branches drift so far that this merge conflicts** (see "Merge safety").
 - `index.html` is the same app on both branches. On `cloudflare` it has extra code that only runs when the server injects `window.CF` (the logged-in user, rights and family data). In the GitHub version `window.CF` is undefined and that code does nothing.
 
 ## Rules from the owner (always follow)
@@ -53,11 +53,22 @@ The Sunday plan task edits `main`'s `index.html`: the kicker line, `BK`, `IT`, `
 - Changes to shared recipe data (a recipe, an ingredient) belong on `main`, so both versions and the Sunday task see them.
 - Before pushing to `cloudflare`, simulate a Sunday edit on `main` and merge it into `cloudflare`; it must merge cleanly.
 
-## Scheduled tasks (claude.ai scheduled tasks, Sundays, Copenhagen time)
+## Next week ("Næste uge") and the weekly cycle
 
-- 07:59 "Weekly meal plan from new ads": updates the old Claude artifact version (needs the owner's computer).
-- 08:17 "Weekly dinner plan to GitHub": builds next week's plan on `main` from all Aalborg chains' offers, using only tested recipes; reads star averages and hidden dishes from the Cloudflare version (`/api/ratingsavg`, `/api/recipesinfo`) as well as `ratings.json`; runs `tests/ghtask.py` before publishing.
-- 08:43 "Prisjæger: ugens tilbud": reads `/api/watchterms`, checks the Aalborg chains' ads, writes only matches to `watch.json` on `main`.
+The plan week is Monday–Sunday. Next week's plan is built on Saturday, when the new ads are out, and shown early:
+1. Saturday: the plan task builds next week on the branch **`naeste`** (= `main` + the weekly edits; `main` itself is not changed), then runs `tools/naeste.sh`. That script merges `naeste` into a temporary copy of `cloudflare`, saves the resulting page as `naeste.html` + `naeste.json` (`{"week":NN,"label":kicker text}`) on `cloudflare`, runs `tests/run_all.sh` and pushes.
+2. Cloudflare serves it at `/naeste` (login required, `window.CF` injected; `st.next` tells every page which week is ready). The Uge view shows a "Denne uge / Næste uge" switch when `CF0.next.week !== WEEK`. It is the full page for that week, so the family can swap dishes and use "Spiser med" for next week (D1 stores plans and attend by week).
+3. Monday 00:11 (Danish time): `.github/workflows/promote-next.yml` merges `naeste` into `main` (next week's `plan.json` wins a conflict; any other conflict stops the job), asks GitHub Pages to rebuild, merges `main` into `cloudflare`, removes `naeste.html`/`naeste.json` and deletes the `naeste` branch.
+- The GitHub version has no "Næste uge"; it gets the new week on Monday night.
+- `naeste.html`/`naeste.json` exist only on `cloudflare`; never add them to `main`.
+- Avoid pushing `index.html` changes to `main` between Saturday's build and Monday night; if you must, rebase `naeste` onto `main` and run `tools/naeste.sh` again.
+- Holidays: `DAYS[i][2]` may hold a Danish holiday name; 24, 25, 26 and 31 Dec are "out" (`DEF.home` 0), 1 Jan gets a light dinner.
+
+## Scheduled tasks (claude.ai scheduled tasks, Copenhagen time)
+
+- Sun 07:59 "Weekly meal plan from new ads": updates the old Claude artifact version (needs the owner's computer).
+- Sat 10:17 (Sun 10:17 as a fallback) "Weekly dinner plan to GitHub": builds next week's plan on the branch `naeste` from all Aalborg chains' offers, using only tested recipes; reads star averages and hidden dishes from the Cloudflare version (`/api/ratingsavg`, `/api/recipesinfo`) as well as `ratings.json`; runs `tests/ghtask.py`, then `tools/naeste.sh`. The Sunday run stops if `naeste` already holds the coming week.
+- Sat 08:43 "Prisjæger: ugens tilbud": reads `/api/watchterms`, checks the Aalborg chains' ads (current and the ones starting this weekend), writes only matches to `watch.json` on `main`.
 
 ## Testing
 
