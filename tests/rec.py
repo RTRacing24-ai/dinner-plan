@@ -78,6 +78,8 @@ with sync_playwright() as p:
     ok(len(homes)>0 and all(pg.locator(f'#rows > li:nth-child({i+1}) [data-att][data-n="FTJ"]').get_attribute("aria-pressed")=="false" for i in homes),"FTJ shows as not eating on every day")
     d2=homes[0]; row=pg.locator("#rows > li").nth(d2); before=row.locator(".ptot").inner_text()
     row.locator('[data-att][data-n="FTJ"]').click(); pg.wait_for_timeout(1500)
+    ok("Gemt" in pg.locator(f"#attmsg-{d2}").inner_text(),"saving shows a message right under the chips")
+    ok(pg.evaluate(f"(()=>{{const c=[...document.querySelectorAll('#rows > li:nth-child({d2+1}) .att [data-att]')].map(b=>b.getBoundingClientRect().top);return Math.max(...c)-Math.min(...c)<4}})()"),"4 family chips fit on one line")
     pg.reload(); pg.wait_for_timeout(900); view(pg,"uge"); pg.evaluate("document.querySelectorAll('#rows .csum[aria-expanded=false]').forEach(b=>b.click())"); pg.wait_for_timeout(200)
     row=pg.locator("#rows > li").nth(d2)
     ok(row.locator('[data-att][data-n="FTJ"]').get_attribute("aria-pressed")=="true" and row.locator(".ptot").inner_text()!=before,"tapping FTJ marks them in for that day only, and it is saved")

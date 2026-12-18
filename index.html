@@ -640,14 +640,16 @@ const GUESTS=i=>Math.max(0,S.ppl[i]-FAM.length);
 const EP=i=>{const p=S.ppl[i],inF=FAM.length-outN(i);if(GMODE())return Math.max(1,inF+GUESTS(i));return Math.max(1,p>FAM.length?p-outN(i):Math.min(p,inF))};
 const canAtt=n=>CF0?!!(CF0.me.admin||(ME()===n&&CF0.me.p.attend)):!!((TOKEN&&!ME())||(ME()===n&&RIGHTS().attend&&MKEY()));
 function attHTML(i){const out=outL(i);
- return `<div class="att"><span class="attl">Spiser med:</span>${FAM.map(n=>{const o=out.includes(n),c=canAtt(n);return `<button type="button" class="chip${o?" no":""}" data-att="${i}" data-n="${esc(n)}" aria-pressed="${!o}"${c?"":" disabled"} aria-label="${esc(n)} ${o?"spiser ikke med":"spiser med"}">${o?"✕":"✓"} ${esc(n)}</button>`}).join("")}${GMODE()?guestHTML(i):""}</div>`}
+ return `<div class="att${FAM.length>=4?" many":""}"><span class="attl">Spiser med:</span>${FAM.map(n=>{const o=out.includes(n),c=canAtt(n);return `<button type="button" class="chip${o?" no":""}" data-att="${i}" data-n="${esc(n)}" aria-pressed="${!o}"${c?"":(CF0?' aria-disabled="true"':" disabled")} aria-label="${esc(n)} ${o?"spiser ikke med":"spiser med"}">${o?"✕":"✓"} ${esc(n)}</button>`}).join("")}${GMODE()?guestHTML(i):""}${CF0?`<p class="attmsg" id="attmsg-${i}" role="status">${ATMSG.i===i?esc(ATMSG.t):""}</p>`:""}</div>`}
 function guestHTML(i){const g=GUESTS(i),ed=!!TOKEN,n=EP(i);
  return `${g?`<span class="chip gst">+ ${g} ${g===1?"gæst":"gæster"}</span>`:""}${ed?`<button type="button" class="chip gadd" data-g="${i}" data-d="1">+ Gæst</button>${g?`<button type="button" class="chip gdel" data-g="${i}" data-d="-1" aria-label="Én gæst færre">− Gæst</button>`:""}`:""}<span class="ptot">${n} ${n===1?"person":"personer"} i alt</span>`}
 async function loadAttend(){if(CF0){await cfRefresh();if(LASTA)all();return}const v=await getJSON("attend.json");if(v&&v.obj){AT=v.obj.week===WEEK?{week:WEEK,out:v.obj.out||{}}:{week:WEEK,out:{}};atSha=v.sha||atSha}else AT={week:WEEK,out:{}};if(LASTA)all()}
+let ATMSG={};
+function attMsg(i,t){ATMSG={i,t};const am=document.getElementById("attmsg-"+i);if(am)am.textContent=t}
 async function toggleAtt(i,n){
- if(!canAtt(n))return;
+ if(!canAtt(n)){attMsg(i,CF0&&!CF0.me.p.attend?`Du (${ME()}) har ikke lov til at melde til og fra. Bed administratoren slå "Melde fra til aftensmad" til.`:`Du er logget ind som ${ME()} og kan kun melde dig selv til og fra.`);return}
  if(CF0){const note=document.getElementById("rnote");if(AT.week!==WEEK)AT={week:WEEK,out:{}};const cur=new Set(AT.out[i]||[]);cur.has(n)?cur.delete(n):cur.add(n);AT.out[i]=[...cur];all();
-  try{cfApply(await cfPost("/api/attend",{week:WEEK,day:i,name:n,out:AT.out[i].includes(n)}));all();if(note)note.textContent=`✓ Gemt: ${n} ${(AT.out[i]||[]).includes(n)?"spiser ikke med":"spiser med"} ${DAYS[i][0].toLowerCase()}dag.`}catch(e){if(note)note.textContent="Kunne ikke gemme: "+e.message}
+  try{cfApply(await cfPost("/api/attend",{week:WEEK,day:i,name:n,out:AT.out[i].includes(n)}));all();const t=`✓ Gemt: ${n} ${(AT.out[i]||[]).includes(n)?"spiser ikke med":"spiser med"} ${DAYS[i][0].toLowerCase()}dag.`;if(note)note.textContent=t;attMsg(i,t)}catch(e){const t="Kunne ikke gemme: "+e.message;if(note)note.textContent=t;attMsg(i,t);cfRefresh()}
   return}const tok=TOKEN||MKEY();
  if(AT.week!==WEEK)AT={week:WEEK,out:{}};
  const cur=new Set(AT.out[i]||[]);cur.has(n)?cur.delete(n):cur.add(n);AT.out[i]=[...cur];all();
@@ -1274,6 +1276,9 @@ html.tabsui #rows > li.row.today{border-color:var(--acc)!important;box-shadow:0 
 html.tabsui .csum .cd em{background:var(--acc);color:var(--accink)}
 .att .chip.gst{background:color-mix(in srgb,var(--plum) 14%,transparent);border-color:transparent;cursor:default}
 .att .chip.gadd,.att .chip.gdel{border-style:dashed}
+.att .chip[aria-disabled=true]{cursor:default}
+.att.many{gap:6px}.att.many .attl{flex-basis:100%;margin-bottom:-2px}.att.many .chip[data-att]{padding-left:11px;padding-right:11px}
+.att .attmsg{flex-basis:100%;margin:2px 0 0;font-size:14px;color:var(--mute)}.att .attmsg:empty{display:none}
 .att .ptot{flex-basis:100%;color:var(--mute);font-size:14px;margin-top:2px}
 .wksw .seg a{flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:10px;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none;padding:0 8px}
 .wksw .seg a[aria-current]{background:var(--plum);color:#fff}
