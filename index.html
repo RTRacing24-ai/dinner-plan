@@ -760,7 +760,7 @@ function renderHunt(){const sec=document.getElementById("huntSec"),el=document.g
  el.innerHTML=`<h2>Prisjæger</h2><p class="hsub">${WJ&&WJ.made?`Tjekket ${huntDate(WJ.made)} i ${WJ.checked&&WJ.checked.length?WJ.checked.length+" butikskæders":"butikkernes"} tilbudsaviser i Aalborg.`:`Varerne bliver tjekket hver søndag i tilbudsaviserne fra butikkerne i Aalborg.`} Kun du ser din liste.</p>
   ${W.length?`<ul class="wl">${rows}</ul>`:`<p class="hs">Du holder ikke øje med noget endnu.</p>`}
   <form class="wadd" id="wadd"><label class="t">Hold øje med<input id="win" maxlength="40" placeholder="Fx Pepsi Max" autocomplete="off"></label><button type="submit" class="btn">Tilføj</button></form><p class="xmsg" id="wmsg" role="status"></p>`;
- note.hidden=!hits;if(hits)note.innerHTML=`<a href="#huntSec">Prisjæger: ${hits===1?"1 af dine varer er":hits+" af dine varer er"} på tilbud →</a>`}
+ note.hidden=!hits;if(hits)note.innerHTML=`<a href="#huntSec">Prisjæger: ${hits===1?"1 af dine varer er":hits+" af dine varer er"} på tilbud →</a>`;cfDecor()}
 document.getElementById("hunt").addEventListener("submit",async e=>{e.preventDefault();const t=document.getElementById("win").value.trim(),m=document.getElementById("wmsg");if(!t)return;
  try{cfApply(await cfPost("/api/watch",{add:t}));renderHunt();const w=(CF0.watch||[]).find(x=>lc(x.term)===lc(t));document.getElementById("wmsg").textContent="✓ Tilføjet.";document.getElementById("win").focus()}catch(err){m.textContent=err.message}});
 document.getElementById("hunt").addEventListener("click",async e=>{const a=e.target.closest("[data-hadd]"),d=e.target.closest("[data-wdel]");if(!a&&!d)return;
@@ -771,7 +771,7 @@ document.getElementById("xtra").addEventListener("submit",async e=>{e.preventDef
 document.getElementById("xtra").addEventListener("click",async e=>{const q=e.target.closest("[data-quick]");if(q){q.disabled=true;try{cfApply(await cfPost("/api/extra",{add:q.dataset.quick}));renderXtra();renderHunt()}catch(err){const m=document.getElementById("xmsg");if(m)m.textContent=err.message}return}
  const b=e.target.closest("[data-xdel]");if(!b)return;
  try{cfApply(await cfPost("/api/extra",{del:+b.dataset.xdel}));renderXtra()}catch(err){const m=document.getElementById("xmsg");if(m)m.textContent=err.message}});
-function all(){if(!document.documentElement.classList.contains("ro"))S.meal.forEach((id,i)=>{if(!okT(byId[id]))S.meal[i]=nextMeal(i)});const A=analyse();LASTA=A;renderNut();try{renderExtra()}catch(e){}renderRows(A);renderCompare(A);renderList(A);renderXtra();renderHunt();totals();save()}
+function all(){if(!document.documentElement.classList.contains("ro"))S.meal.forEach((id,i)=>{if(!okT(byId[id]))S.meal[i]=nextMeal(i)});const A=analyse();LASTA=A;renderNut();try{renderExtra()}catch(e){}renderRows(A);renderCompare(A);renderList(A);renderXtra();renderHunt();totals();save();cfDecor()}
 
 function nextMeal(i){
  const used=new Set(S.meal.filter((m,j)=>j!==i&&S.home[j]));
@@ -951,6 +951,50 @@ applyRights();rateUI();loadAccess();loadAttend();
 document.getElementById("reloadBtn").onclick=()=>{const b=document.getElementById("reloadBtn");b.textContent="↻ Henter…";location.reload()};
 // When the app comes back to the screen after a while, fetch the family's latest changes by itself
 let hiddenAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();return}if(hiddenAt&&Date.now()-hiddenAt>60000){if(CF0){cfRefresh().then(()=>{loadShared();all()});return}try{loadShared()}catch(e){}loadRatings();loadAttend();loadAccess()}});
+// ---- Bottom tabs (Cloudflare version): one view at a time, days and lists as boxes
+const VIEWS={uge:{t:"Uge",ic:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'},
+ morgen:{t:"Morgenmad",ic:'<path d="M5 9h11v5a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5c0 1.5 1 1.5 1 3M11.5 3.5c0 1.5 1 1.5 1 3"/>'},
+ indkob:{t:"Indkøb",ic:'<path d="M3 4h2.2l2.3 11h10.8l2-8H6.3"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>'},
+ tilbud:{t:"Tilbud",ic:'<path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8.5" cy="8.5" r="1.6"/>'},
+ mere:{t:"Mere",ic:'<circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/>'}};
+let VIEW="uge";
+function cfView(v,keepScroll){if(!CF0||!VIEWS[v])return;const H=document.documentElement;
+ if(v==="morgen"&&TAB==="d"){TAB="b";renderExtra()}else if(v!=="morgen"&&TAB!=="d"){TAB="d";renderExtra()}
+ VIEW=v;H.dataset.view=v;
+ for(const el of document.querySelectorAll("body > main, body > section, body > .applink")){const want=(el.dataset.view||"mere").split(" ");el.classList.toggle("vhide",!want.includes(v))}
+ document.querySelectorAll(".tabbar [data-v]").forEach(b=>b.toggleAttribute("aria-current",b.dataset.v===v));
+ document.querySelectorAll(".tabbar [data-v]").forEach(b=>{if(b.dataset.v===v)b.setAttribute("aria-current","page")});
+ try{sessionStorage.setItem("mp-view",v)}catch(e){}
+ if(!keepScroll)window.scrollTo(0,0)}
+function cfDecor(){if(!CF0)return;
+ // today's day gets a frame
+ const mo=["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"],d=new Date(),tk=`${d.getDate()} ${mo[d.getMonth()]}`;
+ document.querySelectorAll("#rows > li").forEach((li,i)=>{const dd=String((DAYS[i]||[])[1]||"").replace(/\./g,"").trim();li.classList.toggle("today",dd===tk)});
+ // badges: items left to buy, watched items on offer
+ const left=document.querySelectorAll('#cols li input[type=checkbox]:not(:checked)').length+EXTRAS.length,hits=document.querySelectorAll("#hunt .wl>li.hit").length;
+ const set=(v,n)=>{const b=document.querySelector(`.tabbar [data-v="${v}"] .badge`);if(b){b.textContent=n>99?"99+":String(n);b.classList.toggle("on",n>0)}};
+ set("indkob",left);set("tilbud",hits)}
+if(CF0){(()=>{const H=document.documentElement;H.classList.add("tabsui");H.classList.remove("noshop");
+ const sw=document.querySelector('[data-show="shop"]');if(sw){sw.checked=true;sw.closest("label").style.display="none"}
+ const tag=(id,v)=>{const e=document.getElementById(id);if(e)e.dataset.view=v};
+ tag("plan","uge morgen");tag("shop","indkob");tag("huntSec","tilbud");
+ const plan=document.getElementById("plan");
+ // "Mere": settings, macros, store comparison and the rest
+ const more=document.createElement("section");more.className="band moresec";more.id="moreSec";more.dataset.view="mere";
+ more.innerHTML='<div class="wrap"><h2>Mere</h2><p class="mlead">Indstillinger, makroer og butikssammenligning.</p><div class="mcard setcard" id="moreSet"></div></div>';
+ const nut=document.getElementById("nutrition");(nut||plan).before(more);
+ const st=document.getElementById("settings");if(st){document.getElementById("moreSet").appendChild(st);st.open=true}
+ const ex=PERM_VIEW();
+ const nav=document.createElement("nav");nav.className="tabbar";nav.setAttribute("aria-label","Sider");
+ nav.innerHTML=Object.entries(VIEWS).filter(([k])=>ex[k]).map(([k,o])=>`<button type="button" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${o.ic}</svg><span>${o.t}</span><i class="badge" aria-hidden="true"></i></button>`).join("");
+ document.body.appendChild(nav);
+ nav.addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b)cfView(b.dataset.v)});
+ // links inside the page (e.g. the price-hunter note in the header) switch view
+ document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const el=document.getElementById(a.getAttribute("href").slice(1));if(!el)return;const sec=el.closest("[data-view]");if(sec&&sec.dataset.view!==VIEW){e.preventDefault();cfView(sec.dataset.view);el.scrollIntoView({block:"start"})}});
+ let v="uge";try{v=sessionStorage.getItem("mp-view")||"uge"}catch(e){}
+ const h=location.hash.slice(1);if(h){const el=document.getElementById(h);const sec=el&&el.closest("[data-view]");if(sec)v=sec.dataset.view}
+ if(!ex[v])v="uge";cfView(v,true)})()}
+function PERM_VIEW(){const p=CF0.me.p;return{uge:1,morgen:p.extra?1:0,indkob:1,tilbud:p.watch?1:0,mere:1}}
 // ---- Recipe editor (Cloudflare, right "recipes")
 if(CF0&&CF0.me.p.recipes){
  const dlg=document.createElement("dialog");dlg.id="recDlg";dlg.setAttribute("aria-labelledby","recH");document.body.appendChild(dlg);
@@ -1081,6 +1125,47 @@ html.tabx .huntsec{display:none}
 .wadd .t{display:grid;gap:4px;font-size:14px;font-weight:600}
 .wadd input{min-height:46px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--bg);width:100%}
 .huntnote{margin:8px 0 0}
+/* ---- bottom tabs and boxes (Cloudflare version) ---- */
+.vhide{display:none!important}
+html.tabsui body{padding-bottom:calc(84px + env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh;background:var(--bg)}
+html.tabsui .jump,html.tabsui .applink a[href="app.html"]{display:none!important}
+html.tabsui .top{padding-block:max(env(safe-area-inset-top),18px) 20px}
+html.tabsui .top h1{font-size:clamp(30px,8vw,44px)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:center;gap:2px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabbar button{flex:1;max-width:118px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;font-weight:600;position:relative;cursor:pointer;border-radius:12px;padding:4px 2px}
+.tabbar svg{width:26px;height:26px;padding:2px 12px;box-sizing:content-box;border-radius:999px}
+.tabbar button[aria-current=page]{color:var(--ink)}
+.tabbar button[aria-current=page] svg{background:light-dark(#f1e2ec,#3a2433);color:var(--plumhi)}
+.tabbar .badge{position:absolute;top:0;left:calc(50% + 8px);min-width:19px;height:19px;border-radius:10px;background:#c31314;color:#fff;font-size:11px;font-weight:700;font-style:normal;display:none;align-items:center;justify-content:center;padding:0 5px;line-height:1}
+.tabbar .badge.on{display:flex}
+html[data-view=uge] .tabs{display:none}
+html[data-view=morgen] .tabs [data-tab=d]{display:none}
+html.tabsui .rows{border-top:0;display:grid;gap:14px}
+html.tabsui .row{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 1px 3px rgb(0 0 0 / 6%)}
+html.tabsui .row.today{border:2px solid var(--plumhi);box-shadow:0 4px 14px rgb(142 47 115 / 14%)}
+html.tabsui .row.today .day b::after{content:"I dag";margin-left:10px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--plumhi);color:#fff;vertical-align:5px}
+html.tabsui .row.off{padding-block:10px;box-shadow:none;row-gap:0;align-items:center}
+html.tabsui .row.off .offnote{font-size:15px;padding:0}
+html.tabsui .row.off .day b{font-size:20px}
+html.tabsui .day b{font-size:24px}
+html.tabsui .meal h3{font-size:21px;line-height:1.2}
+html.tabsui #rows .mctl select{flex:1;min-width:0;max-width:520px}
+html.tabsui .rbar{border-radius:14px}
+html.tabsui #shop .col,html.tabsui .xtra,html.tabsui .wl>li,html.tabsui .mcard,html.tabsui #nutrition>.wrap,html.tabsui #compare>.wrap{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 1px 3px rgb(0 0 0 / 6%)}
+html.tabsui #shop .col{padding:0;overflow:hidden}
+html.tabsui .xtra{margin-top:16px;border-top:1px solid var(--line);max-width:none}
+html.tabsui .wl{border-top:0;display:grid;gap:12px}
+html.tabsui .wl>li{border-bottom:1px solid var(--line)}
+html.tabsui .wl>li.hit{border:2px solid var(--plumhi)}
+html.tabsui #nutrition,html.tabsui #compare,html.tabsui .moresec{border-top:0;padding-top:12px}
+html.tabsui .moresec{padding-top:clamp(20px,4vw,40px)}
+html.tabsui .moresec h2{font-size:clamp(28px,6vw,38px)}
+html.tabsui .moresec .mlead{color:var(--mute);margin:4px 0 14px}
+html.tabsui .setcard{background:var(--plum);color:#fff;border:0}
+html.tabsui .setcard .settings{margin:0;max-width:none}
+html.tabsui .setcard .settings>summary{display:none}
+html.tabsui main.band,html.tabsui section.band{padding-bottom:20px}
+@media(min-width:900px){.tabbar{justify-content:center}.tabbar button{max-width:140px;font-size:13px}}
 .redit{margin:10px 0 0}
 #recDlg{width:min(680px,100vw);max-height:100dvh;margin:auto;padding:0;border:0;border-radius:14px;background:var(--bg);color:var(--ink)}
 #recDlg::backdrop{background:#0008}
