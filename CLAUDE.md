@@ -17,6 +17,7 @@ A weekly family dinner plan for a Danish family in Aalborg. Dinners are built fr
 
 ## Rules from the owner (always follow)
 
+- **Changes the owner asks for go on the `cloudflare` branch only** (Dec 2026: the family uses the Cloudflare version now). Don't add new features to the GitHub version. The weekly plan task and the price hunter keep working on `main`/`naeste` as before, and the sync still merges them into `cloudflare`.
 - **All user-facing text is Danish.** Code comments may be English.
 - **Only tested recipes** for new dinners: published recipes from REMA 1000, Arla (arla.dk blocks fetching; use arlafoods.co.uk), Valdemarsro, Mummum, or another site the owner approves (Madens Verden is approved). Give each recipe `url` + `src`, and write steps in your own words, max 3 short steps. Never copy method text. Muskelmad dishes (Rene Macapili's book, from the owner's photos) are allowed with `ins:"Muskelmad"`.
 - **Never change an existing recipe `id`.** Ratings are stored by id.
