@@ -99,6 +99,11 @@ with sync_playwright() as p:
     ok(len(cu)==1 and cu[0]["name"]=="CAM" and "Gemt" in ad.locator('#list details.card:has-text("@camilla") .msg').inner_text(),"name and username changed")
     st=ad.evaluate("fetch('/api/state').then(r=>r.json())"); names=[n for w in (st.get("attend") or {}).values() for d in w.values() for n in d]
     ok("CAM" in names and "CTJ" not in names and "CAM" in st["fam"] and "CTJ" not in st["fam"],"'Spiser med' and the family list follow the new name")
+    cm=ad.locator('#list details.card:has-text("@camilla")'); cm.locator("[data-fam]").uncheck(); ad.wait_for_timeout(500); cm=ad.locator('#list details.card:has-text("@camilla")')
+    ok(not cm.locator("[data-fam]").is_checked() and not cm.locator("[data-away]").is_checked(),"leaving the family also clears 'Spiser normalt ikke med'")
+    cm.locator("[data-away]").check(); ad.wait_for_timeout(500); cm=ad.locator('#list details.card:has-text("@camilla")')
+    ok(cm.locator("[data-fam]").is_checked() and cm.locator("[data-away]").is_checked(),"ticking 'Spiser normalt ikke med' adds the person to the family")
+    cm.locator("[data-away]").uncheck(); ad.wait_for_timeout(500)
     me=[u for u in us if u["admin"]][0]; ra=ad.locator(f'#list details.card[data-id="{me["id"]}"]'); ra.locator("summary").click(); ad.wait_for_timeout(150)
     ok(ra.locator('[data-rn="name"]').is_visible() and ra.locator('[data-rn="username"]').is_visible(),"the administrator can rename themselves too")
     ad.set_viewport_size({"width":390,"height":844}); ad.evaluate("scrollTo(0,0)"); ad.screenshot(path="/tmp/admin-light.png")
