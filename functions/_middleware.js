@@ -89,6 +89,10 @@ async function schema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS recipes(id TEXT PRIMARY KEY, data TEXT, hidden INTEGER DEFAULT 0, custom INTEGER DEFAULT 0, by TEXT, at INTEGER)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS watch(id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, term TEXT NOT NULL, max REAL, at INTEGER)`),
   ]);
+  // Added later: users.away = "normally not eating with us"; attend.inn = 1 marks a day such a person does eat with us
+  for (const q of [`ALTER TABLE users ADD COLUMN away INTEGER DEFAULT 0`, `ALTER TABLE attend ADD COLUMN inn INTEGER DEFAULT 0`]) {
+    try { await db.prepare(q).run(); } catch (e) { /* column exists */ }
+  }
   ready = true;
 }
 
@@ -139,7 +143,7 @@ async function state(db, u) {
   const [fam, rt, at, pl, ex, hs, wa, rc] = await Promise.all([
     famNames(db),
     db.prepare(`SELECT meal, name, score FROM ratings`).all(),
-    db.prepare(`SELECT week, day, name FROM attend WHERE at > ?`).bind(now() - 40 * 86400).all(),
+    db.prepare(`SELECT week, day, name, inn FROM attend WHERE at > ?`).bind(now() - 40 * 86400).all(),
     db.prepare(`SELECT week, data FROM plans WHERE at > ? ORDER BY at DESC LIMIT 4`).bind(now() - 60 * 86400).all(),
     db.prepare(`SELECT id, text, by FROM extras ORDER BY id`).all(),
     db.prepare(`SELECT label FROM hist WHERE n > 0 ORDER BY n DESC, last DESC LIMIT 14`).all(),
@@ -153,11 +157,12 @@ async function state(db, u) {
   }
   const avg = {};
   for (const r of rt.results) { const a = avg[r.meal] = avg[r.meal] || [0, 0]; a[0] += r.score; a[1]++; }
-  const attend = {};
-  for (const r of at.results) { const w = attend[r.week] = attend[r.week] || {}; (w[r.day] = w[r.day] || []).push(r.name); }
+  const attend = {}, attin = {};
+  for (const r of at.results) { const m = r.inn ? attin : attend, w = m[r.week] = m[r.week] || {}; (w[r.day] = w[r.day] || []).push(r.name); }
+  const away = (await db.prepare(`SELECT name FROM users WHERE fam = 1 AND away = 1`).all()).results.map(x => x.name);
   const plans = {};
   for (const r of pl.results) { try { plans[r.week] = JSON.parse(r.data); } catch (e) {} }
-  return { me: { name: u.name, admin: !!u.admin, p }, fam, scores, avg, attend, plans, extras: ex.results, quick: hs.results.map(x => x.label), watch: p.watch ? wa.results : [],
+  return { me: { name: u.name, admin: !!u.admin, p }, fam, away, attin, scores, avg, attend, plans, extras: ex.results, quick: hs.results.map(x => x.label), watch: p.watch ? wa.results : [],
     recipes: rc.results.map(x => { let d = null; try { d = x.data ? JSON.parse(x.data) : null; } catch (e) {} return { id: x.id, d, hidden: !!x.hidden, gone: x.hidden === 2, custom: !!x.custom }; }) };
 }
 
@@ -257,8 +262,11 @@ async function api(req, env, path, u) {
     const name = clean(body.name, 20), week = +body.week, day = +body.day;
     if (!(week >= 1 && week <= 53 && day >= 0 && day <= 6)) return err("Ukendt dag.");
     if (!(u.admin || (p.attend && name === u.name))) return err("Du må ikke ændre det for andre.", 403);
-    if (!(await db.prepare(`SELECT 1 AS x FROM users WHERE name = ?`).bind(name).first())) return err("Ukendt person.");
-    if (body.out) await db.prepare(`INSERT OR REPLACE INTO attend(week, day, name, at) VALUES(?, ?, ?, ?)`).bind(week, day, name, now()).run();
+    const who = await db.prepare(`SELECT away FROM users WHERE name = ?`).bind(name).first();
+    if (!who) return err("Ukendt person.");
+    // Someone who normally doesn't eat with us is stored the other way round: a row = eats with us that day
+    const row = who.away ? !body.out : !!body.out;
+    if (row) await db.prepare(`INSERT OR REPLACE INTO attend(week, day, name, at, inn) VALUES(?, ?, ?, ?, ?)`).bind(week, day, name, now(), who.away ? 1 : 0).run();
     else await db.prepare(`DELETE FROM attend WHERE week = ? AND day = ? AND name = ?`).bind(week, day, name).run();
     await db.prepare(`DELETE FROM attend WHERE at < ?`).bind(now() - 40 * 86400).run();
     return json(await state(db, u));
@@ -377,8 +385,8 @@ async function api(req, env, path, u) {
   if (!u.admin) return err("Kun for administratoren.", 403);
   const host = new URL(req.url).origin;
   const listUsers = async () => {
-    const r = await db.prepare(`SELECT id, name, username, admin, perms, fam, pw IS NOT NULL AS active, invite_exp, last_seen FROM users ORDER BY admin DESC, id`).all();
-    return r.results.map(x => ({ id: x.id, name: x.name, username: x.username, admin: !!x.admin, fam: !!x.fam, active: !!x.active, invited: !!x.invite_exp && x.invite_exp > now(), last_seen: x.last_seen, p: perms(x) }));
+    const r = await db.prepare(`SELECT id, name, username, admin, perms, fam, away, pw IS NOT NULL AS active, invite_exp, last_seen FROM users ORDER BY admin DESC, id`).all();
+    return r.results.map(x => ({ id: x.id, name: x.name, username: x.username, admin: !!x.admin, fam: !!x.fam, away: !!x.away, active: !!x.active, invited: !!x.invite_exp && x.invite_exp > now(), last_seen: x.last_seen, p: perms(x) }));
   };
   const invite = async id => {
     const t = rnd(24);
@@ -392,8 +400,8 @@ async function api(req, env, path, u) {
       if (!okUser(username)) return err("Brugernavnet må kun have små bogstaver, tal, punktum og bindestreg (2–30 tegn).");
       const dup = await db.prepare(`SELECT name, username FROM users WHERE name = ? OR username = ?`).bind(name, username).first();
       if (dup) return err(dup.name === name ? "Navnet er allerede brugt." : "Brugernavnet er allerede brugt.");
-      const r = await db.prepare(`INSERT INTO users(name, username, admin, perms, fam, created) VALUES(?, ?, 0, ?, ?, ?)`)
-        .bind(name, username, JSON.stringify(normPerms(body.p || DEF_PERMS)), body.fam === false ? 0 : 1, now()).run();
+      const r = await db.prepare(`INSERT INTO users(name, username, admin, perms, fam, away, created) VALUES(?, ?, 0, ?, ?, ?, ?)`)
+        .bind(name, username, JSON.stringify(normPerms(body.p || DEF_PERMS)), body.fam === false ? 0 : 1, body.away ? 1 : 0, now()).run();
       const link = await invite(r.meta.last_row_id);
       return json({ users: await listUsers(), link, id: r.meta.last_row_id });
     }
@@ -411,6 +419,11 @@ async function api(req, env, path, u) {
     let link = null;
     if (body.p && !t.admin) await db.prepare(`UPDATE users SET perms = ? WHERE id = ?`).bind(JSON.stringify(normPerms(body.p)), id).run();
     if (body.fam != null) await db.prepare(`UPDATE users SET fam = ? WHERE id = ?`).bind(body.fam ? 1 : 0, id).run();
+    if (body.away != null) {
+      await db.prepare(`UPDATE users SET away = ? WHERE id = ?`).bind(body.away ? 1 : 0, id).run();
+      const nm = (await db.prepare(`SELECT name FROM users WHERE id = ?`).bind(id).first() || {}).name;
+      if (nm) await db.prepare(`DELETE FROM attend WHERE name = ?`).bind(nm).run(); // old marks meant the opposite
+    }
     if (body.reinvite && !t.admin) link = await invite(id);
     if (body.logout) await db.prepare(`DELETE FROM sessions WHERE uid = ?`).bind(id).run();
     return json({ users: await listUsers(), link });

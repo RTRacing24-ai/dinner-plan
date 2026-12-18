@@ -570,7 +570,10 @@ if(CF0){applyRecipes(CF0.recipes);
  // the plan saved on this phone may use the family's own dishes, which weren't known when it was first read
  try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&v.meal&&v.meal.length===7&&v.meal.some(id=>!BASESET.has(id))&&v.meal.every(id=>byId[id])){S=Object.assign(clone(DEF),v);S.tg=Object.assign(clone(DEF.tg),v.tg||{});S.use=Object.assign(clone(DEF.use),v.use||{})}}catch(e){}}
 async function cfPost(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-MP":"1"},body:JSON.stringify(body),credentials:"same-origin",cache:"no-store"});let j={};try{j=await r.json()}catch(e){}if(r.status===401){location.replace("/login");throw new Error("Du er logget ud.")}if(!r.ok){const er=new Error(j.error||("fejl "+r.status));er.status=r.status;throw er}return j}
-function cfApply(st){if(!CF0||!st||!st.me)return;if(st.recipes&&JSON.stringify(st.recipes)!==JSON.stringify(CF0.recipes||[]))applyRecipes(st.recipes);Object.assign(CF0,st);RT=st.scores||{};AVG=st.avg||{};if(Array.isArray(st.fam)&&st.fam.length)FAM=st.fam.slice();AT={week:WEEK,out:(st.attend||{})[WEEK]||{}};EXTRAS=st.extras||[]}
+// Who is out each day this week: marked out, plus those who normally don't eat with us unless marked in
+function cfOut(st){const o={},b=(st.attend||{})[WEEK]||{},inn=(st.attin||{})[WEEK]||{},aw=st.away||[];
+ for(let d=0;d<7;d++){const s=new Set(b[d]||[]);for(const n of aw)if(!(inn[d]||[]).includes(n))s.add(n);if(s.size)o[d]=[...s]}return o}
+function cfApply(st){if(!CF0||!st||!st.me)return;if(st.recipes&&JSON.stringify(st.recipes)!==JSON.stringify(CF0.recipes||[]))applyRecipes(st.recipes);Object.assign(CF0,st);RT=st.scores||{};AVG=st.avg||{};if(Array.isArray(st.fam)&&st.fam.length)FAM=st.fam.slice();AT={week:WEEK,out:cfOut(st)};EXTRAS=st.extras||[]}
 async function cfRefresh(){if(!CF0)return;try{const r=await fetch("/api/state",{cache:"no-store",credentials:"same-origin"});if(r.status===401){location.replace("/login");return}if(r.ok)cfApply(await r.json())}catch(e){}}
 function takeJoin(str){
  const m=/join=([A-Za-z0-9_\-]+)/.exec(str||"");if(!m)return false;
@@ -625,7 +628,7 @@ async function rateMeal(id,n){
 }
 document.getElementById("rater").onchange=e=>{RATER=e.target.value;try{localStorage.setItem("dinnerplan-rater",RATER)}catch(x){}if(LASTA)renderRows(LASTA)};
 // ---- Who eats with us: everyone is in by default; attend.json lists who is out per day this week
-let AT=CF0?{week:WEEK,out:(CF0.attend||{})[WEEK]||{}}:{week:0,out:{}},atSha=null;
+let AT=CF0?{week:WEEK,out:cfOut(CF0)}:{week:0,out:{}},atSha=null;
 const outL=i=>AT.week===WEEK?(AT.out[i]||[]).filter(n=>FAM.includes(n)):[];
 const outN=i=>outL(i).length;
 // People for a day: the planned number, but never more than the family members still eating.

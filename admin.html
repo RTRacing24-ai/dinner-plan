@@ -104,9 +104,9 @@ const SEE=[["price","Priser og butikssammenligning"],["mac","Makroer"],["extra",
 const DEF={rate:1,attend:1,edit:0,recipes:0,shop:1,add:1,watch:1,price:1,mac:1,extra:1,others:0};
 let U=[];
 async function call(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json","X-MP":"1"}:{},body:body?JSON.stringify(body):undefined,cache:"no-store",credentials:"same-origin"});let j={};try{j=await r.json()}catch(e){}if(r.status===401){location.replace("/login");throw new Error("Log ind igen.")}if(!r.ok)throw new Error(j.error||("Fejl "+r.status));return j}
-function permHTML(p,id,dis,fam){
+function permHTML(p,id,dis,fam,away){
  const ck=(k,l)=>`<label class="ck"><input type="checkbox" data-p="${k}" data-u="${id}"${p[k]?" checked":""}${dis?" disabled":""}><span>${l}</span></label>`;
- return `<h4>Kan gøre</h4>${DO.map(([k,l])=>ck(k,l)).join("")}<h4>Kan se</h4>${SEE.map(([k,l])=>ck(k,l)).join("")}<h4>Familien</h4><label class="ck"><input type="checkbox" data-fam="${id}"${fam?" checked":""}><span>Tæller med i familien (vises ved "Spiser med" og stjerner)</span></label>`}
+ return `<h4>Kan gøre</h4>${DO.map(([k,l])=>ck(k,l)).join("")}<h4>Kan se</h4>${SEE.map(([k,l])=>ck(k,l)).join("")}<h4>Familien</h4><label class="ck"><input type="checkbox" data-fam="${id}"${fam?" checked":""}><span>Tæller med i familien (vises ved "Spiser med" og stjerner)</span></label><label class="ck"><input type="checkbox" data-away="${id}"${away?" checked":""}><span>Spiser normalt ikke med (meldes til den dag, personen spiser med)</span></label>`}
 const ago=t=>{if(!t)return"";const s=Date.now()/1000-t;if(s<3600)return"for lidt siden";if(s<86400)return`for ${Math.round(s/3600)} t siden`;const d=Math.round(s/86400);return d===1?"i går":`for ${d} dage siden`};
 function status(u){
  if(u.admin)return `<b class="ok">Administrator</b> · kan alt`;
@@ -115,17 +115,18 @@ function status(u){
 function linkHTML(name,link){return `<div class="link"><p>Send dette link til <b>${esc(name)}</b>. Det virker én gang i 14 dage. Bed personen åbne det i madplan-appen eller i Safari.</p><span>${esc(link)}</span><div class="acts"><button class="b p" type="button" data-share="${esc(link)}" data-n="${esc(name)}">Del link</button><button class="b" type="button" data-copy="${esc(link)}">Kopiér</button></div></div>`}
 function render(links={}){
  $("list").innerHTML=U.map(u=>`<div class="card" data-id="${u.id}"><h3>${esc(u.name)} <small>@${esc(u.username)}</small></h3><p class="st">${status(u)}</p>
-  <div class="grp">${permHTML(u.p,u.id,u.admin,u.fam)}</div>
+  <div class="grp">${permHTML(u.p,u.id,u.admin,u.fam,u.away)}</div>
   ${u.admin?`<p class="lock">Administratoren kan altid alt.</p>`:`<div class="acts"><button class="b" type="button" data-re="${u.id}">${u.active?"Nyt link (glemt adgangskode)":"Nyt invitationslink"}</button>${u.active?`<button class="b" type="button" data-lo="${u.id}">Log ud på alle enheder</button>`:""}<button class="b d" type="button" data-del="${u.id}">Slet bruger</button></div>`}
   <p class="msg" role="status"></p>${links[u.id]?linkHTML(u.name,links[u.id]):""}</div>`).join("")||`<p class="st">Ingen brugere endnu.</p>`}
 async function load(){try{U=(await call("/api/admin/users")).users;render()}catch(e){$("list").innerHTML=`<p class="msg bad">${esc(e.message)}</p>`}}
-$("nPerms").innerHTML=permHTML(DEF,"new",false,true).replace(/data-u="new"/g,"").replace(/data-fam="new"/,'id="nFam"');
+$("nPerms").innerHTML=permHTML(DEF,"new",false,true).replace(/data-u="new"/g,"").replace(/data-fam="new"/,'id="nFam"').replace(/data-away="new"/,'id="nAway"');
 const msgOf=el=>el.closest(".card").querySelector(".msg");
 $("list").addEventListener("change",async e=>{
  const c=e.target;const card=c.closest(".card");if(!card)return;const id=+card.dataset.id;const m=msgOf(c);
  try{
   if(c.dataset.p){const p={};card.querySelectorAll("[data-p]").forEach(x=>p[x.dataset.p]=x.checked?1:0);U=(await call("/api/admin/user",{id,p})).users}
   else if(c.dataset.fam!=null){U=(await call("/api/admin/user",{id,fam:c.checked})).users}
+  else if(c.dataset.away!=null){U=(await call("/api/admin/user",{id,away:c.checked})).users}
   m.className="msg";m.textContent="✓ Gemt";setTimeout(()=>{if(m.textContent==="✓ Gemt")m.textContent=""},2500)
  }catch(err){m.className="msg bad";m.textContent=err.message;c.checked=!c.checked}});
 $("list").addEventListener("click",async e=>{
@@ -146,7 +147,7 @@ $("nf").addEventListener("click",e=>{const b=e.target.closest("[data-share],[dat
 $("nf").onsubmit=async e=>{e.preventDefault();const p={};$("nPerms").querySelectorAll("[data-p]").forEach(x=>p[x.dataset.p]=x.checked?1:0);
  const name=$("nName").value.trim(),username=$("nUser").value.trim().toLowerCase();
  $("nMsg").className="msg";$("nMsg").textContent="Opretter…";$("nLink").innerHTML="";
- try{const j=await call("/api/admin/users",{create:1,name,username,p,fam:$("nFam").checked});U=j.users;render();$("nMsg").textContent=`✓ ${name} er oprettet.`;$("nLink").innerHTML=linkHTML(name,j.link);$("nName").value="";$("nUser").value=""}
+ try{const j=await call("/api/admin/users",{create:1,name,username,p,fam:$("nFam").checked,away:$("nAway").checked});U=j.users;render();$("nMsg").textContent=`✓ ${name} er oprettet.`;$("nLink").innerHTML=linkHTML(name,j.link);$("nName").value="";$("nUser").value=""}
  catch(err){$("nMsg").className="msg bad";$("nMsg").textContent=err.message}};
 $("imp").onclick=async()=>{const m=$("iMsg");m.className="msg";m.textContent="Henter…";
  try{const j=await call("/api/admin/import",{go:1});m.textContent=j.found.ratings||j.found.attend?`✓ Hentet ${j.ratings} stjerner og ${j.attend} "Spiser med"-afmeldinger.`:"Kunne ikke finde data på GitHub."}catch(err){m.className="msg bad";m.textContent=err.message}};
