@@ -46,7 +46,7 @@ jobs:
               git commit -q --no-edit
             fi
             git push -q origin main
-            gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" >/dev/null || true
+            gh api -X POST "repos/${GITHUB_REPOSITORY:-x}/pages/builds" >/dev/null || true
             echo "main er nu uge $NW."
           fi
           git push -q origin --delete naeste || true
