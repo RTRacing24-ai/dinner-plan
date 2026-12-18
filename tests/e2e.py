@@ -6,12 +6,17 @@ errs=[]
 def watch(pg,tag):
     pg.on("pageerror",lambda e:errs.append(f"{tag}: {e}"))
     pg.on("console",lambda m:errs.append(f"{tag} console: {m.text}") if m.type=="error" and "fonts.g" not in m.text and "Failed to load resource" not in m.text else None)
+def openall(pg): pg.evaluate("for(let i=0;i<7;i++){const b=document.querySelector('#rows .csum[data-cs=\"'+i+'\"]');if(b&&b.getAttribute('aria-expanded')==='false')b.click()}")
 def ok(c,msg):
     print(("PASS " if c else "FAIL ")+msg)
     if not c: ok.fail+=1
 ok.fail=0
 with sync_playwright() as p:
     br=p.chromium.launch()
+    _nc=br.new_context
+    def _ctx(**kw):
+        c=_nc(**kw); c.add_init_script("try{sessionStorage.setItem('mp-open','[0,1,2,3,4,5,6]')}catch(e){}"); return c
+    br.new_context=_ctx
     # 1 admin setup
     a=br.new_context(viewport={"width":390,"height":844}); pa=a.new_page(); watch(pa,"admin")
     pa.route(re.compile(r"fonts\.(googleapis|gstatic)"),lambda r:r.abort())
@@ -19,6 +24,7 @@ with sync_playwright() as p:
     ok(pa.locator("#h").inner_text()=="Opret administrator","setup mode on first visit")
     pa.fill("#name","RTJ"); pa.fill("#user","rtj"); pa.fill("#pw",PW); pa.fill("#pw2",PW); pa.click("#go")
     pa.wait_for_url(B+"/"); pa.wait_for_timeout(800)
+    pa.wait_for_timeout(600); openall(pa)
     cls=pa.evaluate("document.documentElement.className")
     ok("cf" in cls and "cfadm" in cls and "seeall" in cls and " ro" not in " "+cls,"admin classes: "+cls)
     pa.click('.tabbar [data-v="mere"]'); pa.wait_for_timeout(250); ok(pa.locator("#cfAdmin").is_visible(),"admin button visible")
@@ -73,7 +79,7 @@ with sync_playwright() as p:
     pt.evaluate("localStorage.setItem('dinnerplan-showshop','1');localStorage.setItem('dinnerplan-showprices','1');localStorage.setItem('dinnerplan-showmacros','1')");pt.reload();pt.wait_for_timeout(700)
     cls=pt.evaluate("document.documentElement.className").split()
     ok(all(x in cls for x in ["nox","noprice","nomac","noshopdo","noadd"]) and "ro" not in cls,"ATJ classes: "+" ".join(cls))
-    ok(pt.locator(".tabs").is_hidden() and pt.locator('.tabbar [data-v="morgen"]').count()==0,"ATJ: breakfast tab hidden")
+    ok(pt.locator(".tabs").is_hidden() and pt.locator('#recSec button[data-sub="b"]').count()==0,"ATJ: no breakfast in Opskrifter")
     pt.click('.tabbar [data-v="indkob"]'); pt.wait_for_timeout(250)
     ok(pt.locator("#xin").count()==0,"ATJ cannot add items")
     ok("Mælk" in pt.locator("#xtra").inner_text() and pt.locator("[data-xdel]").count()==0,"ATJ sees extra but cannot delete")
@@ -87,7 +93,7 @@ with sync_playwright() as p:
     r=pt.request.get(B+"/api/admin/users"); ok(r.status==403,"ATJ admin api blocked")
     pt.goto(B+"/admin"); pt.wait_for_timeout(300); ok(pt.url==B+"/","ATJ redirected away from admin page")
     # 5 admin sees CTJ's rating breakdown + plan change + attendance
-    pa.goto(B+"/"); pa.wait_for_timeout(900); pa.click('.tabbar [data-v="uge"]'); pa.wait_for_timeout(250)
+    pa.goto(B+"/"); pa.wait_for_timeout(900); openall(pa); pa.click('.tabbar [data-v="uge"]'); pa.wait_for_timeout(250)
     sc=pa.evaluate("fetch('/api/state').then(r=>r.json()).then(j=>j.scores)")
     ok((sc.get(mid) or {}).get("CTJ")==4,"admin's data has CTJ's 4 stars on "+mid)
     w=pa.locator("#rows .stars .who"); ok(w.count()>0 and w.first.is_visible(),"admin sees who-rated lines: "+(w.first.inner_text() if w.count() else ""))
@@ -99,7 +105,7 @@ with sync_playwright() as p:
     pa.goto(B+"/admin"); pa.wait_for_timeout(400)
     card=pa.locator('#list .card:has-text("ATJ")'); card.locator('[data-p="price"]').click(); pa.wait_for_timeout(400)
     ok("Gemt" in card.locator(".msg").inner_text(),"rights saved")
-    pt.goto(B+"/"); pt.wait_for_timeout(600); ok("noprice" not in pt.evaluate("document.documentElement.className").split() or pt.evaluate("localStorage.getItem('dinnerplan-showprices')")!="1","ATJ price perm now allowed (switch default off)")
+    pt.goto(B+"/"); pt.wait_for_timeout(600); openall(pt); ok("noprice" not in pt.evaluate("document.documentElement.className").split() or pt.evaluate("localStorage.getItem('dinnerplan-showprices')")!="1","ATJ price perm now allowed (switch default off)")
     pt.click('.tabbar [data-v="mere"]'); pt.wait_for_timeout(250); ok(pt.locator('label[for="showPrice"]').is_visible(),"ATJ price switch visible after rights change")
     # 7 lockout
     x=br.new_context(); px=x.new_page()
@@ -114,7 +120,7 @@ with sync_playwright() as p:
     ok(pc.url.endswith("/login"),"logged out user sent to login")
     pc.fill("#user","ctj"); pc.fill("#pw","nope-nope"); pc.click("#go"); pc.wait_for_timeout(400)
     print("   wrong login msg:",pc.locator("#msg").inner_text())
-    pa.goto(B+"/"); pa.wait_for_timeout(300); pa.screenshot(path="/tmp/madplan-test-admin_home.png",full_page=False)
+    pa.goto(B+"/"); pa.wait_for_timeout(300); openall(pa); pa.screenshot(path="/tmp/madplan-test-admin_home.png",full_page=False)
     pt.goto(B+"/#shop"); pt.wait_for_timeout(400); pt.click('.tabbar [data-v="indkob"]'); pt.wait_for_timeout(250); pt.locator("#xtra").scroll_into_view_if_needed(); pt.screenshot(path="/tmp/madplan-test-atj_shop.png")
     pa.goto(B+"/admin"); pa.wait_for_timeout(400); pa.screenshot(path="/tmp/madplan-test-admin_page.png",full_page=True)
     br.close()
