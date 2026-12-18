@@ -212,7 +212,7 @@ tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
 </style>
 <section class="band cmp" id="compare">
  <div class="wrap">
-  <h2>Netto, REMA 1000 eller BilkaToGo?</h2>
+  <h2>Hvor skal I handle?</h2>
   <p class="verdict" id="verdict"></p>
   <div class="boards" id="boards"></div>
   <div class="knobs">
@@ -244,6 +244,9 @@ tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
 .col.netto h3{background:var(--netto);color:#2a2200}
 .col.rema h3{background:var(--rema);color:#fff}
 .col.bilka h3{background:var(--bilka);color:#04263d}
+.col.foetex h3,.tag.foetex{background:#00205b;color:#fff}.col.lidl h3,.tag.lidl{background:#0050aa;color:#fff200}.col.coop365 h3,.tag.coop365{background:#01aa46;color:#fff}
+.col.kvickly h3,.tag.kvickly,.col.superbrugsen h3,.tag.superbrugsen,.col.daglibrugsen h3,.tag.daglibrugsen,.col.spar h3,.tag.spar,.col.meny h3,.tag.meny,.col.lovbjerg h3,.tag.lovbjerg,.col.minkobmand h3,.tag.minkobmand,.col.abc h3,.tag.abc{background:#c31314;color:#fff}
+.board.foetex{border-color:#00205b}.board.lidl{border-color:#0050aa}.board.coop365{border-color:#01aa46}.board.kvickly,.board.superbrugsen,.board.daglibrugsen,.board.spar,.board.meny,.board.lovbjerg,.board.minkobmand,.board.abc{border-color:#c31314}
 .col h3 small{font-size:14px;font-weight:500;letter-spacing:0;opacity:.85;display:block;margin-top:4px}
 .col ul{list-style:none;margin:0;padding:4px 0}
 .col li label{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;padding:9px 16px;align-items:start;cursor:pointer}
@@ -278,6 +281,11 @@ tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
 {
 const SN={netto:"Netto",rema:"REMA 1000",bilka:"BilkaToGo"};
 const ST=["netto","rema","bilka"];
+// Offers from the other grocery chains with a store in Aalborg (filled by the Sunday update):
+// XO[store][ingredientKey]=[label, packSize, price, "o"]. Items a chain has no offer on are priced at REMA's shelf price ("ikke tjekket").
+const XCN={foetex:"Føtex",lidl:"Lidl",coop365:"365discount",kvickly:"Kvickly",superbrugsen:"SuperBrugsen",daglibrugsen:"Dagli'Brugsen",meny:"Meny",spar:"Spar",minkobmand:"Min Købmand",lovbjerg:"Løvbjerg",abc:"ABC Lavpris"};
+const XO={};
+for(const s in XO){if(!ST.includes(s))ST.push(s);SN[s]=XCN[s]||s;const k=document.querySelector('[data-use="bilka"]');if(k&&!document.querySelector(`[data-use="${s}"]`))k.closest("label").parentNode.insertAdjacentHTML("beforeend",`<label class="chk"><input type="checkbox" data-use="${s}"> ${SN[s]}</label>`);const ms=document.getElementById("mainSw");if(ms&&!ms.querySelector(`[data-m="${s}"]`)){ms.insertAdjacentHTML("beforeend",`<button type="button" data-m="${s}" aria-pressed="false">${SN[s]}</button>`)}}
 const SRCH={rema:"https://shop.rema1000.dk/soeg?q=",bilka:"https://www.bilkatogo.dk/s/?query="};
 // BilkaToGo prices, bilkatogo.dk 6 Dec 2026, meat/fish spot-checked 13 Dec (not logged in)
 const BK={gris:["Hakket grisekød 8-12%, 500 g",500,27.95,"r"],okse:["Hakket oksekød 4-7%, 350 g",350,44.95,"r"],kyl:["Salling kyllingebrystfilet, 650 g",650,64.95,"r"],morb:["Mørbrad af gris, 1 kg",1000,135,"r"],flaesk:["Flæsk i skiver, 1,2 kg",1200,135,"r"],kot:["Koteletter, 400 g",400,39.95,"r"],med:["Medister, 500 g",500,27.95,"r"],steg:["Flæskesteg, 4,2 kg",4200,79,"r"],and:["Salling andebryst, 160 g",160,24.95,"r"],fisk:["Salling panerede fisk, 400 g",400,26,"r"],laks:["Skagen food laksestykke, 600 g",600,99,"r"],underl:["Kyllingelårfilet u. skind, 700 g",700,64.95,"r"],rodsp:["Rødspættefileter, 225 g",225,49,"r"],bacon:["Salling bacon i skiver, 300 g",300,19.95,"r"],aeg:["Dava skrabeæg, 15 stk",15,26,"r"],smor:["Egelykke smør, 200 g",200,9.95,"r"],kart:["Samsø kartofler, 1,5 kg",1500,20,"r"],rodk:["Samsø syltet rødkål, 690 g",690,14.95,"r"],log:["Løg, 1 kg (ca. 8 stk)",8,12,"r"],rodfr:["Blandede rodfrugter øko, 1,3 kg",1300,18,"r"],tom:["Tomater, 500 g",500,16,"r"],gul:["Orangerødder, 200 g",200,9,"r"],salat:["Icebergsalat, 1 stk",1,13,"r"],gronk:["Grønkål øko, 400 g",400,20,"r"],champ:["Champignon, 250 g",250,16,"r"],persille:["Persille, 1 bundt",1,10,"r"],dild:["Dild, 1 bundt",1,10,"r"],purlog:["Purløg, 1 bundt",1,10,"r"],citron:["Citron, 1 stk",1,5,"r"],flkart:["Salling flødekartofler, 700 g",700,18,"r"],flode:["Arla madlavningsfløde 8%, 250 ml",2.5,13.95,"r"],maelk:["Salling letmælk, 1 l",10,11.05,"r"],mozz:["Fellino mozzarella, 125 g",1,7.95,"r"],fraiche:["Arla fraiche 13%, 200 g",200,13.75,"r"],boller:["Hatting brioche burgerboller, 300 g (ca. 4 stk)",4,18,"r"],rugbrod:["Kohberg solsikkerugbrød, 750 g (ca. 20 skiver)",20,22.5,"r"],remo:["Salling remoulade, 400 g",1,12.12,"r"],sauce:["Salling brun sauce, 390 ml",1,16.75,"r"],hkyl:["Rose hakket kylling 7-10%, 1 kg",1000,39,"o"],skinke:["Slagteren hakket grisekød 4-7%, 400 g",400,29.95,"r"],sej:["Alaska sej loin (frost), 400 g",400,49,"r"],broc:["Broccolibuketter øko, 400 g",400,13.95,"r"],spinat:["Salling hakket spinat, 900 g",900,15.95,"r"],parm:["Zanetti Grana Padano, 200 g",200,38,"r"],tortilla:["Salling tortillas, 370 g (ca. 8 stk)",8,10.95,"r"],kidney:["Røde kidneybønner, 240 g",240,7.15,"r"],kikaert:["Kikærter øko, 240 g",240,7,"r"],htom:["Hakkede tomater, 400 g",400,6.95,"r"],majs:["Majs, 285 g",285,7.95,"r"],pasta:["Penne rigate, 500 g",500,8.72,"r"],chutney:["Salling mangochutney, 370 g",1,21,"r"],schili:["Santa Maria sød chilisauce, 200 ml",1,16,"o"],taco:["Salling taco-krydderi, 40 g",1,6,"r"],hytte:["Salling hytteost 1,5%, 450 g",450,21.94,"r"],skyr:["Salling skyr naturel, 1 kg",1000,19.95,"r"],cheddar:["Salling revet cheddar, 150 g",150,16,"r"],peber:["Rød peberfrugt, 1 stk",1,9,"r"],ketch:["Heinz ketchup, 460 g",1,15,"r"],vin:["Svansø dijon vinaigrette, 300 ml",1,20,"r"],mel:["Hvedemel, 2 kg",2000,9.95,"r"],pizdej:["Salling pizzadej, 400 g",400,10.95,"r"],passata:["Salling passata, 500 g",500,8.69,"r"],ris:["Jasminris, 1 kg",1000,16.52,"r"],karry:["Karry, 90 g",1,6,"r"],paprika:["Sød paprika, 100 g",1,6.75,"r"],rasp:["Salling rasp, 500 g",500,7.5,"r"],sennep:["Salling sennep, 400 g",1,9.25,"r"],bouillon:["Salling bouillon, 100 g",1,5.5,"r"]};
@@ -453,7 +461,7 @@ const kr0=n=>Math.round(n)+" kr";
 const dk=n=>String(Math.round(n*10)/10).replace(".",",");
 const fmtQ=(q,u)=>u==="g"?(q>=1000?dk(q/1000)+" kg":Math.round(q)+" g"):u==="dl"?dk(q)+" dl":u==="pk"?"":dk(Math.ceil(q*4)/4)+" "+u;
 // product for a store; Netto falls back to REMA's product, marked unchecked
-const prod=(k,s)=>{const it=IT[k];if(s==="rema")return{p:it[4],chk:1};if(s==="bilka")return BK[k]?{p:BK[k],chk:1}:{p:it[4],chk:0};return it[3]?{p:it[3],chk:1}:{p:it[4],chk:0}};
+const prod=(k,s)=>{const it=IT[k];if(s==="rema")return{p:it[4],chk:1};if(XO[s])return XO[s][k]?{p:XO[s][k],chk:1}:{p:it[4],chk:0};if(s==="bilka")return BK[k]?{p:BK[k],chk:1}:{p:it[4],chk:0};return it[3]?{p:it[3],chk:1}:{p:it[4],chk:0}};
 const buy=(p,q)=>{const[l,size,price,f]=p;if(f==="l"){return{n:q/size,cost:q/size*price,loose:1}}const n=Math.max(1,Math.ceil(q/size-1e-9));return{n,cost:n*price}};
 
 function need(){
@@ -462,8 +470,8 @@ function need(){
  return agg;
 }
 function analyse(){
- const agg=need(),rows=[],tot={netto:0,rema:0,bilka:0};
- let used=ST.filter(x=>S.use[x]);if(!used.length)used=ST.slice();
+ const agg=need(),rows=[],tot=Object.fromEntries(ST.map(x=>[x,0]));
+ let used=ST.filter(x=>S.use[x]!==0&&S.use[x]!==false);if(!used.length)used=ST.slice();
  for(const k in agg){
   if(S.pantry&&IT[k][2])continue;
   const q=agg[k],P={},b={};
@@ -659,7 +667,7 @@ function renderCompare(A){
  document.getElementById("verdict").innerHTML=v;
  document.getElementById("thV").textContent=S.th+" kr";
  document.querySelectorAll("#mainSw button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===S.main)));
- document.querySelectorAll("[data-use]").forEach(c=>c.checked=!!S.use[c.dataset.use]);
+ document.querySelectorAll("[data-use]").forEach(c=>c.checked=S.use[c.dataset.use]!==0&&S.use[c.dataset.use]!==false);
  document.getElementById("pantry").checked=!!S.pantry;
  document.getElementById("thead").innerHTML=`<tr><th>Vare</th><th class="r">Du skal bruge</th>${A.used.map(x=>`<th class="r">${SN[x]}</th>`).join("")}<th>Køb i</th></tr>`;
  const cell=(b,P,best,lab)=>`<td class="r${best?" best":""}" data-l="${lab}"><span class="num">${P.chk?"":"≈ "}${kr(b.cost)}</span><span class="sub">${P.chk?`${b.loose?"":b.n+" × "}${esc(P.p[0])}${P.p[3]==="o"?" (tilbud)":""}`:"ikke tjekket, REMA-pris"}</span></td>`;
@@ -676,7 +684,7 @@ const byArea=list=>AREAS.flatMap(a=>list.filter(x=>areaOf(x.k)===a));
 const colsEl=document.getElementById("cols");
 let LAST=null;
 function renderList(A){
- const g={netto:[],rema:[],bilka:[]};
+ const g=Object.fromEntries(ST.map(x=>[x,[]]));
  for(const r of A.rows){const b=r.b[r.at],P=r.P[r.at].p;g[r.at].push({k:r.k,name:IT[r.k][0],pack:P[0],n:b.n,loose:b.loose,q:fmtQ(r.q,IT[r.k][1]),cost:b.cost})}
  const order=[A.main,...A.stops].filter(s=>g[s].length);LAST={g,order};
  document.getElementById("shopSub").textContent=order.length>1?`Hovedindkøb i ${SN[A.main]}, plus ${order.slice(1).map(x=>SN[x]).join(" og ")}, hvor det sparer mere end ${S.th} kr.`:`Ét indkøb i ${SN[A.main]} dækker det hele.`;
