@@ -51,7 +51,7 @@ with sync_playwright() as p:
     # colours: the week strip in the header and a protein label on every planned day
     th=lambda: pg.evaluate("document.documentElement.dataset.theme||'auto'")
     ok(th()=="auto" and pg.locator("#thBtn").is_visible(),"theme follows the phone by default, with a switch in the header")
-    pg.click("#thBtn"); pg.wait_for_timeout(200); ok(th()=="dark" and pg.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(15, 20, 18)","header switch: dark mode")
+    pg.click("#thBtn"); pg.wait_for_timeout(200); ok(th()=="dark" and pg.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(17, 15, 19)","header switch: dark mode")
     pg.reload(); pg.wait_for_timeout(800); ok(th()=="dark","dark mode is remembered on this phone")
     view(pg,"mere"); pg.click('#thSeg [data-th="light"]'); pg.wait_for_timeout(200); ok(th()=="light" and pg.locator('#thSeg [data-th="light"]').get_attribute("aria-selected")=="true","Mere → Udseende: Lys")
     pg.click('#thSeg [data-th="auto"]'); pg.wait_for_timeout(200); ok(th()=="auto","Mere → Udseende: Automatisk"); view(pg,"uge")
