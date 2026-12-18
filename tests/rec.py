@@ -91,8 +91,18 @@ with sync_playwright() as p:
     was=cd.locator('[data-p="mac"]').is_checked(); cd.locator('[data-p="mac"]').click(); ad.wait_for_timeout(600); cd=ad.locator('#list details.card:has-text("CTJ")')
     ok(cd.get_attribute("open") is not None and cd.locator('[data-p="mac"]').is_checked()!=was and "Gemt" in cd.locator(".msg").inner_text(),"changing a right saves at once and keeps the card open")
     cd.locator('[data-p="mac"]').click(); ad.wait_for_timeout(500)
+    # rename: stars follow the new name; a taken name is refused
+    cd=ad.locator('#list details.card:has-text("CTJ")'); cd.locator('[data-rn="name"]').fill("FTJ"); cd.locator("[data-ren]").click(); ad.wait_for_timeout(500)
+    ok("allerede brugt" in ad.locator('#list details.card:has-text("@ctj") .msg').inner_text(),"renaming to a taken name is refused")
+    cd=ad.locator('#list details.card:has-text("@ctj")'); cd.locator('[data-rn="name"]').fill("CAM"); cd.locator('[data-rn="username"]').fill("camilla"); cd.locator("[data-ren]").click(); ad.wait_for_timeout(600)
+    us=ad.evaluate("fetch('/api/admin/users').then(r=>r.json())")["users"]; cu=[u for u in us if u["username"]=="camilla"]
+    ok(len(cu)==1 and cu[0]["name"]=="CAM" and "Gemt" in ad.locator('#list details.card:has-text("@camilla") .msg').inner_text(),"name and username changed")
+    st=ad.evaluate("fetch('/api/state').then(r=>r.json())"); names=[n for w in (st.get("attend") or {}).values() for d in w.values() for n in d]
+    ok("CAM" in names and "CTJ" not in names and "CAM" in st["fam"] and "CTJ" not in st["fam"],"'Spiser med' and the family list follow the new name")
+    me=[u for u in us if u["admin"]][0]; ra=ad.locator(f'#list details.card[data-id="{me["id"]}"]'); ra.locator("summary").click(); ad.wait_for_timeout(150)
+    ok(ra.locator('[data-rn="name"]').is_visible() and ra.locator('[data-rn="username"]').is_visible(),"the administrator can rename themselves too")
     ad.set_viewport_size({"width":390,"height":844}); ad.evaluate("scrollTo(0,0)"); ad.screenshot(path="/tmp/admin-light.png")
-    ad.evaluate("localStorage.setItem('mp-theme','dark')"); ad.reload(); ad.wait_for_timeout(800); ad.locator('#list details.card:has-text("CTJ") summary').click(); ad.wait_for_timeout(200); ad.screenshot(path="/tmp/admin-dark.png"); ad.evaluate("localStorage.removeItem('mp-theme')"); ad.close()
+    ad.evaluate("localStorage.setItem('mp-theme','dark')"); ad.reload(); ad.wait_for_timeout(800); ad.locator('#list details.card:has-text("@camilla") summary').click(); ad.wait_for_timeout(200); ad.screenshot(path="/tmp/admin-dark.png"); ad.evaluate("localStorage.removeItem('mp-theme')"); ad.close()
     pg.screenshot(path="/tmp/madplan-test-guests.png")
     pg.screenshot(path="/tmp/madplan-test-week.png"); view(pg,"opskrifter"); pg.screenshot(path="/tmp/madplan-test-recipes.png")
     br.close()
