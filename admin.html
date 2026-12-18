@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Administration · Familiens madplan</title>
-<meta name="theme-color" content="#5b1a49">
+<meta name="theme-color" content="#2b2a78">
+<script>try{var t=localStorage.getItem("mp-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -12,31 +13,45 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#141015);--ink:light-dark(#1b1419,#f3eef2);--mute:light-dark(#6d6169,#b3a7b0);--line:light-dark(#e8e1e6,#2d2530);--panel:light-dark(#faf7f9,#1c171d);--plum:#5b1a49;--plumhi:#8e2f73;--ok:light-dark(#1d6b3a,#7fd69c);--bad:light-dark(#a3261b,#ff8f84)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f4fa,#0f0f1c);--ink:light-dark(#17162e,#ecebfa);--mute:light-dark(#5f5d78,#a3a1c0);--line:light-dark(#e4e3f0,#2b2a45);--panel:light-dark(#ffffff,#1a1a2e);--plum:light-dark(#2b2a78,#5552d6);--plumhi:light-dark(#4c47c9,#a9a6ff);--head:light-dark(#2b2a78,#1d1c52);--acc:#b5e853;--soft:light-dark(#e7e6fb,#26254a);--ok:light-dark(#2f7d1f,#b5e853);--bad:light-dark(#a3261b,#ff8f84)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--plum)}
+html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Familjen Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
-header{background:var(--plum);color:#fff;padding:max(env(safe-area-inset-top),22px) 20px 22px}
+header{background:var(--head);color:#fff;padding:max(env(safe-area-inset-top),22px) 20px 24px;border-radius:0 0 26px 26px}
 .w{max-width:760px;margin:0 auto}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.top a,.top button{color:#fff;font-weight:600;text-decoration:none;background:#ffffff22;border:0;border-radius:8px;min-height:40px;padding:0 14px;display:inline-flex;align-items:center;font:inherit;cursor:pointer}
-.kick{margin:14px 0 4px;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#e6bfd9}
+.top a,.top button{color:#fff;font-weight:600;text-decoration:none;background:#ffffff17;border:1px solid #ffffff40;border-radius:999px;min-height:40px;padding:0 14px;display:inline-flex;align-items:center;font:inherit;cursor:pointer}
+.kick{margin:14px 0 4px;font-size:15px;font-weight:600;color:var(--acc)}
 h1{margin:0;font-size:clamp(28px,7vw,40px);line-height:1.08;letter-spacing:-.02em}
-header p{margin:8px 0 0;color:#f0dcea}
+header p{margin:8px 0 0;color:#dcdbf5}
 main{padding:20px 20px 60px}
 h2{font-size:22px;margin:28px 0 10px;letter-spacing:-.01em}
-.card{border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px;background:var(--panel)}
+.card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 12px;background:var(--panel)}
+details.card{padding:0}
+details.card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:64px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"";flex:none;width:9px;height:9px;margin-left:auto;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg) translateY(-3px);transition:transform .15s}
+details.card[open]>summary::after{transform:rotate(-135deg) translateY(-3px)}
+details.card>.body{padding:0 16px 16px;border-top:1px solid var(--line)}
+.av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--soft);color:var(--plumhi)}
+.av.adm{background:var(--plum);color:#fff}
+.sm{display:flex;flex-direction:column;min-width:0}
+.sm b{font-size:18px;line-height:1.2}.sm span{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm .ok{color:var(--ok);font-weight:600}.sm .wait{color:var(--plumhi);font-weight:600}
+.newbtn{width:100%;font:inherit;font-weight:600;min-height:52px;border-radius:16px;border:1.5px dashed var(--plumhi);background:transparent;color:var(--plumhi);cursor:pointer}
+@media (prefers-reduced-motion:reduce){details.card>summary::after{transition:none}}
 .card h3{margin:0;font-size:20px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .card h3 small{font-weight:400;color:var(--mute);font-size:15px}
 .st{font-size:14px;color:var(--mute);margin:2px 0 10px}
 .st b{font-weight:600}.st .ok{color:var(--ok)}.st .wait{color:var(--plumhi)}
 .grp{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
 @media(max-width:560px){.grp{grid-template-columns:1fr}}
-.grp h4{grid-column:1/-1;margin:8px 0 0;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.grp h4{grid-column:1/-1;margin:12px 0 0;font-size:15px;color:var(--mute)}
 .ck{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
-.ck input{width:22px;height:22px;accent-color:var(--plumhi);flex:none}
+.ck input{width:22px;height:22px;accent-color:var(--plum);flex:none}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-button.b{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;min-height:42px;padding:0 14px;cursor:pointer}
+button.b{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;min-height:42px;padding:0 14px;cursor:pointer}
 button.b.p{background:var(--plum);color:#fff;border-color:var(--plum)}
 button.b.d{color:var(--bad)}
 button.b.d.sure{background:var(--bad);color:#fff;border-color:var(--bad)}
@@ -45,8 +60,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--plumhi);outline
 @media(max-width:560px){.f2{grid-template-columns:1fr}}
 label.t{display:grid;gap:4px;font-weight:600}
 label.t small{font-weight:400;color:var(--mute);font-size:14px}
-input.i{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;width:100%}
-.link{margin-top:12px;padding:12px;border-radius:10px;background:light-dark(#f3e6ef,#2a1f29);word-break:break-all;font-size:14px}
+input.i{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;width:100%}
+.link{margin-top:12px;padding:12px;border-radius:12px;background:var(--soft);word-break:break-all;font-size:14px}
 .link p{margin:0 0 8px;font-size:15px;word-break:normal}
 .msg{min-height:1.4em;margin:8px 0 0;font-size:15px}
 .msg.bad{color:var(--bad)}
@@ -69,7 +84,8 @@ input.i{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--l
  <div id="list"><p class="st">Henter…</p></div>
 
  <h2>Opret ny bruger</h2>
- <form class="card" id="nf" novalidate>
+ <button type="button" class="newbtn" id="newBtn" aria-expanded="false" aria-controls="nf">+ Opret ny bruger</button>
+ <form class="card" id="nf" novalidate hidden>
   <div class="f2">
    <label class="t">Navn eller initialer<small>Vises ved stjerner og "Spiser med", fx CTJ.</small><input class="i" id="nName" maxlength="20" autocomplete="off"></label>
    <label class="t">Brugernavn<small>Det personen logger ind med, fx camilla.</small><input class="i" id="nUser" maxlength="30" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></label>
@@ -113,21 +129,27 @@ function status(u){
  if(u.active)return `<b class="ok">Aktiv</b>${u.last_seen?" · sidst set "+ago(u.last_seen):""}${u.invited?" · har et nyt link, der ikke er brugt":""}`;
  return u.invited?`<b class="wait">Inviteret</b> · har ikke valgt adgangskode endnu`:`<b class="wait">Linket er udløbet</b> · lav et nyt`}
 function linkHTML(name,link){return `<div class="link"><p>Send dette link til <b>${esc(name)}</b>. Det virker én gang i 14 dage. Bed personen åbne det i madplan-appen eller i Safari.</p><span>${esc(link)}</span><div class="acts"><button class="b p" type="button" data-share="${esc(link)}" data-n="${esc(name)}">Del link</button><button class="b" type="button" data-copy="${esc(link)}">Kopiér</button></div></div>`}
+const OPENU=new Set();
+const short=u=>u.admin?`<span class="ok">Administrator</span>`:u.active?`<span class="ok">Aktiv</span>${u.last_seen?" · sidst set "+ago(u.last_seen):""}`:u.invited?`<span class="wait">Inviteret</span> · ikke logget ind endnu`:`<span class="wait">Linket er udløbet</span>`;
 function render(links={}){
- $("list").innerHTML=U.map(u=>`<div class="card" data-id="${u.id}"><h3>${esc(u.name)} <small>@${esc(u.username)}</small></h3><p class="st">${status(u)}</p>
+ for(const id in links)OPENU.add(+id);
+ $("list").innerHTML=U.map(u=>`<details class="card" data-id="${u.id}"${OPENU.has(u.id)?" open":""}><summary><span class="av${u.admin?" adm":""}" aria-hidden="true">${esc(u.name.slice(0,3))}</span><span class="sm"><b>${esc(u.name)}</b><span>@${esc(u.username)} · ${short(u)}</span></span></summary><div class="body">
+  <p class="st">${status(u)}${u.admin?"":" · Ændringer gemmes med det samme. Personen skal ikke have et nyt link."}</p>
   <div class="grp">${permHTML(u.p,u.id,u.admin,u.fam,u.away)}</div>
   ${u.admin?`<p class="lock">Administratoren kan altid alt.</p>`:`<div class="acts"><button class="b" type="button" data-re="${u.id}">${u.active?"Nyt link (glemt adgangskode)":"Nyt invitationslink"}</button>${u.active?`<button class="b" type="button" data-lo="${u.id}">Log ud på alle enheder</button>`:""}<button class="b d" type="button" data-del="${u.id}">Slet bruger</button></div>`}
-  <p class="msg" role="status"></p>${links[u.id]?linkHTML(u.name,links[u.id]):""}</div>`).join("")||`<p class="st">Ingen brugere endnu.</p>`}
-async function load(){try{U=(await call("/api/admin/users")).users;render()}catch(e){$("list").innerHTML=`<p class="msg bad">${esc(e.message)}</p>`}}
+  <p class="msg" role="status"></p>${links[u.id]?linkHTML(u.name,links[u.id]):""}</div></details>`).join("")||`<p class="st">Ingen brugere endnu.</p>`}
+$("newBtn").onclick=()=>{const f=$("nf"),o=f.hidden;f.hidden=!o;$("newBtn").setAttribute("aria-expanded",String(o));$("newBtn").textContent=o?"Luk":"+ Opret ny bruger";if(o)$("nName").focus()};
+async function load(){try{U=(await call("/api/admin/users")).users;render();if(!U.filter(u=>!u.admin).length&&$("nf").hidden)$("newBtn").click()}catch(e){$("list").innerHTML=`<p class="msg bad">${esc(e.message)}</p>`}}
 $("nPerms").innerHTML=permHTML(DEF,"new",false,true).replace(/data-u="new"/g,"").replace(/data-fam="new"/,'id="nFam"').replace(/data-away="new"/,'id="nAway"');
 const msgOf=el=>el.closest(".card").querySelector(".msg");
+$("list").addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details.card")){const id=+d.dataset.id;d.open?OPENU.add(id):OPENU.delete(id)}},true);
 $("list").addEventListener("change",async e=>{
  const c=e.target;const card=c.closest(".card");if(!card)return;const id=+card.dataset.id;const m=msgOf(c);
  try{
   if(c.dataset.p){const p={};card.querySelectorAll("[data-p]").forEach(x=>p[x.dataset.p]=x.checked?1:0);U=(await call("/api/admin/user",{id,p})).users}
   else if(c.dataset.fam!=null){U=(await call("/api/admin/user",{id,fam:c.checked})).users}
   else if(c.dataset.away!=null){U=(await call("/api/admin/user",{id,away:c.checked})).users}
-  m.className="msg";m.textContent="✓ Gemt";setTimeout(()=>{if(m.textContent==="✓ Gemt")m.textContent=""},2500)
+  render();const m2=document.querySelector(`details.card[data-id="${id}"] .msg`);if(m2){m2.className="msg";m2.textContent="✓ Gemt. Gælder næste gang personen åbner madplanen.";setTimeout(()=>{if(m2.textContent.startsWith("✓ Gemt"))m2.textContent=""},3500)}
  }catch(err){m.className="msg bad";m.textContent=err.message;c.checked=!c.checked}});
 $("list").addEventListener("click",async e=>{
  const b=e.target.closest("button");if(!b)return;const card=b.closest(".card"),m=card&&card.querySelector(".msg");

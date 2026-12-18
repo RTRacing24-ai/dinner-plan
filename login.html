@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Log ind · Familiens madplan</title>
-<meta name="theme-color" content="#5b1a49">
+<meta name="theme-color" content="#2b2a78">
+<script>try{var t=localStorage.getItem("mp-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Madplan">
@@ -15,22 +16,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#141015);--ink:light-dark(#1b1419,#f3eef2);--mute:light-dark(#6d6169,#b3a7b0);--line:light-dark(#e8e1e6,#2d2530);--plum:#5b1a49;--plumhi:#8e2f73;--bad:light-dark(#a3261b,#ff8f84)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f4fa,#0f0f1c);--ink:light-dark(#17162e,#ecebfa);--mute:light-dark(#5f5d78,#a3a1c0);--line:light-dark(#e4e3f0,#2b2a45);--plum:light-dark(#2b2a78,#5552d6);--plumhi:light-dark(#4c47c9,#a9a6ff);--head:light-dark(#2b2a78,#1d1c52);--acc:#b5e853;--bad:light-dark(#a3261b,#ff8f84)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box}
-html{background:var(--plum)}
+html{background:var(--bg)}
 body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:17px/1.5 "Familjen Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
-header{background:var(--plum);color:#fff;padding:max(env(safe-area-inset-top),28px) 20px 26px}
+header{background:var(--head);color:#fff;padding:max(env(safe-area-inset-top),28px) 20px 28px;border-radius:0 0 26px 26px}
 .w{max-width:440px;margin:0 auto}
-.kick{margin:0 0 6px;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#e6bfd9}
+.kick{margin:0 0 6px;font-size:15px;font-weight:600;color:var(--acc)}
 h1{margin:0;font-size:clamp(30px,8vw,40px);line-height:1.08;letter-spacing:-.02em}
-header p{margin:10px 0 0;color:#f0dcea}
+header p{margin:10px 0 0;color:#dcdbf5}
 main{padding:24px 20px 48px}
 form{display:grid;gap:16px}
 label{display:grid;gap:6px;font-weight:600}
 label small{font-weight:400;color:var(--mute);font-size:14px}
-input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:0 14px;width:100%}
+input{font:inherit;color:inherit;background:light-dark(#fff,#1a1a2e);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:0 14px;width:100%}
 input:focus-visible,button:focus-visible{outline:3px solid var(--plumhi);outline-offset:2px}
-button{font:inherit;font-weight:700;border:0;border-radius:10px;min-height:50px;background:var(--plum);color:#fff;cursor:pointer}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;min-height:50px;background:var(--plum);color:#fff;cursor:pointer}
 button[disabled]{opacity:.6;cursor:default}
 .msg{min-height:1.5em;margin:0;font-size:15px}
 .msg.bad{color:var(--bad)}

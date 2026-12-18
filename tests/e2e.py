@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pa.click("#cfAdmin"); pa.wait_for_url("**/admin"); pa.wait_for_timeout(500)
     ok("RTJ" in pa.locator("#list").inner_text(),"admin listed")
     def create(name,user,set_={}):
-        pa.fill("#nName",name); pa.fill("#nUser",user)
+        (pa.locator("#nf").is_hidden() and pa.click("#newBtn")); pa.fill("#nName",name); pa.fill("#nUser",user)
         for k,v in set_.items():
             c=pa.locator(f'#nPerms [data-p="{k}"]')
             if c.is_checked()!=bool(v): c.click()
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     ok(pa.locator("#list .card").count()==3,"3 users listed")
     pa.click("#imp"); pa.wait_for_timeout(600); print("   import:",pa.locator("#iMsg").inner_text())
     # duplicate name error
-    pa.fill("#nName","CTJ"); pa.fill("#nUser","ctj2"); pa.click("#nf button[type=submit]"); pa.wait_for_timeout(400)
+    (pa.locator("#nf").is_hidden() and pa.click("#newBtn")); pa.fill("#nName","CTJ"); pa.fill("#nUser","ctj2"); pa.click("#nf button[type=submit]"); pa.wait_for_timeout(400)
     ok("allerede" in pa.locator("#nMsg").inner_text(),"duplicate name refused")
     # 3 CTJ joins via invite
     c=br.new_context(viewport={"width":390,"height":844}); pc=c.new_page(); watch(pc,"ctj")
@@ -103,7 +103,7 @@ with sync_playwright() as p:
     ok(pa.locator('#rows [data-att="0"][data-n="RTJ"]').is_enabled(),"admin can change others' Spiser med")
     # 6 rights change takes effect: give ATJ prices
     pa.goto(B+"/admin"); pa.wait_for_timeout(400)
-    card=pa.locator('#list .card:has-text("ATJ")'); card.locator('[data-p="price"]').click(); pa.wait_for_timeout(400)
+    card=pa.locator('#list .card:has-text("ATJ")'); card.locator("summary").click(); card.locator('[data-p="price"]').click(); pa.wait_for_timeout(400)
     ok("Gemt" in card.locator(".msg").inner_text(),"rights saved")
     pt.goto(B+"/"); pt.wait_for_timeout(600); openall(pt); ok("noprice" not in pt.evaluate("document.documentElement.className").split() or pt.evaluate("localStorage.getItem('dinnerplan-showprices')")!="1","ATJ price perm now allowed (switch default off)")
     pt.click('.tabbar [data-v="mere"]'); pt.wait_for_timeout(250); ok(pt.locator('label[for="showPrice"]').is_visible(),"ATJ price switch visible after rights change")
