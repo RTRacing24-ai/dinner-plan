@@ -1,9 +1,15 @@
 import re, json
 from playwright.sync_api import sync_playwright
 B="http://localhost:8788"; PW="testpass-12345"; F=[0]; errs=[]
+def openall(pg): pg.evaluate("for(let i=0;i<7;i++){const b=document.querySelector('#rows .csum[data-cs=\"'+i+'\"]');if(b&&b.getAttribute('aria-expanded')==='false')b.click()}")
 def ok(c,m): print(("PASS " if c else "FAIL ")+m); F[0]+=0 if c else 1
 with sync_playwright() as p:
-    br=p.chromium.launch(); c=br.new_context(); pg=c.new_page(); pg.on("pageerror",lambda e:errs.append(str(e)))
+    br=p.chromium.launch()
+    _nc=br.new_context
+    def _ctx(**kw):
+        c=_nc(**kw); c.add_init_script("try{sessionStorage.setItem('mp-open','[0,1,2,3,4,5,6]')}catch(e){}"); return c
+    br.new_context=_ctx
+    c=br.new_context(); pg=c.new_page(); pg.on("pageerror",lambda e:errs.append(str(e)))
     pg.on("console",lambda m:errs.append("console: "+m.text) if m.type=="error" and "Content Security" in m.text else None)
     pg.route(re.compile(r"fonts\."),lambda r:r.abort())
     pg.goto(B+"/login"); pg.wait_for_timeout(300)
