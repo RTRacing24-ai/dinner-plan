@@ -79,6 +79,7 @@ with sync_playwright() as p:
     d2=homes[0]; row=pg.locator("#rows > li").nth(d2); before=row.locator(".ptot").inner_text()
     row.locator('[data-att][data-n="FTJ"]').click(); pg.wait_for_timeout(1500)
     ok("Gemt" in pg.locator(f"#attmsg-{d2}").inner_text(),"saving shows a message right under the chips")
+    ok(pg.evaluate(f"[...document.querySelectorAll('#rows > li:nth-child({d2+1}) .att [data-att]')].at(-1).dataset.n")=="FTJ","people who normally don't eat with us come last")
     ok(pg.evaluate(f"(()=>{{const c=[...document.querySelectorAll('#rows > li:nth-child({d2+1}) .att [data-att]')].map(b=>b.getBoundingClientRect().top);return Math.max(...c)-Math.min(...c)<4}})()"),"4 family chips fit on one line")
     # swap dishes between two days
     hs=pg.evaluate("[...document.querySelectorAll('#rows > li')].map((li,i)=>li.querySelector('select.xday')?i:-1).filter(i=>i>=0)")
