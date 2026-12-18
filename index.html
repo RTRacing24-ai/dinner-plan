@@ -1013,7 +1013,7 @@ function rowSum(i,isToday){const d=DAYS[i],home=!!S.home[i],m=byId[S.meal[i]],o=
  const pr=home?prot(m):null;
  return `<button type="button" class="csum" data-cs="${i}" data-pg="${pr?pr.g:"out"}" aria-expanded="${o}"><span class="cd"><b>${d[0]}</b><span>${d[1]}</span>${isToday?`<em>I dag</em>`:""}</span><span class="cm">${home?`<b>${esc(m.n)}</b><span>${meta}</span>`:`<b class="out">${d[2]?esc(d[2])+": ":""}Spiser ude</b>`}</span><span class="cv" aria-hidden="true"></span></button>`}
 rowsEl.addEventListener("change",e=>{const s=e.target.closest("select[data-xday]");if(!s||s.value==="")return;e.stopImmediatePropagation();
- const i=+s.dataset.xday,j=+s.value;[S.meal[i],S.meal[j]]=[S.meal[j],S.meal[i]];XMSG={i,t:`✓ Byttet: ${DAYS[i][0].toLowerCase()}dag får ${byId[S.meal[i]].n}, ${DAYS[j][0].toLowerCase()}dag får ${byId[S.meal[j]].n}.`};OPEN.add(j);all();document.getElementById("xday"+i)?.focus()},true);
+ const i=+s.dataset.xday,j=+s.value;[S.meal[i],S.meal[j]]=[S.meal[j],S.meal[i]];XMSG={i,t:`✓ Byttet: ${DAYS[i][0].toLowerCase()}dag får ${byId[S.meal[i]].n}, ${DAYS[j][0].toLowerCase()}dag får ${byId[S.meal[j]].n}.`};OPEN.add(j);clearTimeout(XMSG.tm);XMSG.tm=setTimeout(()=>{XMSG={};document.querySelectorAll(".xmsg").forEach(e=>e.remove())},8000);all();document.getElementById("xday"+i)?.focus()},true);
 function cfDecor(){if(!CF0)return;document.documentElement.classList.toggle("gmode",GMODE());applyTheme();
  // today's day gets a frame
  const mo=["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"],d=new Date(),tk=`${d.getDate()} ${mo[d.getMonth()]}`;
@@ -1024,7 +1024,6 @@ function cfDecor(){if(!CF0)return;document.documentElement.classList.toggle("gmo
   li.querySelectorAll(".mctl .xday,.mctl label.xl,.xmsg").forEach(e=>e.remove());const mc=li.querySelector(".mctl");if(mc&&S.home[i]){const nb=mc.querySelector("[data-swap]");if(nb){nb.textContent="Anden ret";nb.title="Vis en anden ret for denne dag"}const o=DAYS.map((x,j)=>j!==i&&S.home[j]?`<option value="${j}">${x[0]} ${x[1]} – ${esc(byId[S.meal[j]].n)}</option>`:"").join("");
    if(o)mc.insertAdjacentHTML("beforeend",`<label class="sr xl" for="xday${i}">Byt retten med en anden dag</label><select class="xday" id="xday${i}" data-xday="${i}"><option value="">⇄ Byt med en anden dag…</option>${o}</select>`);
    if(XMSG.i===i)mc.insertAdjacentHTML("afterend",`<p class="xmsg" role="status">${esc(XMSG.t)}</p>`)}});
- XMSG={};
  if(VIEW==="opskrifter")renderRec();
  // badges: items left to buy, watched items on offer
  const left=document.querySelectorAll('#cols li input[type=checkbox]:not(:checked)').length+EXTRAS.length,hits=document.querySelectorAll("#hunt .wl>li.hit").length;
