@@ -144,6 +144,7 @@ function render(links={}){
 $("newBtn").onclick=()=>{const f=$("nf"),o=f.hidden;f.hidden=!o;$("newBtn").setAttribute("aria-expanded",String(o));$("newBtn").textContent=o?"Luk":"+ Opret ny bruger";if(o)$("nName").focus()};
 async function load(){try{U=(await call("/api/admin/users")).users;render();if(!U.filter(u=>!u.admin).length&&$("nf").hidden)$("newBtn").click()}catch(e){$("list").innerHTML=`<p class="msg bad">${esc(e.message)}</p>`}}
 $("nPerms").innerHTML=permHTML(DEF,"new",false,true).replace(/data-u="new"/g,"").replace(/data-fam="new"/,'id="nFam"').replace(/data-away="new"/,'id="nAway"');
+$("nAway").addEventListener("change",()=>{if($("nAway").checked)$("nFam").checked=true});$("nFam").addEventListener("change",()=>{if(!$("nFam").checked)$("nAway").checked=false});
 const msgOf=el=>el.closest(".card").querySelector(".msg");
 $("list").addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details.card")){const id=+d.dataset.id;d.open?OPENU.add(id):OPENU.delete(id)}},true);
 $("list").addEventListener("change",async e=>{

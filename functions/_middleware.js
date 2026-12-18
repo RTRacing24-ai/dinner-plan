@@ -401,7 +401,7 @@ async function api(req, env, path, u) {
       const dup = await db.prepare(`SELECT name, username FROM users WHERE name = ? OR username = ?`).bind(name, username).first();
       if (dup) return err(dup.name === name ? "Navnet er allerede brugt." : "Brugernavnet er allerede brugt.");
       const r = await db.prepare(`INSERT INTO users(name, username, admin, perms, fam, away, created) VALUES(?, ?, 0, ?, ?, ?, ?)`)
-        .bind(name, username, JSON.stringify(normPerms(body.p || DEF_PERMS)), body.fam === false ? 0 : 1, body.away ? 1 : 0, now()).run();
+        .bind(name, username, JSON.stringify(normPerms(body.p || DEF_PERMS)), body.fam === false && !body.away ? 0 : 1, body.away ? 1 : 0, now()).run();
       const link = await invite(r.meta.last_row_id);
       return json({ users: await listUsers(), link, id: r.meta.last_row_id });
     }
@@ -431,9 +431,10 @@ async function api(req, env, path, u) {
     }
     let link = null;
     if (body.p && !t.admin) await db.prepare(`UPDATE users SET perms = ? WHERE id = ?`).bind(JSON.stringify(normPerms(body.p)), id).run();
-    if (body.fam != null) await db.prepare(`UPDATE users SET fam = ? WHERE id = ?`).bind(body.fam ? 1 : 0, id).run();
+    // "Spiser normalt ikke med" only makes sense for family members: ticking it adds them to the family, leaving the family clears it
+    if (body.fam != null) await db.prepare(body.fam ? `UPDATE users SET fam = 1 WHERE id = ?` : `UPDATE users SET fam = 0, away = 0 WHERE id = ?`).bind(id).run();
     if (body.away != null) {
-      await db.prepare(`UPDATE users SET away = ? WHERE id = ?`).bind(body.away ? 1 : 0, id).run();
+      await db.prepare(body.away ? `UPDATE users SET away = 1, fam = 1 WHERE id = ?` : `UPDATE users SET away = 0 WHERE id = ?`).bind(id).run();
       const nm = (await db.prepare(`SELECT name FROM users WHERE id = ?`).bind(id).first() || {}).name;
       if (nm) await db.prepare(`DELETE FROM attend WHERE name = ?`).bind(nm).run(); // old marks meant the opposite
     }
