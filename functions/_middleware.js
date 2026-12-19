@@ -366,14 +366,20 @@ async function api(req, env, path, u) {
     const one = async term => {
       const pt = huntTerm(term), words = pt.words;
       if (!words.length) { items[term.toLowerCase()] = []; ok++; return; }
-      const q = `${api}?query=${encodeURIComponent(words.join(" "))}&r_lat=57.048&r_lng=9.9187&r_radius=15000&limit=60`;
-      let list;
-      try {
-        const r = await fetch(q, { headers: { Accept: "application/json" }, cf: { cacheTtl: 600 } });
-        if (!r.ok) return;
-        list = await r.json();
-        if (!Array.isArray(list)) return;
-      } catch (e) { return; }
+      // search the full term, and also the brand alone: ads that list several products
+      // ("Faxe Kondi/Pepsi/Coca-Cola") don't name the variant, so the full search misses them
+      const qs = [words.join(" ")];
+      if (words.length > 1) qs.push(words[0]);
+      const lists = await Promise.all(qs.map(async w => {
+        try {
+          const r = await fetch(`${api}?query=${encodeURIComponent(w)}&r_lat=57.048&r_lng=9.9187&r_radius=15000&limit=80`, { headers: { Accept: "application/json" }, cf: { cacheTtl: 600 } });
+          if (!r.ok) return null;
+          const j = await r.json();
+          return Array.isArray(j) ? j : null;
+        } catch (e) { return null; }
+      }));
+      if (lists.every(x => !x)) return;
+      const list = lists.flatMap(x => x || []);
       ok++;
       const out = [], seen = new Set();
       for (const o of list) {
