@@ -41,6 +41,8 @@ with sync_playwright() as p:
     pa.goto(B+"/"); pa.wait_for_timeout(700); tab(pa,"opskrifter"); pa.evaluate("RF='alle'"); pa.fill("#recQ","kylling, broccoli"); pa.wait_for_timeout(300)
     names=pa.locator("#recList .rcn b").all_inner_texts()
     ok(len(names)>=1 and any("broccoli" in n.lower() for n in names),"search for several words finds dishes with all of them: "+", ".join(names[:5]))
+    hrefs=pa.locator("#xSrch a").evaluate_all("as=>as.map(a=>a.href)")
+    ok(len(hrefs)==6 and "valdemarsro.dk/?s=kylling%20broccoli" in hrefs[0] and "mummum.dk" in hrefs[1] and "madensverden.dk" in hrefs[2] and "rema1000.dk" in hrefs[3] and pa.locator("#xSrch a").first.get_attribute("target")=="_blank","external search links to the recipe sites with the same words")
     pa.fill("#recQ","kylling"); pa.wait_for_timeout(300); n1=pa.locator("#recList .rcn b").count()
     ok(len(names)<n1,"more words narrow the list")
     pa.fill("#recQ",""); pa.wait_for_timeout(200)
