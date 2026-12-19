@@ -37,6 +37,13 @@ with sync_playwright() as p:
     pb.locator("#recList [data-wishdel]").first.click(); pb.wait_for_timeout(600)
     ok(pb.locator("#recList [data-wish]").count()>=1,"remove a wish")
 
+    # ---- search with several words
+    pa.goto(B+"/"); pa.wait_for_timeout(700); tab(pa,"opskrifter"); pa.evaluate("RF='alle'"); pa.fill("#recQ","kylling, broccoli"); pa.wait_for_timeout(300)
+    names=pa.locator("#recList .rcn b").all_inner_texts()
+    ok(len(names)>=1 and any("broccoli" in n.lower() for n in names),"search for several words finds dishes with all of them: "+", ".join(names[:5]))
+    pa.fill("#recQ","kylling"); pa.wait_for_timeout(300); n1=pa.locator("#recList .rcn b").count()
+    ok(len(names)<n1,"more words narrow the list")
+    pa.fill("#recQ",""); pa.wait_for_timeout(200)
     # ---- Shared shopping list
     tab(pa,"indkob"); tab(pb,"indkob")
     c1=pa.locator("#cols input[data-t]").nth(0); key=c1.get_attribute("data-t"); c1.check(); pa.wait_for_timeout(700)
