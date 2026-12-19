@@ -111,5 +111,54 @@
   },
   "from_d": -6,
   "till_d": 0
+ },
+ {
+  "heading": "Twist, Daim, Marabou eller Kvikk Lunsj bites",
+  "pricing": {
+   "price": 25
+  },
+  "quantity": {
+   "unit": {
+    "symbol": "g"
+   },
+   "size": {
+    "from": 130,
+    "to": 145
+   },
+   "pieces": {
+    "from": 1,
+    "to": 1
+   }
+  },
+  "dealer": {
+   "name": "REMA 1000"
+  },
+  "from_d": -1,
+  "till_d": 4
+ },
+ {
+  "heading": "Marabou Premium 86% kakao",
+  "description": "100 g. Mørk chokolade",
+  "pricing": {
+   "price": 20
+  },
+  "quantity": {
+   "unit": {
+    "symbol": "g"
+   },
+   "size": {
+    "from": 100,
+    "to": 100
+   },
+   "pieces": {
+    "from": 1,
+    "to": 1
+   }
+  },
+  "dealer": {
+   "name": "Føtex"
+  },
+  "from_d": -1,
+  "till_d": 4
  }
 ]

@@ -26,6 +26,7 @@ const json = (o, status = 200, headers = {}) =>
 const err = (msg, status = 400) => json({ error: msg }, status);
 // Aalborg grocery chains (dealer names on eTilbudsavis) -> price hunter keys
 const HUNT_DEALERS = { "netto": "netto", "rema 1000": "rema", "bilka": "bilka", "føtex": "foetex", "lidl": "lidl", "365discount": "coop365", "kvickly": "kvickly", "superbrugsen": "superbrugsen", "dagli'brugsen": "daglibrugsen", "meny": "meny", "spar": "spar", "min købmand": "minkobmand", "løvbjerg": "lovbjerg", "abc lavpris": "abc" };
+const VARIANT = new Set(["max", "zero", "light", "lime", "cherry", "vanilla", "sukkerfri", "sugarfree", "original", "classic", "diet", "lemon", "orange"]);
 const cphDate = d => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" });
 // A watched term may hold a size, e.g. "Pepsi Max 24x33 cl" or "smør 500 g": the words are matched
 // against the offer's name, the size against the offer's quantity (ad names rarely contain the size)
@@ -387,11 +388,14 @@ async function api(req, env, path, u) {
         if (!s) continue;
         const name = String(o.heading || "").slice(0, 120);
         const hay = norm(name);
-        // all words in the name; or, when the ad lists several products ("Faxe Kondi/Pepsi/Coca-Cola",
-        // "Pepsi Max eller Faxe Kondi"), the first word (the brand) is enough and the offer is marked "maybe"
+        // every word must be in the ad's name or text. One exception: an ad that lists several products
+        // ("Faxe Kondi/Pepsi/Coca-Cola") often leaves out the variant, so a missing variant word
+        // (max, zero, light …) is allowed there, and the offer is marked "maybe"
+        const txt = hay + " " + norm(o.description || "");
+        const missing = words.filter(w => !txt.includes(w));
         let maybe = false;
-        if (!words.every(w => hay.includes(w))) {
-          if (!(/\/|\beller\b/.test(hay) && hay.split(/[^a-zæøå0-9]+/).includes(words[0]))) continue;
+        if (missing.length) {
+          if (!(/\/|,\s*[a-zæøå]|\beller\b/.test(hay) && hay.split(/[^a-zæøå0-9]+/).includes(words[0]) && missing.every(w => VARIANT.has(w)))) continue;
           maybe = true;
         }
         if (!huntSizeOk(pt, o.quantity)) continue;
