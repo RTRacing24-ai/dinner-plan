@@ -26,7 +26,7 @@ const json = (o, status = 200, headers = {}) =>
 const err = (msg, status = 400) => json({ error: msg }, status);
 // Aalborg grocery chains (dealer names on eTilbudsavis) -> price hunter keys
 const HUNT_DEALERS = { "netto": "netto", "rema 1000": "rema", "bilka": "bilka", "føtex": "foetex", "lidl": "lidl", "365discount": "coop365", "kvickly": "kvickly", "superbrugsen": "superbrugsen", "dagli'brugsen": "daglibrugsen", "meny": "meny", "spar": "spar", "min købmand": "minkobmand", "løvbjerg": "lovbjerg", "abc lavpris": "abc" };
-const VARIANT = new Set(["max", "zero", "light", "lime", "cherry", "vanilla", "sukkerfri", "sugarfree", "original", "classic", "diet", "lemon", "orange"]);
+const VARIANT = new Set(["max", "zero", "free", "fri", "light", "let", "mini", "kalorier", "0", "sukker", "uden", "lime", "cherry", "vanilla", "sukkerfri", "sugarfree", "original", "classic", "diet", "lemon", "orange"]);
 const cphDate = d => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" });
 // A watched term may hold a size, e.g. "Pepsi Max 24x33 cl" or "smør 500 g": the words are matched
 // against the offer's name, the size against the offer's quantity (ad names rarely contain the size)
