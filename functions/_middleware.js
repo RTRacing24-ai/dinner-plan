@@ -27,6 +27,30 @@ const err = (msg, status = 400) => json({ error: msg }, status);
 // Aalborg grocery chains (dealer names on eTilbudsavis) -> price hunter keys
 const HUNT_DEALERS = { "netto": "netto", "rema 1000": "rema", "bilka": "bilka", "føtex": "foetex", "lidl": "lidl", "365discount": "coop365", "kvickly": "kvickly", "superbrugsen": "superbrugsen", "dagli'brugsen": "daglibrugsen", "meny": "meny", "spar": "spar", "min købmand": "minkobmand", "løvbjerg": "lovbjerg", "abc lavpris": "abc" };
 const cphDate = d => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" });
+// A watched term may hold a size, e.g. "Pepsi Max 24x33 cl" or "smør 500 g": the words are matched
+// against the offer's name, the size against the offer's quantity (ad names rarely contain the size)
+const UNIT = { ml: ["ml", 1], cl: ["ml", 10], dl: ["ml", 100], l: ["ml", 1000], g: ["g", 1], kg: ["g", 1000] };
+function huntTerm(term) {
+  let t = norm(term).replace(/(\d),(\d)/g, "$1.$2"), pieces = null, size = null;
+  const m = t.match(/(?:^|\s)(\d+)\s*[x×*]\s*(\d+(?:\.\d+)?)\s*(ml|cl|dl|l|g|kg)\b/) || t.match(/(?:^|\s)()(\d+(?:\.\d+)?)\s*(ml|cl|dl|l|g|kg)\b/);
+  if (m) { if (m[1]) pieces = +m[1]; size = { b: UNIT[m[3]][0], v: +m[2] * UNIT[m[3]][1] }; t = t.replace(m[0], " "); }
+  const pk = !m && t.match(/(?:^|\s)(\d+)\s*(?:stk|pak|pk)\b/);
+  if (pk) { pieces = +pk[1]; t = t.replace(pk[0], " "); }
+  return { words: t.split(" ").filter(w => w && w !== "x"), pieces, size };
+}
+function huntSizeOk(pt, q) {
+  if (!pt.size && !pt.pieces) return true;
+  q = q || {};
+  const pc = q.pieces || {}, sz = q.size || {}, u = UNIT[String(q.unit?.symbol || "").toLowerCase()];
+  if (pt.pieces) { const a = pc.from ?? 1, b = pc.to ?? a; if (pt.pieces < a || pt.pieces > b) return false; }
+  if (pt.size) {
+    if (!u || sz.from == null) return false;
+    if (u[0] !== pt.size.b) return false;
+    const a = sz.from * u[1], b = (sz.to ?? sz.from) * u[1];
+    if (pt.size.v < a * 0.98 || pt.size.v > b * 1.02) return false;
+  }
+  return true;
+}
 const fmtN = n => String(Math.round(n * 100) / 100).replace(".", ",");
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
 const okName = s => /^[\p{L}\p{N} ._-]{1,20}$/u.test(s);
@@ -337,11 +361,12 @@ async function api(req, env, path, u) {
     if (!mine.length) return json({ made: cphDate(new Date()), live: true, checked: [], items: {} });
     const api = env.HUNT_API || "https://squid-api.tjek.com/v2/offers/search";
     const today = cphDate(new Date());
-    const items = {}, seen = new Set();
+    const items = {};
     let ok = 0;
     const one = async term => {
-      const words = norm(term).split(" ").filter(Boolean);
-      const q = `${api}?query=${encodeURIComponent(term)}&r_lat=57.048&r_lng=9.9187&r_radius=15000&limit=60`;
+      const pt = huntTerm(term), words = pt.words;
+      if (!words.length) { items[term.toLowerCase()] = []; ok++; return; }
+      const q = `${api}?query=${encodeURIComponent(words.join(" "))}&r_lat=57.048&r_lng=9.9187&r_radius=15000&limit=60`;
       let list;
       try {
         const r = await fetch(q, { headers: { Accept: "application/json" }, cf: { cacheTtl: 600 } });
@@ -350,13 +375,14 @@ async function api(req, env, path, u) {
         if (!Array.isArray(list)) return;
       } catch (e) { return; }
       ok++;
-      const out = [];
+      const out = [], seen = new Set();
       for (const o of list) {
         const s = HUNT_DEALERS[norm(o?.dealer?.name || o?.branding?.name || "")];
         if (!s) continue;
         const name = String(o.heading || "").slice(0, 120);
         const hay = norm(name);
         if (!words.every(w => hay.includes(w))) continue;
+        if (!huntSizeOk(pt, o.quantity)) continue;
         const price = +o?.pricing?.price;
         if (!(price > 0)) continue;
         const to = o.run_till ? cphDate(new Date(o.run_till.replace(/\+0000$/, "Z"))) : "";
