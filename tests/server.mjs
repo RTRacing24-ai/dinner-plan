@@ -29,11 +29,17 @@ async function asset(url) {
 }
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost:8788");
+  if (url.pathname === "/__tjek") { // stand-in for the eTilbudsavis offer search (price hunter "Søg nu")
+    const all = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "tjek.json"), "utf8"));
+    const q = (url.searchParams.get("query") || "").toLowerCase().split(/\s+/)[0];
+    res.writeHead(200, { "Content-Type": "application/json" }); const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10) + "T22:59:59+0000";
+    res.end(JSON.stringify(all.filter(o => o.heading.toLowerCase().includes(q)).map(({ from_d, till_d, ...o }) => ({ ...o, run_from: day(from_d), run_till: day(till_d) })))); return;
+  }
   const chunks = []; for await (const c of req) chunks.push(c);
   const body = chunks.length ? Buffer.concat(chunks) : undefined;
   const request = new Request(url, { method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : body });
   let r;
-  try { r = await onRequest({ request, env: { DB, ASSETS: { fetch: r => asset(new URL(r.url)) } }, next: () => asset(url) }); } catch (e) { console.error(e); r = new Response("ERR " + e.message, { status: 500 }); }
+  try { r = await onRequest({ request, env: { DB, HUNT_API: process.env.HUNT_API || `http://localhost:${process.env.PORT || 8788}/__tjek`, ASSETS: { fetch: r => asset(new URL(r.url)) } }, next: () => asset(url) }); } catch (e) { console.error(e); r = new Response("ERR " + e.message, { status: 500 }); }
   const h = {}; r.headers.forEach((v, k) => { h[k] = v; });
   const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : []; if (sc.length) h["set-cookie"] = sc;
   res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer()));

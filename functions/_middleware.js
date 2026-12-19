@@ -24,6 +24,10 @@ const now = () => Math.floor(Date.now() / 1000);
 const json = (o, status = 200, headers = {}) =>
   new Response(JSON.stringify(o), { status, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, headers) });
 const err = (msg, status = 400) => json({ error: msg }, status);
+// Aalborg grocery chains (dealer names on eTilbudsavis) -> price hunter keys
+const HUNT_DEALERS = { "netto": "netto", "rema 1000": "rema", "bilka": "bilka", "føtex": "foetex", "lidl": "lidl", "365discount": "coop365", "kvickly": "kvickly", "superbrugsen": "superbrugsen", "dagli'brugsen": "daglibrugsen", "meny": "meny", "spar": "spar", "min købmand": "minkobmand", "løvbjerg": "lovbjerg", "abc lavpris": "abc" };
+const cphDate = d => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" });
+const fmtN = n => String(Math.round(n * 100) / 100).replace(".", ",");
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
 const okName = s => /^[\p{L}\p{N} ._-]{1,20}$/u.test(s);
 const okUser = s => /^[a-z0-9._-]{2,30}$/.test(s);
@@ -324,6 +328,59 @@ async function api(req, env, path, u) {
       await db.prepare(`DELETE FROM watch WHERE id = ? AND uid = ?`).bind(+body.del, u.id).run();
     }
     return json(await state(db, u));
+  }
+
+  if (path === "/api/watchsearch") {
+    // "Søg nu": look up the user's watched items in the current ads (eTilbudsavis/Tjek) for Aalborg
+    if (!p.watch) return err("Du må ikke bruge prisjægeren.", 403);
+    const mine = (await db.prepare(`SELECT term FROM watch WHERE uid = ? ORDER BY id`).bind(u.id).all()).results.map(x => x.term).slice(0, 30);
+    if (!mine.length) return json({ made: cphDate(new Date()), live: true, checked: [], items: {} });
+    const api = env.HUNT_API || "https://squid-api.tjek.com/v2/offers/search";
+    const today = cphDate(new Date());
+    const items = {}, seen = new Set();
+    let ok = 0;
+    const one = async term => {
+      const words = norm(term).split(" ").filter(Boolean);
+      const q = `${api}?query=${encodeURIComponent(term)}&r_lat=57.048&r_lng=9.9187&r_radius=15000&limit=60`;
+      let list;
+      try {
+        const r = await fetch(q, { headers: { Accept: "application/json" }, cf: { cacheTtl: 600 } });
+        if (!r.ok) return;
+        list = await r.json();
+        if (!Array.isArray(list)) return;
+      } catch (e) { return; }
+      ok++;
+      const out = [];
+      for (const o of list) {
+        const s = HUNT_DEALERS[norm(o?.dealer?.name || o?.branding?.name || "")];
+        if (!s) continue;
+        const name = String(o.heading || "").slice(0, 120);
+        const hay = norm(name);
+        if (!words.every(w => hay.includes(w))) continue;
+        const price = +o?.pricing?.price;
+        if (!(price > 0)) continue;
+        const to = o.run_till ? cphDate(new Date(o.run_till.replace(/\+0000$/, "Z"))) : "";
+        if (to && to < today) continue;
+        const from = o.run_from ? cphDate(new Date(o.run_from.replace(/\+0000$/, "Z"))) : "";
+        const k = s + "|" + hay + "|" + price;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        const qn = o.quantity || {}, un = qn.unit?.symbol || "", sz = qn.size || {}, pc = qn.pieces || {};
+        const rng = (a, b) => a == null ? "" : (b != null && b !== a ? `${fmtN(a)}–${fmtN(b)}` : fmtN(a));
+        let d = sz.from != null && un ? `${rng(sz.from, sz.to)} ${un}` : "";
+        if (pc.from > 1) d = `${rng(pc.from, pc.to)} × ${d || "stk"}`.trim();
+        const offer = { s, n: name, p: price, to };
+        if (d && !hay.replace(/\s/g, "").includes(norm(d).replace(/\s/g, ""))) offer.d = d;
+        if (from) offer.from = from;
+        if (+o?.pricing?.pre_price > price) offer.was = +o.pricing.pre_price;
+        if (pc.max) offer.lim = `Maks. ${pc.max} pr. kunde`;
+        out.push(offer);
+      }
+      items[term.toLowerCase()] = out.sort((a, b) => a.p - b.p).slice(0, 12);
+    };
+    for (let i = 0; i < mine.length; i += 6) await Promise.all(mine.slice(i, i + 6).map(one));
+    if (!ok) return err("Kunne ikke hente tilbudsaviserne lige nu. Prøv igen om lidt.", 502);
+    return json({ made: today, live: true, checked: [...new Set(Object.values(HUNT_DEALERS))], items });
   }
 
   if (path === "/api/recipe") {

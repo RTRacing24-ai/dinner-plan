@@ -788,7 +788,7 @@ const HS={netto:"Netto",rema:"REMA 1000",bilka:"Bilka",foetex:"Føtex",lidl:"Lid
 const hsName=o=>o.sn||HS[o.s]||o.s;
 const huntDate=d=>{try{return new Date(d+"T12:00:00").toLocaleDateString("da-DK",{weekday:"short",day:"numeric",month:"short"})}catch(e){return d}};
 const offerText=o=>`${o.n}${o.d?" "+o.d:""}`;
-function huntDeals(w){const r=WJ&&WJ.items?WJ.items[lc(w.term)]:undefined;if(!Array.isArray(r))return{checked:false,all:[],deals:[]};const deals=r.slice().sort((a,b)=>a.p-b.p);return{checked:true,all:r,deals}}
+function huntDeals(w){const r=WJ&&WJ.items?WJ.items[lc(w.term)]:undefined;if(!Array.isArray(r))return{checked:false,all:[],deals:[]};const td=new Date().toLocaleDateString("sv-SE");const deals=r.filter(o=>!o.to||o.to>=td).sort((a,b)=>a.p-b.p);return{checked:true,all:r,deals}}
 function renderHunt(){const sec=document.getElementById("huntSec"),el=document.getElementById("hunt"),note=document.getElementById("huntNote");
  if(!CF0||!CF0.me.p.watch){sec.hidden=true;note.hidden=true;return}sec.hidden=false;
  const W=CF0.watch||[],p=CF0.me.p,onList=new Set(EXTRAS.map(x=>lc(x.text)));let hits=0;
@@ -798,15 +798,21 @@ function renderHunt(){const sec=document.getElementById("huntSec"),el=document.g
   else if(h.deals.length)body=`<ul class="deals">${h.deals.map(o=>{const txt=`${offerText(o)} (${hsName(o)}, ${kr(o.p)})`,got=onList.has(lc(txt));return `<li><span class="dl"><span class="tag hs-${esc(o.s)}">${esc(hsName(o))}</span> <b class="num">${kr(o.p)}</b>${o.was?` <s class="num">${kr(o.was)}</s>`:""}<span class="dn">${esc(offerText(o))}${o.to?` · til ${huntDate(o.to)}`:""}${o.lim?` · ${esc(o.lim)}`:""}</span></span>${p.add?`<button type="button" class="btn hadd" data-hadd="${esc(txt)}"${got?" disabled":""}>${got?"✓ På listen":"Læg på listen"}</button>`:""}</li>`}).join("")}</ul>`;
   else body=`<p class="hs">Ikke på tilbud i denne uge.${nrm?` Normalpris i ${esc(hsName(nrm))}: ${kr(nrm.p)}${nrm.d?" ("+esc(nrm.d)+")":""}.`:""}</p>`;
   return `<li class="w${h.deals.length?" hit":""}"><div class="wh"><b>${esc(w.term)}</b><button type="button" class="wdel" data-wdel="${w.id}" aria-label="Stop med at holde øje med ${esc(w.term)}">✕</button></div>${body}</li>`}).join("");
- el.innerHTML=`<h2>Prisjæger</h2><p class="hsub">${WJ&&WJ.made?`Tjekket ${huntDate(WJ.made)} i ${WJ.checked&&WJ.checked.length?WJ.checked.length+" butikskæders":"butikkernes"} tilbudsaviser i Aalborg.`:`Varerne bliver tjekket hver lørdag i tilbudsaviserne fra butikkerne i Aalborg.`} Kun du ser din liste.</p>
+ el.innerHTML=`<div class="hhead"><h2>Prisjæger</h2>${W.length?`<button type="button" class="btn hsearch" id="hSearch"${HSEARCH?" disabled":""}>${HSEARCH?"Søger…":"Søg nu"}</button>`:""}</div><p class="hsub">${WJ&&WJ.liveAt?`Søgt ${huntDate(WJ.made)} kl. ${WJ.liveAt} i tilbudsaviserne fra butikkerne i Aalborg.`:WJ&&WJ.made?`Tjekket ${huntDate(WJ.made)} i ${WJ.checked&&WJ.checked.length?WJ.checked.length+" butikskæders":"butikkernes"} tilbudsaviser i Aalborg.`:`Varerne bliver tjekket hver lørdag i tilbudsaviserne fra butikkerne i Aalborg.`} Kun du ser din liste.</p>
   ${W.length?`<ul class="wl">${rows}</ul>`:`<p class="hs">Du holder ikke øje med noget endnu.</p>`}
   <form class="wadd" id="wadd"><label class="t">Hold øje med<input id="win" maxlength="40" placeholder="Fx Pepsi Max" autocomplete="off"></label><button type="submit" class="btn">Tilføj</button></form><p class="xmsg" id="wmsg" role="status"></p>`;
  note.hidden=!hits;if(hits)note.innerHTML=`<a href="#huntSec">Prisjæger: ${hits===1?"1 af dine varer er":hits+" af dine varer er"} på tilbud →</a>`;cfDecor()}
 document.getElementById("hunt").addEventListener("submit",async e=>{e.preventDefault();const t=document.getElementById("win").value.trim(),m=document.getElementById("wmsg");if(!t)return;
  try{cfApply(await cfPost("/api/watch",{add:t}));renderHunt();const w=(CF0.watch||[]).find(x=>lc(x.term)===lc(t));document.getElementById("wmsg").textContent="✓ Tilføjet.";document.getElementById("win").focus()}catch(err){m.textContent=err.message}});
-document.getElementById("hunt").addEventListener("click",async e=>{const a=e.target.closest("[data-hadd]"),d=e.target.closest("[data-wdel]");if(!a&&!d)return;
+document.getElementById("hunt").addEventListener("click",async e=>{if(e.target.closest("#hSearch")){huntSearch();return}const a=e.target.closest("[data-hadd]"),d=e.target.closest("[data-wdel]");if(!a&&!d)return;
  try{if(a){a.disabled=true;cfApply(await cfPost("/api/extra",{add:a.dataset.hadd}));renderXtra();renderHunt()}else{cfApply(await cfPost("/api/watch",{del:+d.dataset.wdel}));renderHunt()}}catch(err){const m=document.getElementById("wmsg");if(m)m.textContent=err.message;if(a)a.disabled=false}});
-if(CF0&&CF0.me.p.watch){fetch("watch.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{WJ=j;renderHunt()}).catch(()=>{})}
+let HSEARCH=false;
+function huntMerge(j){WJ={...(WJ||{}),made:j.made,checked:j.checked,liveAt:j.liveAt,items:{...((WJ&&WJ.items)||{}),...j.items}}}
+async function huntSearch(){if(HSEARCH)return;HSEARCH=true;renderHunt();let msg="";
+ try{const j=await cfPost("/api/watchsearch",{});j.liveAt=new Date().toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit"});huntMerge(j);try{localStorage.setItem("mp-hunt-"+ME(),JSON.stringify(j))}catch(e){}
+  const n=Object.values(j.items).filter(a=>a.length).length;msg=n?`✓ Fundet tilbud på ${n===1?"1 vare":n+" varer"}.`:"✓ Ingen af dine varer er på tilbud lige nu."}
+ catch(err){msg=err.message}HSEARCH=false;renderHunt();const m=document.getElementById("wmsg");if(m)m.textContent=msg;document.getElementById("hSearch")?.focus()}
+if(CF0&&CF0.me.p.watch){fetch("watch.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{WJ=j;try{const l=JSON.parse(localStorage.getItem("mp-hunt-"+ME())||"null");if(l&&l.made&&(!j||!j.made||l.made>=j.made))huntMerge(l)}catch(e){}renderHunt()}).catch(()=>{})}
 document.getElementById("xtra").addEventListener("submit",async e=>{e.preventDefault();const inp=document.getElementById("xin"),t=inp.value.trim();if(!t)return;const m=document.getElementById("xmsg");
  try{cfApply(await cfPost("/api/extra",{add:t}));renderXtra();const i2=document.getElementById("xin");if(i2)i2.focus()}catch(err){if(m)m.textContent=err.message}});
 document.getElementById("xtra").addEventListener("click",async e=>{const q=e.target.closest("[data-quick]");if(q){q.disabled=true;try{cfApply(await cfPost("/api/extra",{add:q.dataset.quick}));renderXtra();renderHunt()}catch(err){const m=document.getElementById("xmsg");if(m)m.textContent=err.message}return}
@@ -1294,6 +1300,7 @@ html.tabsui .csum .cd em{background:var(--acc);color:var(--accink)}
 .att .chip.gadd,.att .chip.gdel{border-style:dashed}
 html .att .chip.gadd,html .att .chip.gdel{background:transparent;border:1.5px dashed var(--mute);color:var(--mute);font-weight:500;box-shadow:none}html .att .chip.gadd:hover,html .att .chip.gdel:hover{color:var(--ink);border-color:var(--ink)}
 .att .chip[aria-disabled=true]{cursor:default}
+#hunt .hhead{display:flex;align-items:center;justify-content:space-between;gap:10px}#hunt .hhead h2{margin:0}#hunt .hsearch{min-height:38px;padding:0 14px;font-size:14px}
 #rowCf .sctl{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;min-width:0}
 html.tabsui #rows .mctl select.xday{flex-basis:100%;max-width:520px}
 html.tabsui #rows li .mctl select,html.tabsui #rows li .mctl [data-swap]{background:transparent;border-color:transparent;color:var(--mute);font-size:14px;min-height:36px;box-shadow:none;font-weight:500}

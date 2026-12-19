@@ -1,0 +1,88 @@
+[
+ {
+  "heading": "Pepsi Max eller Faxe Kondi",
+  "pricing": {
+   "price": 65,
+   "pre_price": 99
+  },
+  "quantity": {
+   "unit": {
+    "symbol": "cl"
+   },
+   "size": {
+    "from": 33,
+    "to": 33
+   },
+   "pieces": {
+    "from": 24,
+    "to": 24,
+    "max": 6
+   }
+  },
+  "dealer": {
+   "name": "Netto"
+  },
+  "from_d": -2,
+  "till_d": 3
+ },
+ {
+  "heading": "Pepsi Max 1,5 l",
+  "pricing": {
+   "price": 12
+  },
+  "quantity": {
+   "unit": {
+    "symbol": "l"
+   },
+   "size": {
+    "from": 1.5,
+    "to": 1.5
+   },
+   "pieces": {
+    "from": 1,
+    "to": 1
+   }
+  },
+  "dealer": {
+   "name": "Lidl"
+  },
+  "from_d": 0,
+  "till_d": 5
+ },
+ {
+  "heading": "Pepsi Max 2 l",
+  "pricing": {
+   "price": 10
+  },
+  "quantity": {},
+  "dealer": {
+   "name": "REMA 1000"
+  },
+  "from_d": -9,
+  "till_d": -2
+ },
+ {
+  "heading": "Pepsi Max 1,5 l",
+  "pricing": {
+   "price": 9
+  },
+  "quantity": {},
+  "dealer": {
+   "name": "Kiosk Nord"
+  },
+  "from_d": 0,
+  "till_d": 5
+ },
+ {
+  "heading": "Pepsi Cola 1,5 l",
+  "pricing": {
+   "price": 11
+  },
+  "quantity": {},
+  "dealer": {
+   "name": "Føtex"
+  },
+  "from_d": 0,
+  "till_d": 5
+ }
+]
