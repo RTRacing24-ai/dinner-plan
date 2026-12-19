@@ -1054,7 +1054,13 @@ function cfDecor(){if(!CF0)return;document.documentElement.classList.toggle("gmo
  set("indkob",left);set("tilbud",hits)}
 document.getElementById("rows").addEventListener("click",e=>{const b=e.target.closest("[data-cs]");if(!b)return;const i=+b.dataset.cs;OPEN.has(i)?OPEN.delete(i):OPEN.add(i);try{sessionStorage.setItem("mp-open",JSON.stringify([...OPEN]))}catch(x){}cfDecor()});
 // ---- The recipe list in the Opskrifter tab
-function renderRec(){const L=document.getElementById("recList");if(!L)return;
+// search the approved recipe sites with the same words (opens in a new tab)
+const XSITES=[["Valdemarsro",q=>"https://www.valdemarsro.dk/?s="+encodeURIComponent(q)],["Mummum",q=>"https://www.mummum.dk/?s="+encodeURIComponent(q)],["Madens Verden",q=>"https://madensverden.dk/?s="+encodeURIComponent(q)],
+ ["REMA 1000",q=>"https://www.google.com/search?q="+encodeURIComponent(q+" site:rema1000.dk/opskrifter")],["Arla",q=>"https://www.google.com/search?q="+encodeURIComponent(q+" site:arla.dk/opskrifter")],
+ ["Alle sider",q=>"https://www.google.com/search?q="+encodeURIComponent(q+" opskrift (site:valdemarsro.dk OR site:mummum.dk OR site:madensverden.dk OR site:rema1000.dk OR site:arla.dk)")]];
+function xSearch(){const el=document.getElementById("xSrch");if(!el)return;const q=RQ.trim().split(/[\s,;+]+/).filter(Boolean).join(" ");
+ el.innerHTML=q?`<span>Søg “${esc(q)}” på nettet:</span>${XSITES.map(([n,f])=>`<a href="${esc(f(q))}" target="_blank" rel="noopener">${n} ↗</a>`).join("")}`:`<span>Skriv i søgefeltet for også at søge på opskriftssiderne (Valdemarsro, Mummum, Madens Verden, REMA 1000, Arla).</span>`}
+function renderRec(){const L=document.getElementById("recList");if(!L)return;xSearch();
  document.querySelectorAll("#recSec [data-sub]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.sub===SUB)));
  document.getElementById("recWrap").hidden=SUB!=="d";if(SUB!=="d")return;
  document.querySelectorAll("#recSec [data-rf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.rf===RF)));
@@ -1159,7 +1165,7 @@ if(CF0){(()=>{const H=document.documentElement;H.classList.add("tabsui");H.class
  rs.innerHTML=`<div class="wrap"><h2>Opskrifter</h2>${subs.length>1?`<div class="seg" role="tablist" aria-label="Slags">${subs.map(([k,t])=>`<button type="button" role="tab" data-sub="${k}">${t}</button>`).join("")}</div>`:""}
   <div id="recWrap"><label class="sr" for="recQ">Søg i opskrifterne</label><input id="recQ" type="search" placeholder="Søg: fx kylling, pasta, broccoli" autocomplete="off">
   <div class="chips" role="group" aria-label="Filter">${[["alle","Alle"],["hurtig","Hurtige"],["fav","Favoritter"],["onske","Ønskede"],["test","Testede"],["egen","Egne"]].map(([k,t])=>`<button type="button" class="rchip" data-rf="${k}">${t}</button>`).join("")}</div>
-  <div class="rtop"><p class="rcount" id="recCount" aria-live="polite"></p>${CF0.me.p.recipes?`<button type="button" class="btn rnew" data-redit="">+ Ny ret</button>`:""}</div><ul class="rlist" id="recList"></ul></div></div>`;
+  <div class="xsrch" id="xSrch"></div><div class="rtop"><p class="rcount" id="recCount" aria-live="polite"></p>${CF0.me.p.recipes?`<button type="button" class="btn rnew" data-redit="">+ Ny ret</button>`:""}</div><ul class="rlist" id="recList"></ul></div></div>`;
  plan.before(rs);
  rs.addEventListener("click",e=>{const sb=e.target.closest("button[data-sub]");if(sb){SUB=sb.dataset.sub;try{sessionStorage.setItem("mp-sub",SUB)}catch(x){}cfView("opskrifter");return}
   const f=e.target.closest("button[data-rf]");if(f){RF=f.dataset.rf;renderRec();return}
@@ -1363,6 +1369,8 @@ html.tabsui .csum .cd em{background:var(--acc);color:var(--accink)}
 .att .chip.gadd,.att .chip.gdel{border-style:dashed}
 html .att .chip.gadd,html .att .chip.gdel{background:transparent;border:1.5px dashed var(--mute);color:var(--mute);font-weight:500;box-shadow:none}html .att .chip.gadd:hover,html .att .chip.gdel:hover{color:var(--ink);border-color:var(--ink)}
 .att .chip[aria-disabled=true]{cursor:default}
+.xsrch{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:8px 0 4px;font-size:13px;color:var(--mute)}.xsrch span{flex-basis:100%}
+.xsrch a{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--plumhi);font-weight:600;text-decoration:none;font-size:14px}
 .wishnote{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:var(--soft);font-size:14px;color:var(--ink)}.wishnote span{color:var(--mute)}.wishnote a{color:var(--plumhi);font-weight:600;margin-left:4px}
 .rsrc .wsh{color:var(--plumhi);font-style:normal}.mini.wishon{color:var(--plumhi);border-color:var(--plumhi)}
 .tby{margin-left:8px;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 7px}
