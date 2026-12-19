@@ -381,7 +381,13 @@ async function api(req, env, path, u) {
         if (!s) continue;
         const name = String(o.heading || "").slice(0, 120);
         const hay = norm(name);
-        if (!words.every(w => hay.includes(w))) continue;
+        // all words in the name; or, when the ad lists several products ("Faxe Kondi/Pepsi/Coca-Cola",
+        // "Pepsi Max eller Faxe Kondi"), the first word (the brand) is enough and the offer is marked "maybe"
+        let maybe = false;
+        if (!words.every(w => hay.includes(w))) {
+          if (!(/\/|\beller\b/.test(hay) && hay.split(/[^a-zæøå0-9]+/).includes(words[0]))) continue;
+          maybe = true;
+        }
         if (!huntSizeOk(pt, o.quantity)) continue;
         const price = +o?.pricing?.price;
         if (!(price > 0)) continue;
@@ -391,7 +397,7 @@ async function api(req, env, path, u) {
         const k = s + "|" + hay + "|" + price;
         if (seen.has(k)) continue;
         seen.add(k);
-        const qn = o.quantity || {}, un = qn.unit?.symbol || "", sz = qn.size || {}, pc = qn.pieces || {};
+        const qn = o.quantity || {}, un = qn.unit?.symbol || "", sz = qn.size || {}, pc = qn.pieces || {}, qu = UNIT[un.toLowerCase()];
         const rng = (a, b) => a == null ? "" : (b != null && b !== a ? `${fmtN(a)}–${fmtN(b)}` : fmtN(a));
         let d = sz.from != null && un ? `${rng(sz.from, sz.to)} ${un}` : "";
         if (pc.from > 1) d = `${rng(pc.from, pc.to)} × ${d || "stk"}`.trim();
@@ -399,7 +405,22 @@ async function api(req, env, path, u) {
         if (d && !hay.replace(/\s/g, "").includes(norm(d).replace(/\s/g, ""))) offer.d = d;
         if (from) offer.from = from;
         if (+o?.pricing?.pre_price > price) offer.was = +o.pricing.pre_price;
-        if (pc.max) offer.lim = `Maks. ${pc.max} pr. kunde`;
+        const lims = [];
+        // coupon price (e.g. Lidl Plus): the ad text holds two unit prices ("Pr. l 8,71 Pr. l 7,45"); the lower one is the coupon price
+        const desc = String(o.description || "");
+        if (/kupon/i.test(desc)) {
+          const ups = [...desc.matchAll(/pr\.\s*(l|kg)\s*(\d+(?:,\d+)?)/gi)].map(m => [m[1].toLowerCase(), +m[2].replace(",", ".")]);
+          const amt = qu && sz.from != null ? (pc.from || 1) * sz.from * qu[1] / 1000 : 0; // litres or kg
+          if (ups.length >= 2 && amt > 0 && ups.every(x => (x[0] === "l") === (qu[0] === "ml"))) {
+            let cp = Math.min(...ups.map(x => x[1])) * amt;
+            cp = Math.abs(cp - Math.round(cp)) < 0.15 ? Math.round(cp) : Math.round(cp * 100) / 100;
+            if (cp < price * 0.98) { offer.p = cp; offer.was = undefined; lims.push(`${s === "lidl" ? "Med Lidl Plus-kupon" : "Kuponpris"} (ellers ${fmtN(price)} kr)`); }
+          }
+        }
+        if (pc.max) lims.push(`Maks. ${pc.max} pr. kunde`);
+        if (maybe) lims.push("Annoncen nævner flere varer – tjek at din variant er med");
+        if (lims.length) offer.lim = lims.join(" · ");
+        if (offer.was === undefined) delete offer.was;
         out.push(offer);
       }
       items[term.toLowerCase()] = out.sort((a, b) => a.p - b.p).slice(0, 12);

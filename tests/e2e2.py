@@ -47,6 +47,7 @@ with sync_playwright() as p:
     pa.fill("#win","Pepsi max 24x33 cl"); pa.click("#wadd button"); pa.wait_for_timeout(400); pa.click("#hSearch"); pa.wait_for_timeout(1500)
     w=pa.locator("#hunt li.w", has_text="24x33").inner_text()
     ok("65,00" in w and "12,00" not in w,"a size in the term matches the offer's pack size, not its name: "+w.replace("\n"," | ")[:160])
+    ok("59,00" in w and "Med Lidl Plus-kupon (ellers 69 kr)" in w and "flere varer" in w,"Lidl's multi-product coupon offer found with the coupon price: "+w.replace("\n"," | ")[:300])
     pa.locator("#hunt li.w", has_text="24x33").locator("[data-wdel]").click(); pa.wait_for_timeout(400)
     ok(br.new_context().request.post(B+"/api/watchsearch",data="{}",headers={"Content-Type":"application/json","X-MP":"1"}).status in (401,403),"Søg nu needs login")
     pa.goto(B+"/#huntSec"); pa.wait_for_timeout(600); ok(pa.locator("#huntSec").is_visible(),"link to #huntSec opens the Tilbud tab"); pa.screenshot(path="/tmp/madplan-test-hunt.png")

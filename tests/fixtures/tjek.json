@@ -84,5 +84,32 @@
   },
   "from_d": 0,
   "till_d": 5
+ },
+ {
+  "heading": "FAXE KONDI/ PEPSI/COCA-COLA Sodavand",
+  "description": "Sælges kun i hele rammer Kuponpris³ Maks. 3 pk. pr. kunde Ekskl. pant. 24 x 330 ml. Pr. l 8,71 Pr. l 7,45",
+  "pricing": {
+   "price": 69,
+   "pre_price": null
+  },
+  "quantity": {
+   "unit": {
+    "symbol": "ml"
+   },
+   "size": {
+    "from": 330,
+    "to": 330
+   },
+   "pieces": {
+    "from": 24,
+    "to": 24,
+    "max": 3
+   }
+  },
+  "dealer": {
+   "name": "Lidl"
+  },
+  "from_d": -6,
+  "till_d": 0
  }
 ]
