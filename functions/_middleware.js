@@ -27,6 +27,7 @@ const err = (msg, status = 400) => json({ error: msg }, status);
 // Aalborg grocery chains (dealer names on eTilbudsavis) -> price hunter keys
 const HUNT_DEALERS = { "netto": "netto", "rema 1000": "rema", "bilka": "bilka", "føtex": "foetex", "lidl": "lidl", "365discount": "coop365", "kvickly": "kvickly", "superbrugsen": "superbrugsen", "dagli'brugsen": "daglibrugsen", "meny": "meny", "spar": "spar", "min købmand": "minkobmand", "løvbjerg": "lovbjerg", "abc lavpris": "abc" };
 const VARIANT = new Set(["max", "zero", "free", "fri", "light", "let", "mini", "kalorier", "0", "sukker", "uden", "lime", "cherry", "vanilla", "sukkerfri", "sugarfree", "original", "classic", "diet", "lemon", "orange"]);
+const WISH_DAYS = 10;
 const cphDate = d => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" });
 // A watched term may hold a size, e.g. "Pepsi Max 24x33 cl" or "smør 500 g": the words are matched
 // against the offer's name, the size against the offer's quantity (ad names rarely contain the size)
@@ -117,6 +118,8 @@ async function schema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS loginlog(id INTEGER PRIMARY KEY, at INTEGER, who TEXT, ok INTEGER, ip TEXT, ua TEXT, what TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS recipes(id TEXT PRIMARY KEY, data TEXT, hidden INTEGER DEFAULT 0, custom INTEGER DEFAULT 0, by TEXT, at INTEGER)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS watch(id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, term TEXT NOT NULL, max REAL, at INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS wishes(id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, name TEXT NOT NULL, mid TEXT NOT NULL, at INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS ticks(week INTEGER NOT NULL, k TEXT NOT NULL, by TEXT, at INTEGER, PRIMARY KEY(week, k))`),
   ]);
   // Added later: users.away = "normally not eating with us"; attend.inn = 1 marks a day such a person does eat with us
   for (const q of [`ALTER TABLE users ADD COLUMN away INTEGER DEFAULT 0`, `ALTER TABLE attend ADD COLUMN inn INTEGER DEFAULT 0`]) {
@@ -169,7 +172,7 @@ async function famNames(db) {
 
 async function state(db, u) {
   const p = perms(u);
-  const [fam, rt, at, pl, ex, hs, wa, rc] = await Promise.all([
+  const [fam, rt, at, pl, ex, hs, wa, rc, wi, tk] = await Promise.all([
     famNames(db),
     db.prepare(`SELECT meal, name, score FROM ratings`).all(),
     db.prepare(`SELECT week, day, name, inn FROM attend WHERE at > ?`).bind(now() - 40 * 86400).all(),
@@ -178,6 +181,8 @@ async function state(db, u) {
     db.prepare(`SELECT label FROM hist WHERE n > 0 ORDER BY n DESC, last DESC LIMIT 14`).all(),
     db.prepare(`SELECT id, term, max FROM watch WHERE uid = ? ORDER BY id`).bind(u.id).all(),
     db.prepare(`SELECT id, data, hidden, custom FROM recipes ORDER BY at`).all(),
+    db.prepare(`SELECT id, name, mid, at FROM wishes WHERE at > ? ORDER BY at`).bind(now() - WISH_DAYS * 86400).all(),
+    db.prepare(`SELECT week, k, by FROM ticks WHERE at > ?`).bind(now() - 21 * 86400).all(),
   ]);
   const scores = {};
   for (const r of rt.results) {
@@ -191,7 +196,9 @@ async function state(db, u) {
   const away = (await db.prepare(`SELECT name FROM users WHERE fam = 1 AND away = 1`).all()).results.map(x => x.name);
   const plans = {};
   for (const r of pl.results) { try { plans[r.week] = JSON.parse(r.data); } catch (e) {} }
-  return { me: { name: u.name, admin: !!u.admin, p }, fam, away, attin, scores, avg, attend, plans, extras: ex.results, quick: hs.results.map(x => x.label), watch: p.watch ? wa.results : [],
+  const ticks = {};
+  for (const r of tk.results) (ticks[r.week] = ticks[r.week] || {})[r.k] = r.by;
+  return { me: { name: u.name, admin: !!u.admin, p }, fam, away, wishes: wi.results, ticks, attin, scores, avg, attend, plans, extras: ex.results, quick: hs.results.map(x => x.label), watch: p.watch ? wa.results : [],
     recipes: rc.results.map(x => { let d = null; try { d = x.data ? JSON.parse(x.data) : null; } catch (e) {} return { id: x.id, d, hidden: !!x.hidden, gone: x.hidden === 2, custom: !!x.custom }; }) };
 }
 
@@ -256,6 +263,11 @@ async function api(req, env, path, u) {
     return json({ ok: true }, 200, { "Set-Cookie": setCookie("x", 0) });
   }
 
+  if (path === "/api/wishes") {
+    // The family's dish wishes for next week, without names (most wished first). The Saturday plan task reads this.
+    const r = await db.prepare(`SELECT mid, COUNT(*) AS n, MIN(at) AS first FROM wishes WHERE at > ? GROUP BY mid ORDER BY n DESC, first`).bind(now() - WISH_DAYS * 86400).all();
+    return json({ wishes: r.results.map(x => ({ id: x.mid, n: x.n })) });
+  }
   if (path === "/api/watchterms") {
     // What the family's price hunter watches, without names. The Sunday task reads this.
     const r = await db.prepare(`SELECT term FROM watch`).all();
@@ -277,7 +289,7 @@ async function api(req, env, path, u) {
   const p = perms(u);
   if (path === "/api/state") return json(await state(db, u));
 
-  if (req.method !== "POST" && path !== "/api/admin/users" && path !== "/api/admin/log") return err("Ukendt adresse.", 404);
+  if (req.method !== "POST" && path !== "/api/admin/users" && path !== "/api/admin/log" && path !== "/api/ticks") return err("Ukendt adresse.", 404);
 
   if (path === "/api/rate") {
     if (!p.rate) return err("Du må ikke give stjerner.", 403);
@@ -353,6 +365,47 @@ async function api(req, env, path, u) {
       await db.prepare(`DELETE FROM watch WHERE id = ? AND uid = ?`).bind(+body.del, u.id).run();
     }
     return json(await state(db, u));
+  }
+
+  if (path === "/api/wish") {
+    // "Ønsk til næste uge": up to 3 open wishes per person; a wish lasts WISH_DAYS days
+    if (!p.rate) return err("Du må ikke ønske retter.", 403);
+    if (body.add != null) {
+      const mid = clean(body.add, 40);
+      if (!/^[a-z0-9_-]+$/i.test(mid)) return err("Ukendt ret.");
+      const mine = (await db.prepare(`SELECT id, mid FROM wishes WHERE uid = ? AND at > ?`).bind(u.id, now() - WISH_DAYS * 86400).all()).results;
+      if (!mine.some(x => x.mid === mid)) {
+        if (mine.length >= 3) return err("Du har allerede ønsket 3 retter. Fjern en først.");
+        await db.prepare(`INSERT INTO wishes(uid, name, mid, at) VALUES(?, ?, ?, ?)`).bind(u.id, u.name, mid, now()).run();
+      }
+    } else if (body.del != null) {
+      const mid = clean(body.del, 40);
+      await db.prepare(`DELETE FROM wishes WHERE mid = ? AND (uid = ? OR ? = 1)`).bind(mid, u.id, u.admin && body.all ? 1 : 0).run();
+    }
+    await db.prepare(`DELETE FROM wishes WHERE at < ?`).bind(now() - WISH_DAYS * 86400).run();
+    return json(await state(db, u));
+  }
+
+  if (path === "/api/ticks") {
+    // the shared shopping list: who ticked what this week (phones poll this while the list is open)
+    if (!p.shop) return err("Du må ikke bruge indkøbslisten.", 403);
+    const wk = Math.round(+(body.week ?? new URL(req.url).searchParams.get("week")));
+    if (!(wk >= 1 && wk <= 53)) return err("Ugen ser forkert ud.");
+    if (req.method === "POST") {
+      if (body.clear) await db.prepare(`DELETE FROM ticks WHERE week = ?`).bind(wk).run();
+      else if (Array.isArray(body.keys)) {
+        const keys = body.keys.slice(0, 200).map(k => clean(k, 40)).filter(Boolean);
+        if (keys.length) await db.batch(keys.map(k => body.on
+          ? db.prepare(`INSERT INTO ticks(week, k, by, at) VALUES(?, ?, ?, ?) ON CONFLICT(week, k) DO UPDATE SET by = excluded.by, at = excluded.at`).bind(wk, k, u.name, now())
+          : db.prepare(`DELETE FROM ticks WHERE week = ? AND k = ?`).bind(wk, k)));
+      }
+      await db.prepare(`DELETE FROM ticks WHERE at < ?`).bind(now() - 21 * 86400).run();
+    }
+    const [t, ex] = await Promise.all([
+      db.prepare(`SELECT k, by FROM ticks WHERE week = ?`).bind(wk).all(),
+      db.prepare(`SELECT id, text, by FROM extras ORDER BY id`).all(),
+    ]);
+    return json({ week: wk, ticks: Object.fromEntries(t.results.map(x => [x.k, x.by])), extras: ex.results });
   }
 
   if (path === "/api/watchsearch") {

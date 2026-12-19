@@ -14,7 +14,7 @@ stop() { for p in $PIDS; do kill "$p" 2>/dev/null; wait "$p" 2>/dev/null; done; 
 trap stop EXIT
 
 if [ -f "$REPO/functions/_middleware.js" ]; then
-  for t in e2e e2e2 e2e3 rec sw sec next; do
+  for t in e2e e2e2 e2e3 rec sw sec next feat; do
     stop
     WATCH="$TESTS/fixtures/watch.json" node --no-warnings "$TESTS/server.mjs" > "/tmp/madplan-test-server-$t.log" 2>&1 &
     PIDS=$!
