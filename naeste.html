@@ -1061,7 +1061,9 @@ function renderRec(){const L=document.getElementById("recList");if(!L)return;
  const q=RQ.trim().toLowerCase(),fav=m=>{const a=avgR(m.id);return a&&a.n>=2&&a.avg>=4};
  const plannedOn=id=>DAYS.map((d,i)=>S.home[i]&&S.meal[i]===id?d[0]:"").filter(Boolean);
  let list=M.slice().filter(m=>RF==="alle"||(RF==="hurtig"&&m.t<=20)||(RF==="fav"&&fav(m))||(RF==="test"&&m.url)||(RF==="egen"&&m.own)||(RF==="onske"&&wishers(m.id).length));
- if(q)list=list.filter(m=>(m.n+" "+(m.en||"")+" "+m.i.map(x=>IT[x[0]]?IT[x[0]][0]:"").join(" ")).toLowerCase().includes(q));
+ // several words ("kylling, pasta, broccoli" or "kylling pasta"): a dish must match every word, in its name, description or ingredients
+ const qw=q.split(/[\s,;+]+/).filter(w=>w&&!["og","med","i","eller"].includes(w));
+ if(qw.length)list=list.filter(m=>{const hay=(m.n+" "+(m.en||"")+" "+m.i.map(x=>IT[x[0]]?IT[x[0]][0]:"").join(" ")).toLowerCase();return qw.every(w=>hay.includes(w))});
  list.sort((a,b)=>(plannedOn(b.id).length>0)-(plannedOn(a.id).length>0)||(fav(b)-fav(a))||a.n.localeCompare(b.n,"da"));
  document.getElementById("recCount").textContent=`${list.length} ${list.length===1?"ret":"retter"}`;
  const p=CF0.me.p,canPut=!!TOKEN,days=DAYS.map((d,i)=>[i,d]);
@@ -1155,7 +1157,7 @@ if(CF0){(()=>{const H=document.documentElement;H.classList.add("tabsui");H.class
  const rs=document.createElement("section");rs.className="band recsec";rs.id="recSec";rs.dataset.view="opskrifter";
  const subs=[["d","Aftensmad"]].concat(CF0.me.p.extra?[["b","Morgenmad"],["s","Mellemmåltider"]]:[]);
  rs.innerHTML=`<div class="wrap"><h2>Opskrifter</h2>${subs.length>1?`<div class="seg" role="tablist" aria-label="Slags">${subs.map(([k,t])=>`<button type="button" role="tab" data-sub="${k}">${t}</button>`).join("")}</div>`:""}
-  <div id="recWrap"><label class="sr" for="recQ">Søg i opskrifterne</label><input id="recQ" type="search" placeholder="Søg: ret eller ingrediens" autocomplete="off">
+  <div id="recWrap"><label class="sr" for="recQ">Søg i opskrifterne</label><input id="recQ" type="search" placeholder="Søg: fx kylling, pasta, broccoli" autocomplete="off">
   <div class="chips" role="group" aria-label="Filter">${[["alle","Alle"],["hurtig","Hurtige"],["fav","Favoritter"],["onske","Ønskede"],["test","Testede"],["egen","Egne"]].map(([k,t])=>`<button type="button" class="rchip" data-rf="${k}">${t}</button>`).join("")}</div>
   <div class="rtop"><p class="rcount" id="recCount" aria-live="polite"></p>${CF0.me.p.recipes?`<button type="button" class="btn rnew" data-redit="">+ Ny ret</button>`:""}</div><ul class="rlist" id="recList"></ul></div></div>`;
  plan.before(rs);
