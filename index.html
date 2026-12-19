@@ -781,9 +781,9 @@ function totals(){
 }
 let LASTA=null;
 for(const k in XIT)if(!AREA[k])AREA[k]=XIT[k].area;
-// ---- Price hunter: each person's watched items; the Sunday task checks the new ads and writes watch.json
+// ---- Price hunter: each person's watched items; the Saturday task checks the new ads and writes watch.json
 let WJ=null;
-// Grocery chains with stores in Aalborg on eTilbudsavis; the Sunday check may add others with a name in "sn"
+// Grocery chains with stores in Aalborg on eTilbudsavis; the Saturday check may add others with a name in "sn"
 const HS={netto:"Netto",rema:"REMA 1000",bilka:"Bilka",foetex:"Føtex",lidl:"Lidl",coop365:"365discount",kvickly:"Kvickly",superbrugsen:"SuperBrugsen",daglibrugsen:"Dagli'Brugsen",meny:"Meny",spar:"Spar",minkobmand:"Min Købmand",lovbjerg:"Løvbjerg",abc:"ABC Lavpris",lagkagehuset:"Lagkagehuset"};
 const hsName=o=>o.sn||HS[o.s]||o.s;
 const huntDate=d=>{try{return new Date(d+"T12:00:00").toLocaleDateString("da-DK",{weekday:"short",day:"numeric",month:"short"})}catch(e){return d}};
@@ -798,7 +798,7 @@ function renderHunt(){const sec=document.getElementById("huntSec"),el=document.g
   else if(h.deals.length)body=`<ul class="deals">${h.deals.map(o=>{const txt=`${offerText(o)} (${hsName(o)}, ${kr(o.p)})`,got=onList.has(lc(txt));return `<li><span class="dl"><span class="tag hs-${esc(o.s)}">${esc(hsName(o))}</span> <b class="num">${kr(o.p)}</b>${o.was?` <s class="num">${kr(o.was)}</s>`:""}<span class="dn">${esc(offerText(o))}${o.to?` · til ${huntDate(o.to)}`:""}${o.lim?` · ${esc(o.lim)}`:""}</span></span>${p.add?`<button type="button" class="btn hadd" data-hadd="${esc(txt)}"${got?" disabled":""}>${got?"✓ På listen":"Læg på listen"}</button>`:""}</li>`}).join("")}</ul>`;
   else body=`<p class="hs">Ikke på tilbud i denne uge.${nrm?` Normalpris i ${esc(hsName(nrm))}: ${kr(nrm.p)}${nrm.d?" ("+esc(nrm.d)+")":""}.`:""}</p>`;
   return `<li class="w${h.deals.length?" hit":""}"><div class="wh"><b>${esc(w.term)}</b><button type="button" class="wdel" data-wdel="${w.id}" aria-label="Stop med at holde øje med ${esc(w.term)}">✕</button></div>${body}</li>`}).join("");
- el.innerHTML=`<h2>Prisjæger</h2><p class="hsub">${WJ&&WJ.made?`Tjekket ${huntDate(WJ.made)} i ${WJ.checked&&WJ.checked.length?WJ.checked.length+" butikskæders":"butikkernes"} tilbudsaviser i Aalborg.`:`Varerne bliver tjekket hver søndag i tilbudsaviserne fra butikkerne i Aalborg.`} Kun du ser din liste.</p>
+ el.innerHTML=`<h2>Prisjæger</h2><p class="hsub">${WJ&&WJ.made?`Tjekket ${huntDate(WJ.made)} i ${WJ.checked&&WJ.checked.length?WJ.checked.length+" butikskæders":"butikkernes"} tilbudsaviser i Aalborg.`:`Varerne bliver tjekket hver lørdag i tilbudsaviserne fra butikkerne i Aalborg.`} Kun du ser din liste.</p>
   ${W.length?`<ul class="wl">${rows}</ul>`:`<p class="hs">Du holder ikke øje med noget endnu.</p>`}
   <form class="wadd" id="wadd"><label class="t">Hold øje med<input id="win" maxlength="40" placeholder="Fx Pepsi Max" autocomplete="off"></label><button type="submit" class="btn">Tilføj</button></form><p class="xmsg" id="wmsg" role="status"></p>`;
  note.hidden=!hits;if(hits)note.innerHTML=`<a href="#huntSec">Prisjæger: ${hits===1?"1 af dine varer er":hits+" af dine varer er"} på tilbud →</a>`;cfDecor()}
