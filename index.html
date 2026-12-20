@@ -1137,7 +1137,7 @@ async function newPlanPop(force){if(!CF0||CF0.nopop&&!force)return;const nx=CF0.
  const W=j.next.week,canA=CF0.me.p.attend&&FAM.includes(ME()),canR=CF0.me.p.rate;
  let d=document.getElementById("nwPop");if(!d){d=document.createElement("dialog");d.id="nwPop";d.className="nwpop";d.setAttribute("aria-labelledby","nwH");document.body.appendChild(d)}
  const draw=()=>{d.innerHTML=`<h2 id="nwH">Næste uges madplan er klar</h2><p class="nwsub">${esc(j.next.label||"Uge "+W)}</p>
-  <p>${canA?"Husk at sætte dit navn på de dage, du spiser med. ":""}${canR?"Sig også til, hvis der er en ret, du ikke kan lide.":""}</p>
+  <p>${canA&&canR?"Sæt dit navn på de dage, du er med til aftensmad, og giv lyd, hvis der er en ret, du ikke kan lide.":canA?"Sæt dit navn på de dage, du er med til aftensmad.":canR?"Giv lyd, hvis der er en ret, du ikke kan lide.":""}</p>
   <ul class="nwl">${j.days.map((x,i)=>{if(!x.home)return `<li class="off"><b>${esc(x.day)} ${esc(x.date)}</b><span>${x.holiday?esc(x.holiday)+": ":""}ikke planlagt</span></li>`;
    const out=nwOut(W,i),dis=dislikers(x.id).includes(ME());
    return `<li><b>${esc(x.day)} ${esc(x.date)}</b><span class="nwn">${esc(x.n)}</span><span class="nwb">${canA?`<button type="button" class="chip${out?" out":""}" data-nwa="${i}" aria-pressed="${!out}">${out?"✕ Spiser ikke med":"✓ Jeg spiser med"}</button>`:""}${canR&&x.id?`<button type="button" class="chip nwd${dis?" on":""}" data-nwd="${esc(x.id)}" aria-pressed="${dis}">${dis?"👎 Kan ikke lide":"Kan ikke lide?"}</button>`:""}</span></li>`}).join("")}</ul>

@@ -28,7 +28,7 @@ with sync_playwright() as p:
 
     # ---- "new meal plan" pop-up
     pop=pb.locator("dialog#nwPop")
-    ok(pop.is_visible() and "Næste uges madplan er klar" in pop.inner_text() and "Husk at sætte dit navn" in pop.inner_text(),"a new meal plan shows a pop-up")
+    ok(pop.is_visible() and "Næste uges madplan er klar" in pop.inner_text() and "Sæt dit navn på de dage, du er med til aftensmad, og giv lyd, hvis der er en ret, du ikke kan lide." in pop.inner_text(),"a new meal plan shows a pop-up")
     ok(pop.locator(".nwl li").count()==7,"the pop-up lists next week's 7 days")
     b0=pop.locator("[data-nwa]").first; day=int(b0.get_attribute("data-nwa")); b0.click(); pb.wait_for_timeout(600)
     st=pb.evaluate("fetch('/api/state').then(r=>r.json())")
