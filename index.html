@@ -1164,10 +1164,10 @@ async function newPlanPop(force){if(!CF0||CF0.nopop&&!force)return;if(PUSHON===n
  const W=j.next.week,canA=CF0.me.p.attend&&FAM.includes(ME()),canR=CF0.me.p.rate;
  let d=document.getElementById("nwPop");if(!d){d=document.createElement("dialog");d.id="nwPop";d.className="nwpop";d.setAttribute("aria-labelledby","nwH");document.body.appendChild(d)}
  const draw=()=>{d.innerHTML=`<h2 id="nwH">Næste uges madplan er klar</h2><p class="nwsub">${esc(j.next.label||"Uge "+W)}</p>
-  <p>${canA&&canR?"Sæt dit navn på de dage, du er med til aftensmad, og giv lyd, hvis der er en ret, du ikke kan lide.":canA?"Sæt dit navn på de dage, du er med til aftensmad.":canR?"Giv lyd, hvis der er en ret, du ikke kan lide.":""}</p>
+  <p>${canA?`<b>Gælder næste uge (uge ${W}).</b> `:""}${canA&&canR?"Sæt dit navn på de dage, du er med til aftensmad, og giv lyd, hvis der er en ret, du ikke kan lide.":canA?"Sæt dit navn på de dage, du er med til aftensmad.":canR?"Giv lyd, hvis der er en ret, du ikke kan lide.":""}</p>
   <ul class="nwl">${nwRows(j.days).map(r=>{if(r.off)return `<li class="off"><b>${esc(r.label)}</b><span>${esc(r.text)}</span></li>`;
    const x=r.x,i=r.i,out=nwOut(W,i),dis=dislikers(x.id).includes(ME());
-   return `<li><b>${esc(x.day)}</b><span class="nwn">${esc(x.n)}</span>${canA?`<button type="button" class="chip${out?" out":""}" data-nwa="${i}" aria-pressed="${!out}" aria-label="${esc(x.day)}: ${out?"spiser ikke med":"spiser med"}">${out?"✕ Ikke med":"✓ Med"}</button>`:""}${canR&&x.id?`<button type="button" class="chip nwd${dis?" on":""}" data-nwd="${esc(x.id)}" aria-pressed="${dis}" aria-label="Kan ikke lide ${esc(x.n)}" title="Kan ikke lide">👎</button>`:""}</li>`}).join("")}</ul>
+   return `<li><b>${esc(x.day)}<small>${esc(String(x.date).replace(/\.$/,""))}</small></b><span class="nwn">${esc(x.n)}</span>${canA?`<button type="button" class="chip${out?" out":""}" data-nwa="${i}" aria-pressed="${!out}" aria-label="${esc(x.day)}: ${out?"spiser ikke med":"spiser med"}">${out?"✕ Ikke med":"✓ Med"}</button>`:""}${canR&&x.id?`<button type="button" class="chip nwd${dis?" on":""}" data-nwd="${esc(x.id)}" aria-pressed="${dis}" aria-label="Kan ikke lide ${esc(x.n)}" title="Kan ikke lide">👎</button>`:""}</li>`}).join("")}</ul>
   ${PUSH_OK&&PUSHON===false&&Notification.permission!=="denied"?`<button type="button" class="btn nwpush" data-pushon="1">Få besked på telefonen næste gang</button>`:""}
   <p class="nwmsg" role="status" id="nwMsg"></p>
   <div class="nwbtns"><button type="button" class="btn" data-nwx="close">Færdig</button><a class="btn nwgo" href="/naeste" data-nwx="go">Se næste uge</a></div>`};
@@ -1423,7 +1423,7 @@ html .att .chip.gadd,html .att .chip.gdel{background:transparent;border:1.5px da
 dialog.nwpop{width:min(560px,calc(100% - 20px));max-height:calc(100% - 24px);border:0;border-radius:20px;padding:16px 14px 12px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0006}
 dialog.nwpop::backdrop{background:#0008}.nwpop h2{margin:0;font-size:20px}.nwpop .nwsub{margin:0 0 6px;color:var(--plumhi);font-weight:600;font-size:14px}.nwpop>p{margin:0 0 8px;font-size:14px;line-height:1.35}
 .nwl{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px}
-.nwl li{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:6px 8px;border-radius:12px;background:var(--soft)}
+.nwl li b small{display:block;font-size:11px;font-weight:500;white-space:nowrap}.nwl li{display:grid;grid-template-columns:46px minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:6px 8px;border-radius:12px;background:var(--soft)}
 .nwl li b{font-size:13px;color:var(--mute);font-weight:600}.nwn{font-weight:600;font-size:14px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .nwl li.off{grid-template-columns:auto 1fr;opacity:.75;font-size:13px}.nwl li.off b{min-width:34px}
 .nwl .chip{min-height:34px;padding:0 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px;cursor:pointer;white-space:nowrap}
