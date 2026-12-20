@@ -66,7 +66,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 <header class="band top">
  <div class="wrap hero">
   <button type="button" class="reload" id="reloadBtn" aria-label="Opdater madplanen">↻ Opdater</button>
-  <p class="kicker">Uge 51 · 14.–20. december</p>
+  <p class="kicker">Uge 52 · 21.–27. december</p>
   <h1>Vores madplan</h1>
   <p class="estat" id="editStat" role="status"></p>
   <p class="sum" aria-live="polite"><b id="tDin">0</b> aftener hjemme <span aria-hidden="true">·</span> <b id="tPor">0</b> portioner</p>
@@ -231,7 +231,7 @@ tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
   </div>
   </details>
   <script>try{if(matchMedia("(min-width:701px)").matches)document.getElementById("itemCmp").open=true}catch(e){}</script>
-  <p class="fine">Priser: Tilbuddene fra Netto og REMA 1000 er fra uge 51-aviserne. REMAs normale hyldepriser er fra shop.rema1000.dk, tjekket 13. dec., og BilkaToGos fra bilkatogo.dk (kød og fisk tjekket igen 13. dec.). BilkaToGo viser generelle priser, når man ikke er logget ind, og nogle varer har ekstra mængderabat, som ikke er regnet med her. BilkaToGo er regnet som bestil online og hent selv. Jeg kunne ikke finde et aktuelt afhentningsgebyr, så det står til 0 kr. Tjek det ved betalingen, og skriv det ind, hvis der er et. Netto har ingen prisliste online, så varer, Netto ikke har på tilbud, er markeret "ikke tjekket" og regnet med REMAs pris. Man køber hele pakker, så totalerne inkluderer rester. Løse grøntsager er prissat efter vægt. Nogle tilbud har en grænse pr. kunde, fx 6 pakker hakket grisekød pr. dag i Netto og 6 kyllingebrystfilet pr. dag i REMA. REMAs frosne rødspættefileter er en begrænset partivare.</p>
+  <p class="fine">Priser: Tilbuddene er fra uge 52-aviserne: Netto (lør. 19. – ons. 23. dec.), REMA 1000 (uge 52 og 51B, til ons. 23. dec.), Lidl, Føtex og Spar (tor. 18. – ons. 23. dec.). Lidl, Føtex og Spar er kun med for de varer, hvor deres tilbud er billigere end REMA. Spars avis er tjekket, og kun æg og mælk var billigere. I de dele af Kvickly, SuperBrugsen, 365discount og Menys aviser, der kunne læses online, var der ingen billigere tilbud på ugens varer. REMAs normale hyldepriser er fra shop.rema1000.dk (tjekket 13. dec.), og BilkaToGos fra bilkatogo.dk (6. og 13. dec.); de kunne ikke tjekkes igen i denne uge. Varer, der ikke indgår i ugens planlagte retter, kan stadig have sidste uges priser. BilkaToGo viser generelle priser, når man ikke er logget ind, og er regnet som bestil online og hent selv uden gebyr. Tjek det ved betalingen, og skriv det ind, hvis der er et. Netto har ingen prisliste online, så varer, Netto ikke har på tilbud, er markeret "ikke tjekket" og regnet med REMAs pris. Det samme gælder de andre kæder. Man køber hele pakker, så totalerne inkluderer rester. Løse grøntsager er prissat efter vægt. Nogle tilbud har en grænse pr. kunde, fx 4 bakker æg pr. dag og 3 liter mælk pr. dag i Netto og 3 julemedistere i REMA.</p>
  </div>
 </section>
 
@@ -274,7 +274,13 @@ tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
   </div>
   <p class="bmsg" id="bmsg" role="status" hidden></p>
   <div class="cols" id="cols"></div>
-  <p class="fine">Nettos tilbud gælder lør. 12. – fre. 18. dec., REMA 1000s tilbud søn. 13. – lør. 19. dec. BilkaToGos priser er onlinepriser fra 13. dec. og kan ændre sig. Køb ind til weekenden, før tilbuddene slutter. Salt, peber, olie og sukker regnes som noget, I har.</p>
+  <p class="fine">Juleaften, juledag og 2. juledag er der ingen aftensmad på planen, så de dage er ikke med på listen. Nettos tilbud gælder lør. 19. – ons. 23. dec., REMA 1000s tilbud til ons. 23. dec., Lidls, Føtex’ og Spars til ons. 23. dec. Køb ind senest den 23., også til søndag den 27. (hakket oksekød kan fryses). BilkaToGos priser er onlinepriser fra 13. dec. og kan ændre sig. Salt, peber, olie og sukker regnes som noget, I har.</p>
+ </div>
+</section>
+<section class="band" id="arkiv">
+ <div class="wrap">
+  <h2>Tidligere uger</h2>
+  <p class="fine"><a class="slink" href="archive/2026-w51.html">Uge 51 · 14.–20. december</a></p>
  </div>
 </section>
 
@@ -285,37 +291,37 @@ const ST=["netto","rema","bilka"];
 // Offers from the other grocery chains with a store in Aalborg (filled by the Sunday update):
 // XO[store][ingredientKey]=[label, packSize, price, "o"]. Items a chain has no offer on are priced at REMA's shelf price ("ikke tjekket").
 const XCN={foetex:"Føtex",lidl:"Lidl",coop365:"365discount",kvickly:"Kvickly",superbrugsen:"SuperBrugsen",daglibrugsen:"Dagli'Brugsen",meny:"Meny",spar:"Spar",minkobmand:"Min Købmand",lovbjerg:"Løvbjerg",abc:"ABC Lavpris"};
-const XO={};
+const XO={lidl:{okse:["Madværket hakket oksekød, 400 g",400,37.95,"o"],kyl:["Rose kyllingebrystfilet, 800 g",800,49,"o"]},foetex:{okse:["Hakket oksekød, 600 g",600,49,"o"]},spar:{aeg:["Gestus skrabeæg M/L, 10 stk",10,18,"o"],maelk:["Arla frisk dansk sødmælk, 1 l",10,6.95,"o"]}};
 for(const s in XO){if(!ST.includes(s))ST.push(s);SN[s]=XCN[s]||s;const k=document.querySelector('[data-use="bilka"]');if(k&&!document.querySelector(`[data-use="${s}"]`))k.closest("label").parentNode.insertAdjacentHTML("beforeend",`<label class="chk"><input type="checkbox" data-use="${s}"> ${SN[s]}</label>`);const ms=document.getElementById("mainSw");if(ms&&!ms.querySelector(`[data-m="${s}"]`)){ms.insertAdjacentHTML("beforeend",`<button type="button" data-m="${s}" aria-pressed="false">${SN[s]}</button>`)}}
 const SRCH={rema:"https://shop.rema1000.dk/soeg?q=",bilka:"https://www.bilkatogo.dk/s/?query="};
 // BilkaToGo prices, bilkatogo.dk 6 Dec 2026, meat/fish spot-checked 13 Dec (not logged in)
 const BK={gris:["Hakket grisekød 8-12%, 500 g",500,27.95,"r"],okse:["Hakket oksekød 4-7%, 350 g",350,44.95,"r"],kyl:["Salling kyllingebrystfilet, 650 g",650,64.95,"r"],morb:["Mørbrad af gris, 1 kg",1000,135,"r"],flaesk:["Flæsk i skiver, 1,2 kg",1200,135,"r"],kot:["Koteletter, 400 g",400,39.95,"r"],med:["Medister, 500 g",500,27.95,"r"],steg:["Flæskesteg, 4,2 kg",4200,79,"r"],and:["Salling andebryst, 160 g",160,24.95,"r"],fisk:["Salling panerede fisk, 400 g",400,26,"r"],laks:["Skagen food laksestykke, 600 g",600,99,"r"],underl:["Kyllingelårfilet u. skind, 700 g",700,64.95,"r"],rodsp:["Rødspættefileter, 225 g",225,49,"r"],bacon:["Salling bacon i skiver, 300 g",300,19.95,"r"],aeg:["Dava skrabeæg, 15 stk",15,26,"r"],smor:["Egelykke smør, 200 g",200,9.95,"r"],kart:["Samsø kartofler, 1,5 kg",1500,20,"r"],rodk:["Samsø syltet rødkål, 690 g",690,14.95,"r"],log:["Løg, 1 kg (ca. 8 stk)",8,12,"r"],rodfr:["Blandede rodfrugter øko, 1,3 kg",1300,18,"r"],tom:["Tomater, 500 g",500,16,"r"],gul:["Orangerødder, 200 g",200,9,"r"],salat:["Icebergsalat, 1 stk",1,13,"r"],gronk:["Grønkål øko, 400 g",400,20,"r"],champ:["Champignon, 250 g",250,16,"r"],persille:["Persille, 1 bundt",1,10,"r"],dild:["Dild, 1 bundt",1,10,"r"],purlog:["Purløg, 1 bundt",1,10,"r"],citron:["Citron, 1 stk",1,5,"r"],flkart:["Salling flødekartofler, 700 g",700,18,"r"],flode:["Arla madlavningsfløde 8%, 250 ml",2.5,13.95,"r"],maelk:["Salling letmælk, 1 l",10,11.05,"r"],mozz:["Fellino mozzarella, 125 g",1,7.95,"r"],fraiche:["Arla fraiche 13%, 200 g",200,13.75,"r"],boller:["Hatting brioche burgerboller, 300 g (ca. 4 stk)",4,18,"r"],rugbrod:["Kohberg solsikkerugbrød, 750 g (ca. 20 skiver)",20,22.5,"r"],remo:["Salling remoulade, 400 g",1,12.12,"r"],sauce:["Salling brun sauce, 390 ml",1,16.75,"r"],hkyl:["Rose hakket kylling 7-10%, 1 kg",1000,39,"o"],skinke:["Slagteren hakket grisekød 4-7%, 400 g",400,29.95,"r"],sej:["Alaska sej loin (frost), 400 g",400,49,"r"],broc:["Broccolibuketter øko, 400 g",400,13.95,"r"],spinat:["Salling hakket spinat, 900 g",900,15.95,"r"],parm:["Zanetti Grana Padano, 200 g",200,38,"r"],tortilla:["Salling tortillas, 370 g (ca. 8 stk)",8,10.95,"r"],kidney:["Røde kidneybønner, 240 g",240,7.15,"r"],kikaert:["Kikærter øko, 240 g",240,7,"r"],htom:["Hakkede tomater, 400 g",400,6.95,"r"],majs:["Majs, 285 g",285,7.95,"r"],pasta:["Penne rigate, 500 g",500,8.72,"r"],chutney:["Salling mangochutney, 370 g",1,21,"r"],schili:["Santa Maria sød chilisauce, 200 ml",1,16,"o"],taco:["Salling taco-krydderi, 40 g",1,6,"r"],hytte:["Salling hytteost 1,5%, 450 g",450,21.94,"r"],skyr:["Salling skyr naturel, 1 kg",1000,19.95,"r"],cheddar:["Salling revet cheddar, 150 g",150,16,"r"],peber:["Rød peberfrugt, 1 stk",1,9,"r"],ketch:["Heinz ketchup, 460 g",1,15,"r"],vin:["Svansø dijon vinaigrette, 300 ml",1,20,"r"],mel:["Hvedemel, 2 kg",2000,9.95,"r"],pizdej:["Salling pizzadej, 400 g",400,10.95,"r"],passata:["Salling passata, 500 g",500,8.69,"r"],ris:["Jasminris, 1 kg",1000,16.52,"r"],karry:["Karry, 90 g",1,6,"r"],paprika:["Sød paprika, 100 g",1,6.75,"r"],rasp:["Salling rasp, 500 g",500,7.5,"r"],sennep:["Salling sennep, 400 g",1,9.25,"r"],bouillon:["Salling bouillon, 100 g",1,5.5,"r"]};
 // key: [name, unit, pantry, Netto product or null, REMA product]; product: [label, pack size in unit, price, flag] flag o=offer r=shelf price l=loose (price per size)
 const IT={
- gris:["Hakket grisekød 8-12%","g",0,["Hakket dansk grisekød 8-12%, 300 g",300,10,"o"],["HK grisekød 8-12%, 500 g",500,24.95,"r"]],
- skinke:["Hakket skinkekød 4-7%","g",0,null,["HK skinkekød 4-7% (frilandsgris), 400 g",400,20,"o"]],
- okse:["Hakket oksekød 4-7%","g",0,null,["HK oksekød 4-7%, 350 g",350,39.95,"r"]],
+ gris:["Hakket grisekød 8-12%","g",0,["Dansk hakket grisekød 8-12%, 300-400 g",300,10,"o"],["REMA 1000 hakket dansk grisekød 8-12%, 500 g",500,15,"o"]],
+ skinke:["Hakket skinkekød 4-7%","g",0,null,["Frilandsgris hakket skinkekød 4-7%, 400 g",400,25,"o"]],
+ okse:["Hakket oksekød 4-7%","g",0,["Netto hakket oksekød 4-7%, 350 g",350,39,"o"],["HK oksekød 4-7%, 350 g",350,39.95,"r"]],
  kalvfl:["Hakket kalv og flæsk 8-12%","g",0,null,["HK gris & kalv 8-12%, 500 g",500,20,"o"]],
- kyl:["Kyllingebrystfilet","g",0,["Dansk kyllingefilet, 800 g",800,59,"o"],["REMA 1000 kyllingebrystfilet, 450 g",450,29,"o"]],
+ kyl:["Kyllingebrystfilet","g",0,null,["REMA 1000 kyllingebrystfilet, 450 g",450,29,"o"]],
  morb:["Svinemørbrad","g",0,null,["Frilandsgris mørbrad 400-500 g",400,36,"o"]],
- flaesk:["Stegeflæsk i skiver","g",0,["Flæsk i skiver, 1000 g",1000,45,"o"],["Frilandsgris stegeflæsk, 300 g",300,29,"o"]],
- kot:["Koteletter","g",0,["Koteletter, 1000 g",1000,45,"o"],["Frilandsgris herregårds koteletter, 340 g",340,29,"o"]],
- med:["Medister","g",0,["Julemedister, 400 g",400,10,"o"],["Julemedister, 500 g",500,24.95,"r"]],
- steg:["Flæskesteg","g",0,["Ovnklar flæskesteg, pr. ½ kg",500,7.95,"o"],["Flæskesteg ovnklar (frost), 2,25 kg",2250,31.28,"r"]],
- and:["Andebryst","g",0,["Salling Princip berberi andebryst, 300 g",300,59,"o"],["Andebryst (frost), 160 g",160,15,"o"]],
+ flaesk:["Stegeflæsk i skiver","g",0,null,["Frilandsgris stegeflæsk, 300 g",300,29,"o"]],
+ kot:["Koteletter","g",0,null,["Frilandsgris herregårds koteletter, 340 g",340,29,"o"]],
+ med:["Medister","g",0,["Dansk medister, 300-400 g",300,10,"o"],["REMA 1000 dansk julemedister, 500 g",500,10,"o"]],
+ steg:["Flæskesteg","g",0,["Ovnklar flæskesteg, pr. ½ kg",500,7.95,"o"],["REMA 1000 dansk ovnklar flæskesteg uden ben, pr. ½ kg",500,6.95,"o"]],
+ and:["Andebryst","g",0,null,["Andebryst (frost), 160 g",160,15,"o"]],
  fisk:["Paneret fisk","g",0,["Navito panerede fisk, 400 g",400,15,"o"],["Ovnklare danske rødspættefileter (frost), 300 g",300,15,"o"]],
- laks:["Laks","g",0,["Netto fersk laksestykke, 600 g",600,89,"o"],["Laksefileter, 225 g",225,43.95,"r"]],
- underl:["Kyllingelårkød","g",0,["Udbenede kyllingeoverlår, 400 g",400,25,"o"],["Kyllingelårfilet, 400 g",400,29.95,"r"]],
+ laks:["Laks","g",0,null,["REMA 1000 fersk laksefilet, 600 g",600,89,"o"]],
+ underl:["Kyllingelårkød","g",0,null,["Kyllingelårfilet, 400 g",400,29.95,"r"]],
  rodsp:["Rødspætter","g",0,null,["Store vesterhavsrødspætter (frost), 500 g",500,59.95,"r"]],
  bacon:["Bacon","g",0,["Brunchy bacon i skiver, 100 g",100,5,"o"],["Bacon i skiver, 150 g",150,9.97,"r"]],
- aeg:["Æg","stk",0,null,["Skrabeæg, 10 stk",10,31.95,"r"]],
+ aeg:["Æg","stk",0,["Dava økologiske æg, 8 stk",8,20,"o"],["Skrabeæg, 10 stk",10,31.95,"r"]],
  smor:["Smør","g",0,["Kærgården, 200 g",200,7.5,"o"],["Lurpak smør, 200 g",200,7,"o"]],
- kart:["Kartofler","g",0,null,["Skrællekartofler, 2 kg",2000,18,"r"]],
- rodk:["Rødkål","g",0,["Beauvais herregårds rødkål, 720 g",720,10,"o"],["REMA 1000 klassisk rødkål, 950 g",950,15,"o"]],
- log:["Løg","stk",0,["Danske løg, 1 kg (ca. 8 stk)",8,5,"o"],["Danske rødløg, 500 g (ca. 4 stk)",4,5,"o"]],
+ kart:["Kartofler","g",0,["Danske kartofler, 2 kg",2000,6,"o"],["Skrællekartofler, 2 kg",2000,18,"r"]],
+ rodk:["Rødkål","g",0,null,["Rødkål, løs vægt",1000,4,"l"]],
+ log:["Løg","stk",0,null,["Løg, 1 kg (ca. 8 stk)",8,6,"o"]],
  rodfr:["Rodfrugter","g",0,null,["Øko. rodfrugter, løs vægt",1000,15,"l"]],
  tom:["Tomater","g",0,null,["Tomater, løs vægt",1000,30,"l"]],
- gul:["Gulerødder","g",0,["ØGO danske gulerødder, 800 g",800,14,"o"],["Danske gulerødder, 1 kg",1000,6,"o"]],
+ gul:["Gulerødder","g",0,null,["Danske gulerødder, 1 kg",1000,6,"o"]],
  salat:["Salat","stk",0,null,["Icebergsalat, 1 stk",1,13,"r"]],
  gronk:["Grønkål","g",0,null,["Snittet grønkål, 250 g",250,15,"o"]],
  champ:["Champignon","g",0,null,["Champignon, 250 g",250,15,"r"]],
@@ -323,31 +329,31 @@ const IT={
  dild:["Dild","bundt",0,null,["Dild, 1 bundt",1,10,"r"]],
  purlog:["Purløg","bundt",0,null,["Purløg, 1 bundt",1,10,"r"]],
  citron:["Citron","stk",0,null,["Øko. citroner, 250 g (ca. 2 stk)",2,7,"o"]],
- flkart:["Flødekartofler","g",0,["Næmt flødekartofler, 700 g",700,15,"o"],["REMA 1000 flødekartofler, 700 g",700,15,"o"]],
- flode:["Madlavningsfløde","dl",0,["Løgismose økologisk fløde, 250 ml",2.5,15,"o"],["Karolines Køkken madlavningsfløde 15%, 250 ml",2.5,13.95,"r"]],
- maelk:["Mælk","dl",0,null,["REMA 1000 letmælk, 1 l",10,10.95,"r"]],
+ flkart:["Flødekartofler","g",0,null,["REMA 1000 flødekartofler, 700 g",700,15,"o"]],
+ flode:["Madlavningsfløde","dl",0,null,["Karolines Køkken madlavningsfløde 15%, 250 ml",2.5,13.95,"r"]],
+ maelk:["Mælk","dl",0,["Arla sødmælk, 1 l",10,3.95,"o"],["REMA 1000 letmælk, 1 l",10,10.95,"r"]],
  mozz:["Mozzarella","stk",0,null,["Mozzarella, 125 g",1,6.95,"r"]],
  fraiche:["Fraiche","g",0,null,["REMA 1000 fraiche 9%, 500 g",500,17.95,"r"]],
  boller:["Brioche burgerboller","stk",0,null,["Brioche burgerboller, 360 g (ca. 4 stk)",4,18,"r"]],
- rugbrod:["Rugbrød","skiver",0,["Kohberg rugbrød, 750 g (ca. 20 skiver)",20,9,"o"],["Schulstad solsikkerugbrød, 950 g (ca. 24 skiver)",24,8,"o"]],
- remo:["Remoulade","pk",0,["Graasten remoulade i tube, 150 g",1,9,"o"],["Graasten remoulade, 375 g",1,12,"o"]],
- sauce:["Sauce til and","pk",0,["Løgismose andesauce",1,18,"o"],["REMA 1000 andesauce, 300 g",1,12,"o"]],
- hkyl:["Hakket kyllingekød","g",0,["Dansk hakket kyllingekød 7-10%, 800 g",800,49,"o"],["REMA 1000 HK kyllingekød 4-7%, 400 g",400,20,"o"]],
+ rugbrod:["Rugbrød","skiver",0,null,["Schulstad solsikkerugbrød, 950 g (ca. 24 skiver)",24,8,"o"]],
+ remo:["Remoulade","pk",0,["Salatmesteren remoulade",1,12,"o"],["Graasten remoulade, 375 g",1,12,"o"]],
+ sauce:["Sauce til and","pk",0,null,["REMA 1000 andesauce, 300 g",1,12,"o"]],
+ hkyl:["Hakket kyllingekød","g",0,null,["REMA 1000 hakket dansk kyllingekød 7-10%, 400 g",400,20,"o"]],
  sej:["Mørksejfilet","g",0,null,["Fersk mørksejfilet, 225 g",225,42.95,"r"]],
  broc:["Broccoli","g",0,null,["Øko. broccoli (frost), 400 g",400,13.95,"r"]],
  spinat:["Hakket spinat (frost)","g",0,null,["Hakket spinat, 750 g",750,9.95,"r"]],
- parm:["Grana Padano","g",0,["Zanetti Grana Padano, 200 g",200,35,"o"],["Ambrosi Grana Padano, 200 g",200,37.95,"r"]],
+ parm:["Grana Padano","g",0,null,["Ambrosi Grana Padano, 200 g",200,37.95,"r"]],
  tortilla:["Tortillas","stk",0,null,["Hvedetortillas, 370 g (ca. 8 stk)",8,10.7,"r"]],
  kidney:["Kidneybønner","g",1,null,["Kidneybønner i lage, 240 g",240,7.15,"r"]],
  kikaert:["Kikærter","g",1,null,["Øko. kikærter, 240 g",240,7.86,"r"]],
- htom:["Hakkede tomater","g",1,["Mutti hakkede tomater 3-pak, 1200 g",1200,33,"o"],["Hakkede tomater, 400 g",400,6.37,"r"]],
+ htom:["Hakkede tomater","g",1,null,["Hakkede tomater, 400 g",400,6.37,"r"]],
  majs:["Majs","g",1,null,["Majs, 285 g",285,7.91,"r"]],
  pasta:["Pasta","g",1,null,["Penne rigate, 500 g",500,8.72,"r"]],
  chutney:["Mango chutney","pk",1,null,["Mango chutney, 250 g",1,13.66,"r"]],
  schili:["Sweet chili sauce","pk",1,null,["Sweet chili, 430 g",1,12.74,"r"]],
  taco:["Taco-krydderi","pk",1,null,["Taco spice mix, 40 g",1,5.25,"r"]],
  hytte:["Hytteost 1,5%","g",0,null,["Mammen hytteost 1,5%, 450 g",450,14.92,"r"]],
- skyr:["Skyr naturel","g",0,["Cheasy skyr, 1 kg",1000,22,"o"],["REMA 1000 skyr naturel, 1 kg",1000,19.95,"r"]],
+ skyr:["Skyr naturel","g",0,null,["REMA 1000 skyr naturel, 1 kg",1000,19.95,"r"]],
  cheddar:["Revet ost","g",0,null,["Revet cheddar, 150 g",150,14.95,"r"]],
  peber:["Peberfrugt","stk",0,null,["Rød peberfrugt, 1 stk",1,9,"r"]],
  ketch:["Ketchup","pk",1,null,["REMA 1000 tomatketchup, 520 g",1,8.8,"r"]],
@@ -355,7 +361,7 @@ const IT={
  mel:["Hvedemel","g",1,null,["Hvedemel, 2 kg",2000,9.95,"r"]],
  pizdej:["Pizzadej","g",0,null,["Pizzadej (Humlum), 400 g",400,10.95,"r"]],
  passata:["Passata","g",1,null,["Tomat passata, 500 g",500,8.69,"r"]],
- ris:["Ris","g",1,["Kitchen Joy jasminris, 750 g",750,10,"o"],["Jasminris, 1 kg",1000,15.02,"r"]],
+ ris:["Ris","g",1,null,["Jasminris, 1 kg",1000,15.02,"r"]],
  karry:["Karry","pk",1,null,["Madras karry, 80 g",1,5.25,"r"]],
  paprika:["Paprika","pk",1,null,["Sød paprika, 60 g",1,12.75,"r"]],
  rasp:["Rasp","g",1,null,["Rasp, 500 g",500,7.5,"r"]],
@@ -448,9 +454,9 @@ const M=[
 const NUT={torsk:[82,18,0,.7],kalvfl:[175,19,0,11],kbacon:[110,19,1,3.5],ost13:[255,30,0,13],ostsk:[51,6,0,2.6],forar:[30,2,6,0],ftort:[140,4.5,22,3],salsa:[35,1.5,7,.2],phil:[140,7,5,10],skstr:[110,20,1,3],cherry:[20,1,3,.2],bspin:[23,3,1,.4],haricot:[30,2,4,.2],rpesto:[330,4,8,31],gyog:[65,9,4,2],rlaks:[180,22,0,10],squash:[43,3,7,.8],pepp:[480,22,1,43],soltom:[210,4,15,14],kapers:[25,2,5,0],sodkart:[340,6,80,.4],avo:[240,3,13,22],cf5:[80,4,5,5],fpasta:[350,13,64,2.5],fmel:[340,12,63,2.5],teriyaki:[390,8,85,0],soja:[150,20,15,0],rkarry:[120,2,15,5],hvidlog:[7,.3,1.5,0],ingefaer:[80,2,18,1],spidskaal:[150,9,24,1],pakchoi:[13,1.5,2,.2],sesam:[600,18,12,52],lime:[20,.5,7,0],koriander:[5,.5,.5,0],gris:[180,19,0,11],okse:[135,21,0,5.5],kyl:[106,23.5,0,1.3],morb:[110,22,0,2.5],flaesk:[290,16,0,25],kot:[190,20,0,12],med:[280,13,1,25],steg:[220,18,0,16],and:[200,19,0,14],fisk:[200,12,15,10],laks:[200,20,0,13],underl:[150,18,0,8.5],rodsp:[85,17,0,1.5],bacon:[300,14,1,27],aeg:[85,7.5,.3,5.8],smor:[740,.6,.6,82],kart:[75,2,16,.1],rodk:[60,1,13,.2],log:[45,1.4,9,.1],rodfr:[40,1,8,.2],tom:[20,.9,3,.2],gul:[35,.8,7,.2],salat:[70,4,10,1],gronk:[45,4,4,.9],champ:[22,3,.5,.3],persille:[0,0,0,0],dild:[0,0,0,0],purlog:[0,0,0,0],citron:[15,.5,3,0],flkart:[130,2.5,13,7.5],flode:[150,3,4,13],maelk:[46,3.5,4.8,1.5],mozz:[250,20,1,18],fraiche:[150,3,4,13],boller:[220,7,38,5],rugbrod:[100,3.5,17,1.5],remo:[1100,2,30,105],sauce:[200,3,20,12],ketch:[460,5,110,.5],vin:[150,0,5,15],mel:[340,10,70,1.5],pizdej:[270,8,50,4],passata:[30,1.5,5,.2],ris:[355,7,79,.6],karry:[0,0,0,0],paprika:[0,0,0,0],rasp:[380,12,74,3],sennep:[400,24,20,24],bouillon:[0,0,0,0],hkyl:[115,20,0,4],skinke:[125,20,0,5],sej:[80,18,0,.8],broc:[34,3,4,.4],spinat:[25,3,1,.4],parm:[390,33,0,28],tortilla:[140,4,23,3.5],kidney:[100,7,14,.5],kikaert:[120,7,16,2.5],htom:[22,1.2,3.5,.2],majs:[80,2.5,15,1],pasta:[355,12,72,1.5],chutney:[600,1,150,1],schili:[900,1,210,3],taco:[80,2,15,1],hytte:[70,12,3.5,1.5],skyr:[62,11,4,.2],cheddar:[400,25,1,33],peber:[30,1,6,.3]};
 const macro=(m,ppl)=>{const t=[0,0,0,0];for(const[k,q,pp]of m.i){const a=pp?q:q/ppl,f=IT[k][1]==="g"?a/100:a,n=NUT[k]||[0,0,0,0];for(let j=0;j<4;j++)t[j]+=n[j]*f}return t};
 const okT=m=>!S.tmax||m.t<=S.tmax;
-const DAYS=[["Man","14. dec."],["Tir","15. dec."],["Ons","16. dec."],["Tor","17. dec."],["Fre","18. dec."],["Lør","19. dec."],["Søn","20. dec."]];
-const DEF={home:[1,1,1,1,1,1,1],ppl:[2,3,4,2,4,2,2],meal:["bolognese","kebabris","morbrad","burrito","protpizza","skinkefrik","citron"],all:4,tick:{},th:10,main:"rema",pantry:0,fee:0,use:{netto:1,rema:1,bilka:1},tmax:30,tg:{kcal:2750,p:160,c:355,f:75,share:35,plate:1.25}};
-const KEY="familymealplan-w51-v1";const WEEK=51;
+const DAYS=[["Man","21. dec."],["Tir","22. dec."],["Ons","23. dec."],["Tor","24. dec.","Juleaften"],["Fre","25. dec.","Juledag"],["Lør","26. dec.","2. juledag"],["Søn","27. dec."]];
+const DEF={home:[1,1,1,0,0,0,1],ppl:[2,3,4,2,4,2,2],meal:["laks","tacos","frikadeller","laks","tacos","frikadeller","mexi"],all:4,tick:{},th:10,main:"rema",pantry:0,fee:0,use:{netto:1,rema:1,bilka:1},tmax:30,tg:{kcal:2750,p:160,c:355,f:75,share:35,plate:1.25}};
+const KEY="familymealplan-w52-v1";const WEEK=52;
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
 try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&v.meal&&v.meal.length===7&&v.meal.every(id=>M.some(m=>m.id===id))){S=Object.assign(clone(DEF),v);S.tg=Object.assign(clone(DEF.tg),v.tg||{});S.use=Object.assign(clone(DEF.use),v.use||{})}}catch(e){}
