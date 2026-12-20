@@ -1160,22 +1160,26 @@ document.addEventListener("click",async e=>{const b=e.target.closest("#pushBtn,[
 // ---- "Kan ikke lide": dishes a person doesn't like
 function dislikers(id){return CF0?(CF0.dislikes||[]).filter(d=>d.mid===id).map(d=>d.name):[]}
 // ---- Pop-up when a new meal plan (next week) is ready: once per person per new plan
+// group days that aren't planned (e.g. Christmas) into one short line
+function nwRows(days){const out=[];days.forEach((x,i)=>{if(x.home){out.push({x,i});return}const last=out[out.length-1];
+  if(last&&last.off){last.to=x.day;last.names.push(x.holiday||"");last.label=last.from+"–"+x.day}else out.push({off:1,from:x.day,to:x.day,label:x.day,names:[x.holiday||""]})});
+ for(const r of out)if(r.off){const n=r.names.filter(Boolean);r.text=(n.length?n.join(", ")+": ":"")+"ikke planlagt"}return out}
 function nwOut(W,d){const n=ME(),b=((CF0.attend||{})[W]||{})[d]||[],inn=((CF0.attin||{})[W]||{})[d]||[];return (CF0.away||[]).includes(n)?!inn.includes(n):b.includes(n)}
 async function newPlanPop(force){if(!CF0||CF0.nopop&&!force)return;if(PUSHON===null)PUSHON=await pushState();const nx=CF0.next;if(!nx||nx.week===WEEK||/^\/naeste/.test(location.pathname))return;if(!force&&(CF0.me.seen||0)===nx.week)return;
  let j;try{const r=await fetch("/api/nextplan",{credentials:"same-origin",cache:"no-store"});if(!r.ok)return;j=await r.json()}catch(e){return}if(!j.next||!j.days)return;
  const W=j.next.week,canA=CF0.me.p.attend&&FAM.includes(ME()),canR=CF0.me.p.rate;
  let d=document.getElementById("nwPop");if(!d){d=document.createElement("dialog");d.id="nwPop";d.className="nwpop";d.setAttribute("aria-labelledby","nwH");document.body.appendChild(d)}
  const draw=()=>{d.innerHTML=`<h2 id="nwH">Næste uges madplan er klar</h2><p class="nwsub">${esc(j.next.label||"Uge "+W)}</p>
-  <p>${canA&&canR?"Sæt dit navn på de dage, du er med til aftensmad, og giv lyd, hvis der er en ret, du ikke kan lide.":canA?"Sæt dit navn på de dage, du er med til aftensmad.":canR?"Giv lyd, hvis der er en ret, du ikke kan lide.":""}</p>
-  <ul class="nwl">${j.days.map((x,i)=>{if(!x.home)return `<li class="off"><b>${esc(x.day)} ${esc(x.date)}</b><span>${x.holiday?esc(x.holiday)+": ":""}ikke planlagt</span></li>`;
-   const out=nwOut(W,i),dis=dislikers(x.id).includes(ME());
-   return `<li><b>${esc(x.day)} ${esc(x.date)}</b><span class="nwn">${esc(x.n)}</span><span class="nwb">${canA?`<button type="button" class="chip${out?" out":""}" data-nwa="${i}" aria-pressed="${!out}">${out?"✕ Spiser ikke med":"✓ Jeg spiser med"}</button>`:""}${canR&&x.id?`<button type="button" class="chip nwd${dis?" on":""}" data-nwd="${esc(x.id)}" aria-pressed="${dis}">${dis?"👎 Kan ikke lide":"Kan ikke lide?"}</button>`:""}</span></li>`}).join("")}</ul>
+  <p>${canA?`<b>Gælder næste uge (uge ${W}).</b> `:""}${canA&&canR?"Sæt dit navn på de dage, du er med til aftensmad, og giv lyd, hvis der er en ret, du ikke kan lide.":canA?"Sæt dit navn på de dage, du er med til aftensmad.":canR?"Giv lyd, hvis der er en ret, du ikke kan lide.":""}</p>
+  <ul class="nwl">${nwRows(j.days).map(r=>{if(r.off)return `<li class="off"><b>${esc(r.label)}</b><span>${esc(r.text)}</span></li>`;
+   const x=r.x,i=r.i,out=nwOut(W,i),dis=dislikers(x.id).includes(ME());
+   return `<li><b>${esc(x.day)}<small>${esc(String(x.date).replace(/\.$/,""))}</small></b><span class="nwn">${esc(x.n)}</span>${canA?`<button type="button" class="chip${out?" out":""}" data-nwa="${i}" aria-pressed="${!out}" aria-label="${esc(x.day)}: ${out?"spiser ikke med":"spiser med"}">${out?"✕ Ikke med":"✓ Med"}</button>`:""}${canR&&x.id?`<button type="button" class="chip nwd${dis?" on":""}" data-nwd="${esc(x.id)}" aria-pressed="${dis}" aria-label="Kan ikke lide ${esc(x.n)}" title="Kan ikke lide">👎</button>`:""}</li>`}).join("")}</ul>
   ${PUSH_OK&&PUSHON===false&&Notification.permission!=="denied"?`<button type="button" class="btn nwpush" data-pushon="1">Få besked på telefonen næste gang</button>`:""}
   <p class="nwmsg" role="status" id="nwMsg"></p>
   <div class="nwbtns"><button type="button" class="btn" data-nwx="close">Færdig</button><a class="btn nwgo" href="/naeste" data-nwx="go">Se næste uge</a></div>`};
  draw();
  d.onclick=async e=>{const a=e.target.closest("[data-nwa]"),k=e.target.closest("[data-nwd]"),x=e.target.closest("[data-nwx]"),m=document.getElementById("nwMsg");
-  if(x){cfPost("/api/seen",{week:W}).then(()=>{CF0.me.seen=W}).catch(()=>{});if(x.dataset.nwx==="close"){e.preventDefault();d.close()}return}
+  if(x){e.preventDefault();const go=x.dataset.nwx==="go";if(!go)d.close();try{await cfPost("/api/seen",{week:W});CF0.me.seen=W}catch(er){}if(go)location.href="/naeste";return}
   try{if(a){const i=+a.dataset.nwa;const st=await cfPost("/api/attend",{name:ME(),week:W,day:i,out:!nwOut(W,i)});cfApply(st);draw();const nm=document.getElementById("nwMsg");if(nm)nm.textContent=`✓ Gemt: ${nwOut(W,i)?"du spiser ikke med":"du spiser med"} ${j.days[i].day.toLowerCase()}dag.`}
    if(k){const id=k.dataset.nwd,on=!dislikers(id).includes(ME());const st=await cfPost("/api/dislike",{mid:id,on});cfApply(st);draw();const nm=document.getElementById("nwMsg");if(nm)nm.textContent=on?"✓ Noteret. Familien kan se det og bytte retten.":"Fjernet."}}
   catch(err){if(m)m.textContent=err.message}};
@@ -1420,15 +1424,18 @@ html.tabsui .csum .cd em{background:var(--acc);color:var(--accink)}
 html .att .chip.gadd,html .att .chip.gdel{background:transparent;border:1.5px dashed var(--mute);color:var(--mute);font-weight:500;box-shadow:none}html .att .chip.gadd:hover,html .att .chip.gdel:hover{color:var(--ink);border-color:var(--ink)}
 .att .chip[aria-disabled=true]{cursor:default}
 .pushcard .st{margin:6px 0 10px;color:var(--mute);font-size:14px}.pushcard .pushgo{background:var(--plum);border-color:var(--plum);color:#fff}.pushcard .msg{margin:6px 0 0;font-size:14px;color:var(--mute)}.pushcard .msg:empty{display:none}
-.nwpush{width:100%;min-height:44px;margin:2px 0 4px;font-size:15px}
+.nwpush{width:100%;min-height:38px;margin:2px 0;font-size:14px}
 .dislk{margin:4px 0 8px;font-size:14px;color:var(--mute)}.rsrc .dsl{font-style:normal;color:var(--mute)}.mini.dison{border-color:var(--mute)}
-dialog.nwpop{width:min(560px,calc(100% - 24px));max-height:calc(100% - 40px);border:0;border-radius:22px;padding:20px 18px 16px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0006}
-dialog.nwpop::backdrop{background:#0008}.nwpop h2{margin:0;font-size:22px}.nwpop .nwsub{margin:2px 0 10px;color:var(--plumhi);font-weight:600}
-.nwl{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}.nwl li{display:grid;gap:2px;padding:10px 12px;border-radius:14px;background:var(--soft)}
-.nwl li b{font-size:13px;color:var(--mute);font-weight:600}.nwl li.off{display:flex;gap:8px;align-items:baseline}.nwl li.off{opacity:.7}.nwn{font-weight:600}.nwb{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.nwl .chip{min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;cursor:pointer}
-.nwl .chip[data-nwa][aria-pressed=true]{background:light-dark(#e3f1e7,#1f3a2a);border-color:light-dark(#7fbf95,#3f7a55)}.nwl .chip.out{color:var(--mute)}.nwl .chip.nwd.on{border-color:var(--mute)}
-.nwmsg{min-height:1.2em;margin:4px 0;font-size:14px;color:var(--mute)}.nwbtns{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}.nwbtns .btn{min-height:50px;display:flex;align-items:center;justify-content:center;text-decoration:none}.nwgo{background:var(--plum);border-color:var(--plum);color:#fff}
+dialog.nwpop{width:min(560px,calc(100% - 20px));max-height:calc(100% - 24px);border:0;border-radius:20px;padding:16px 14px 12px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog.nwpop::backdrop{background:#0008}.nwpop h2{margin:0;font-size:20px}.nwpop .nwsub{margin:0 0 6px;color:var(--plumhi);font-weight:600;font-size:14px}.nwpop>p{margin:0 0 8px;font-size:14px;line-height:1.35}
+.nwl{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px}
+.nwl li b small{display:block;font-size:11px;font-weight:500;white-space:nowrap}.nwl li{display:grid;grid-template-columns:46px minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:6px 8px;border-radius:12px;background:var(--soft)}
+.nwl li b{font-size:13px;color:var(--mute);font-weight:600}.nwn{font-weight:600;font-size:14px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nwl li.off{grid-template-columns:auto 1fr;opacity:.75;font-size:13px}.nwl li.off b{min-width:34px}
+.nwl .chip{min-height:34px;padding:0 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px;cursor:pointer;white-space:nowrap}
+.nwl .chip[data-nwa][aria-pressed=true]{background:light-dark(#e3f1e7,#1f3a2a);border-color:light-dark(#7fbf95,#3f7a55)}.nwl .chip.out{color:var(--mute)}
+.nwl .chip.nwd{padding:0 8px;filter:grayscale(1);opacity:.55}.nwl .chip.nwd.on{filter:none;opacity:1;border-color:var(--mute)}
+.nwmsg{min-height:1.1em;margin:2px 0;font-size:13px;color:var(--mute)}.nwbtns{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}.nwbtns .btn{min-height:46px;display:flex;align-items:center;justify-content:center;text-decoration:none}.nwgo{background:var(--plum);border-color:var(--plum);color:#fff}
 .xsrch{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:8px 0 4px;font-size:13px;color:var(--mute)}.xsrch span{flex-basis:100%}
 .xsrch a{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--plumhi);font-weight:600;text-decoration:none;font-size:14px}
 .wishnote{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:var(--soft);font-size:14px;color:var(--ink)}.wishnote span{color:var(--mute)}.wishnote a{color:var(--plumhi);font-weight:600;margin-left:4px}
