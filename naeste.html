@@ -1132,21 +1132,45 @@ function cookRender(){const d=document.getElementById("cook");if(!d||!COOK)retur
   <div class="ckbody" aria-live="polite">${body}</div><ul class="cktimers" id="ckT"></ul>
   <div class="cknav"><button type="button" class="btn" data-ck="prev"${i===0?" disabled":""}>Forrige</button>${i<n?`<button type="button" class="btn cknext" data-ck="next">${i===0?"Start":"Næste trin"}</button>`:`<button type="button" class="btn cknext" data-ck="close">Færdig – velbekomme</button>`}</div>`;
  cookTimers();d.querySelector(".cknext")?.focus()}
-setTimeout(()=>newPlanPop(),600);
+setTimeout(()=>newPlanPop(),600);setTimeout(()=>pushUI(),300);
 document.getElementById("rows").addEventListener("click",e=>{const b=e.target.closest("[data-cook]");if(!b)return;const i=+b.dataset.cook;openCook(byId[S.meal[i]],Math.max(1,EP(i)))});
+// ---- Phone notifications: each person turns them on once on their own phone
+const PUSH_OK="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const STANDALONE=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+let PUSHON=null;
+async function pushState(){if(!PUSH_OK)return false;try{const reg=await navigator.serviceWorker.getRegistration();const sb=reg&&await reg.pushManager.getSubscription();return !!sb&&Notification.permission==="granted"}catch(e){return false}}
+async function pushTurn(on){const reg=await navigator.serviceWorker.ready;
+ if(on){if(Notification.permission!=="granted"){const p=await Notification.requestPermission();if(p!=="granted")throw new Error("Notifikationer er ikke tilladt. Slå dem til under Indstillinger → Notifikationer → Madplan.")}
+  const k=await cfPost("/api/push",{key:1});const raw=Uint8Array.from(atob(k.key.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((k.key.length+3)%4)),c=>c.charCodeAt(0));
+  let sb=await reg.pushManager.getSubscription();if(!sb)sb=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
+  await cfPost("/api/push",{on:true,sub:sb.toJSON()})}
+ else{const sb=await reg.pushManager.getSubscription();if(sb){await cfPost("/api/push",{on:false,sub:sb.toJSON()}).catch(()=>{});await sb.unsubscribe()}}
+ PUSHON=on}
+async function pushUI(){const el=document.getElementById("pushCard");if(!el||!CF0)return;if(PUSHON===null)PUSHON=await pushState();
+ let body;
+ if(!PUSH_OK&&IOS&&!STANDALONE)body=`<p class="st">På iPhone virker notifikationer kun, når madplanen er åbnet fra ikonet på hjemmeskærmen. Tryk på Del-knappen i Safari, vælg „Føj til hjemmeskærm“, og åbn madplanen derfra.</p>`;
+ else if(!PUSH_OK)body=`<p class="st">Denne telefon eller browser kan ikke vise notifikationer fra madplanen. På iPhone kræver det iOS 16.4 eller nyere.</p>`;
+ else if(Notification.permission==="denied")body=`<p class="st">Notifikationer er slået fra for madplanen. Slå dem til under Indstillinger → Notifikationer → Madplan.</p>`;
+ else body=`<p class="st">${PUSHON?"✓ Du får besked på denne telefon, når næste uges madplan er klar.":"Få besked på telefonen, når næste uges madplan er klar – også når madplanen er lukket."}</p><button type="button" class="btn${PUSHON?"":" pushgo"}" id="pushBtn">${PUSHON?"Slå beskeder fra":"Få besked om ny madplan"}</button>`;
+ el.innerHTML=`<b>Beskeder på telefonen</b>${body}<p class="msg" id="pushMsg" role="status"></p>`}
+document.addEventListener("click",async e=>{const b=e.target.closest("#pushBtn,[data-pushon]");if(!b)return;b.disabled=true;const m=document.getElementById("pushMsg")||document.getElementById("nwMsg");
+ try{await pushTurn(!PUSHON);await pushUI();const mm=document.getElementById("pushMsg");if(mm)mm.textContent=PUSHON?"✓ Slået til.":"Slået fra.";if(b.dataset.pushon){b.textContent="✓ Du får besked næste gang"}}
+ catch(err){b.disabled=false;if(m)m.textContent=err.message}});
 // ---- "Kan ikke lide": dishes a person doesn't like
 function dislikers(id){return CF0?(CF0.dislikes||[]).filter(d=>d.mid===id).map(d=>d.name):[]}
 // ---- Pop-up when a new meal plan (next week) is ready: once per person per new plan
 function nwOut(W,d){const n=ME(),b=((CF0.attend||{})[W]||{})[d]||[],inn=((CF0.attin||{})[W]||{})[d]||[];return (CF0.away||[]).includes(n)?!inn.includes(n):b.includes(n)}
-async function newPlanPop(force){if(!CF0||CF0.nopop&&!force)return;const nx=CF0.next;if(!nx||nx.week===WEEK||/^\/naeste/.test(location.pathname))return;if(!force&&(CF0.me.seen||0)===nx.week)return;
+async function newPlanPop(force){if(!CF0||CF0.nopop&&!force)return;if(PUSHON===null)PUSHON=await pushState();const nx=CF0.next;if(!nx||nx.week===WEEK||/^\/naeste/.test(location.pathname))return;if(!force&&(CF0.me.seen||0)===nx.week)return;
  let j;try{const r=await fetch("/api/nextplan",{credentials:"same-origin",cache:"no-store"});if(!r.ok)return;j=await r.json()}catch(e){return}if(!j.next||!j.days)return;
  const W=j.next.week,canA=CF0.me.p.attend&&FAM.includes(ME()),canR=CF0.me.p.rate;
  let d=document.getElementById("nwPop");if(!d){d=document.createElement("dialog");d.id="nwPop";d.className="nwpop";d.setAttribute("aria-labelledby","nwH");document.body.appendChild(d)}
  const draw=()=>{d.innerHTML=`<h2 id="nwH">Næste uges madplan er klar</h2><p class="nwsub">${esc(j.next.label||"Uge "+W)}</p>
-  <p>${canA?"Husk at sætte dit navn på de dage, du spiser med. ":""}${canR?"Sig også til, hvis der er en ret, du ikke kan lide.":""}</p>
+  <p>${canA&&canR?"Sæt dit navn på de dage, du er med til aftensmad, og giv lyd, hvis der er en ret, du ikke kan lide.":canA?"Sæt dit navn på de dage, du er med til aftensmad.":canR?"Giv lyd, hvis der er en ret, du ikke kan lide.":""}</p>
   <ul class="nwl">${j.days.map((x,i)=>{if(!x.home)return `<li class="off"><b>${esc(x.day)} ${esc(x.date)}</b><span>${x.holiday?esc(x.holiday)+": ":""}ikke planlagt</span></li>`;
    const out=nwOut(W,i),dis=dislikers(x.id).includes(ME());
    return `<li><b>${esc(x.day)} ${esc(x.date)}</b><span class="nwn">${esc(x.n)}</span><span class="nwb">${canA?`<button type="button" class="chip${out?" out":""}" data-nwa="${i}" aria-pressed="${!out}">${out?"✕ Spiser ikke med":"✓ Jeg spiser med"}</button>`:""}${canR&&x.id?`<button type="button" class="chip nwd${dis?" on":""}" data-nwd="${esc(x.id)}" aria-pressed="${dis}">${dis?"👎 Kan ikke lide":"Kan ikke lide?"}</button>`:""}</span></li>`}).join("")}</ul>
+  ${PUSH_OK&&PUSHON===false&&Notification.permission!=="denied"?`<button type="button" class="btn nwpush" data-pushon="1">Få besked på telefonen næste gang</button>`:""}
   <p class="nwmsg" role="status" id="nwMsg"></p>
   <div class="nwbtns"><button type="button" class="btn" data-nwx="close">Færdig</button><a class="btn nwgo" href="/naeste" data-nwx="go">Se næste uge</a></div>`};
  draw();
@@ -1164,7 +1188,7 @@ if(CF0){(()=>{const H=document.documentElement;H.classList.add("tabsui");H.class
  const plan=document.getElementById("plan");
  // "Mere": settings, macros, store comparison and the rest
  const more=document.createElement("section");more.className="band moresec";more.id="moreSec";more.dataset.view="mere";
- more.innerHTML='<div class="wrap"><h2>Mere</h2><p class="mlead">Indstillinger, makroer og butikssammenligning.</p><div class="mcard thcard"><b>Udseende</b><div class="seg" id="thSeg" role="group" aria-label="Udseende"><button type="button" data-th="auto">Automatisk</button><button type="button" data-th="light">Lys</button><button type="button" data-th="dark">Mørk</button></div></div><div class="mcard setcard" id="moreSet"></div>'+(CF0.me.p.price?'<p class="mhint hp">Slå <b>Priser</b> til ovenfor for at se, hvad ugen koster i hver butik (”Hvor skal I handle?”).</p>':'')+(CF0.me.p.mac?'<p class="mhint hm">Slå <b>Makroer</b> til ovenfor for at se ugens makroer.</p>':'')+'</div>';
+ more.innerHTML='<div class="wrap"><h2>Mere</h2><p class="mlead">Indstillinger, makroer og butikssammenligning.</p><div class="mcard thcard"><b>Udseende</b><div class="seg" id="thSeg" role="group" aria-label="Udseende"><button type="button" data-th="auto">Automatisk</button><button type="button" data-th="light">Lys</button><button type="button" data-th="dark">Mørk</button></div></div><div class="mcard pushcard" id="pushCard"></div><div class="mcard setcard" id="moreSet"></div>'+(CF0.me.p.price?'<p class="mhint hp">Slå <b>Priser</b> til ovenfor for at se, hvad ugen koster i hver butik (”Hvor skal I handle?”).</p>':'')+(CF0.me.p.mac?'<p class="mhint hm">Slå <b>Makroer</b> til ovenfor for at se ugens makroer.</p>':'')+'</div>';
  const nut=document.getElementById("nutrition");(nut||plan).before(more);
  const st=document.getElementById("settings");if(st){document.getElementById("moreSet").appendChild(st);st.open=true}
  // "Denne uge / Næste uge": next week's plan is its own page (/naeste), built on Saturday when the new ads are out
@@ -1395,6 +1419,8 @@ html.tabsui .csum .cd em{background:var(--acc);color:var(--accink)}
 .att .chip.gadd,.att .chip.gdel{border-style:dashed}
 html .att .chip.gadd,html .att .chip.gdel{background:transparent;border:1.5px dashed var(--mute);color:var(--mute);font-weight:500;box-shadow:none}html .att .chip.gadd:hover,html .att .chip.gdel:hover{color:var(--ink);border-color:var(--ink)}
 .att .chip[aria-disabled=true]{cursor:default}
+.pushcard .st{margin:6px 0 10px;color:var(--mute);font-size:14px}.pushcard .pushgo{background:var(--plum);border-color:var(--plum);color:#fff}.pushcard .msg{margin:6px 0 0;font-size:14px;color:var(--mute)}.pushcard .msg:empty{display:none}
+.nwpush{width:100%;min-height:44px;margin:2px 0 4px;font-size:15px}
 .dislk{margin:4px 0 8px;font-size:14px;color:var(--mute)}.rsrc .dsl{font-style:normal;color:var(--mute)}.mini.dison{border-color:var(--mute)}
 dialog.nwpop{width:min(560px,calc(100% - 24px));max-height:calc(100% - 40px);border:0;border-radius:22px;padding:20px 18px 16px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0006}
 dialog.nwpop::backdrop{background:#0008}.nwpop h2{margin:0;font-size:22px}.nwpop .nwsub{margin:2px 0 10px;color:var(--plumhi);font-weight:600}
