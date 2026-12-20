@@ -39,7 +39,7 @@ http.createServer(async (req, res) => {
   const body = chunks.length ? Buffer.concat(chunks) : undefined;
   const request = new Request(url, { method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : body });
   let r;
-  try { r = await onRequest({ request, env: { DB, HUNT_API: process.env.HUNT_API || `http://localhost:${process.env.PORT || 8788}/__tjek`, ASSETS: { fetch: r => asset(new URL(r.url)) } }, next: () => asset(url) }); } catch (e) { console.error(e); r = new Response("ERR " + e.message, { status: 500 }); }
+  try { r = await onRequest({ request, env: { DB, NO_POPUP: process.env.POPUP ? "" : "1", HUNT_API: process.env.HUNT_API || `http://localhost:${process.env.PORT || 8788}/__tjek`, ASSETS: { fetch: r => asset(new URL(r.url)) } }, next: () => asset(url) }); } catch (e) { console.error(e); r = new Response("ERR " + e.message, { status: 500 }); }
   const h = {}; r.headers.forEach((v, k) => { h[k] = v; });
   const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : []; if (sc.length) h["set-cookie"] = sc;
   res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer()));

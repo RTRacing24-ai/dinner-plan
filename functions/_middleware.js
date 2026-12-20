@@ -119,10 +119,11 @@ async function schema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS recipes(id TEXT PRIMARY KEY, data TEXT, hidden INTEGER DEFAULT 0, custom INTEGER DEFAULT 0, by TEXT, at INTEGER)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS watch(id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, term TEXT NOT NULL, max REAL, at INTEGER)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS wishes(id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, name TEXT NOT NULL, mid TEXT NOT NULL, at INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS dislikes(uid INTEGER NOT NULL, name TEXT NOT NULL, mid TEXT NOT NULL, at INTEGER, PRIMARY KEY(uid, mid))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS ticks(week INTEGER NOT NULL, k TEXT NOT NULL, by TEXT, at INTEGER, PRIMARY KEY(week, k))`),
   ]);
   // Added later: users.away = "normally not eating with us"; attend.inn = 1 marks a day such a person does eat with us
-  for (const q of [`ALTER TABLE users ADD COLUMN away INTEGER DEFAULT 0`, `ALTER TABLE attend ADD COLUMN inn INTEGER DEFAULT 0`]) {
+  for (const q of [`ALTER TABLE users ADD COLUMN away INTEGER DEFAULT 0`, `ALTER TABLE attend ADD COLUMN inn INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`]) {
     try { await db.prepare(q).run(); } catch (e) { /* column exists */ }
   }
   ready = true;
@@ -172,7 +173,7 @@ async function famNames(db) {
 
 async function state(db, u) {
   const p = perms(u);
-  const [fam, rt, at, pl, ex, hs, wa, rc, wi, tk] = await Promise.all([
+  const [fam, rt, at, pl, ex, hs, wa, rc, wi, tk, dl] = await Promise.all([
     famNames(db),
     db.prepare(`SELECT meal, name, score FROM ratings`).all(),
     db.prepare(`SELECT week, day, name, inn FROM attend WHERE at > ?`).bind(now() - 40 * 86400).all(),
@@ -183,6 +184,7 @@ async function state(db, u) {
     db.prepare(`SELECT id, data, hidden, custom FROM recipes ORDER BY at`).all(),
     db.prepare(`SELECT id, name, mid, at FROM wishes WHERE at > ? ORDER BY at`).bind(now() - WISH_DAYS * 86400).all(),
     db.prepare(`SELECT week, k, by FROM ticks WHERE at > ?`).bind(now() - 21 * 86400).all(),
+    db.prepare(`SELECT name, mid FROM dislikes ORDER BY at`).all(),
   ]);
   const scores = {};
   for (const r of rt.results) {
@@ -198,7 +200,7 @@ async function state(db, u) {
   for (const r of pl.results) { try { plans[r.week] = JSON.parse(r.data); } catch (e) {} }
   const ticks = {};
   for (const r of tk.results) (ticks[r.week] = ticks[r.week] || {})[r.k] = r.by;
-  return { me: { name: u.name, admin: !!u.admin, p }, fam, away, wishes: wi.results, ticks, attin, scores, avg, attend, plans, extras: ex.results, quick: hs.results.map(x => x.label), watch: p.watch ? wa.results : [],
+  return { me: { name: u.name, admin: !!u.admin, p, seen: u.seen || 0 }, fam, away, wishes: wi.results, ticks, dislikes: dl.results, attin, scores, avg, attend, plans, extras: ex.results, quick: hs.results.map(x => x.label), watch: p.watch ? wa.results : [],
     recipes: rc.results.map(x => { let d = null; try { d = x.data ? JSON.parse(x.data) : null; } catch (e) {} return { id: x.id, d, hidden: !!x.hidden, gone: x.hidden === 2, custom: !!x.custom }; }) };
 }
 
@@ -275,8 +277,8 @@ async function api(req, env, path, u) {
   }
   if (path === "/api/recipesinfo") {
     // For the Sunday plan task: which dinners the family hid, and their own dinners
-    const r = await db.prepare(`SELECT id, data, hidden, custom FROM recipes`).all();
-    return json({ hidden: r.results.filter(x => x.hidden).map(x => x.id), own: r.results.filter(x => x.custom && !x.hidden).map(x => { try { return Object.assign({ id: x.id }, JSON.parse(x.data)); } catch (e) { return null; } }).filter(Boolean) });
+    const [r, dk] = await Promise.all([db.prepare(`SELECT id, data, hidden, custom FROM recipes`).all(), db.prepare(`SELECT mid, COUNT(*) AS n FROM dislikes GROUP BY mid ORDER BY n DESC`).all()]);
+    return json({ disliked: dk.results.map(x => ({ id: x.mid, n: x.n })), hidden: r.results.filter(x => x.hidden).map(x => x.id), own: r.results.filter(x => x.custom && !x.hidden).map(x => { try { return Object.assign({ id: x.id }, JSON.parse(x.data)); } catch (e) { return null; } }).filter(Boolean) });
   }
 
   if (path === "/api/ratingsavg") {
@@ -289,7 +291,7 @@ async function api(req, env, path, u) {
   const p = perms(u);
   if (path === "/api/state") return json(await state(db, u));
 
-  if (req.method !== "POST" && path !== "/api/admin/users" && path !== "/api/admin/log" && path !== "/api/ticks") return err("Ukendt adresse.", 404);
+  if (req.method !== "POST" && path !== "/api/admin/users" && path !== "/api/admin/log" && path !== "/api/ticks" && path !== "/api/nextplan") return err("Ukendt adresse.", 404);
 
   if (path === "/api/rate") {
     if (!p.rate) return err("Du må ikke give stjerner.", 403);
@@ -365,6 +367,46 @@ async function api(req, env, path, u) {
       await db.prepare(`DELETE FROM watch WHERE id = ? AND uid = ?`).bind(+body.del, u.id).run();
     }
     return json(await state(db, u));
+  }
+
+  if (path === "/api/dislike") {
+    // "Kan ikke lide": a person marks a dish they don't like (kept until they remove it)
+    if (!p.rate) return err("Du må ikke bedømme retter.", 403);
+    const mid = clean(body.mid, 40);
+    if (!/^[a-z0-9_-]+$/i.test(mid)) return err("Ukendt ret.");
+    if (body.on) await db.prepare(`INSERT OR REPLACE INTO dislikes(uid, name, mid, at) VALUES(?, ?, ?, ?)`).bind(u.id, u.name, mid, now()).run();
+    else await db.prepare(`DELETE FROM dislikes WHERE uid = ? AND mid = ?`).bind(u.id, mid).run();
+    return json(await state(db, u));
+  }
+
+  if (path === "/api/seen") {
+    // the "new meal plan" pop-up was seen for this week
+    const wk = Math.round(+body.week);
+    if (!(wk >= 1 && wk <= 53)) return err("Ugen ser forkert ud.");
+    await db.prepare(`UPDATE users SET seen = ? WHERE id = ?`).bind(wk, u.id).run();
+    return json({ ok: true, seen: wk });
+  }
+
+  if (path === "/api/nextplan") {
+    // next week's dinners for the pop-up: read from naeste.html, with the family's changes for that week
+    const nx = await nextWeek(env, new URL(req.url));
+    if (!nx) return json({ next: null });
+    let html = "";
+    try { const r = await env.ASSETS.fetch(new Request(new URL(req.url).origin + "/naeste")); if (r.ok) html = await r.text(); } catch (e) {}
+    const pick = re => { const m = html.match(re); if (!m) return null; try { return JSON.parse(m[1]); } catch (e) { return null; } };
+    const days = pick(/const DAYS=(\[[^;]*?\]);/) || [];
+    const def = html.match(/const DEF=\{[^\n]*/)?.[0] || "";
+    const arr = k => { const m = def.match(new RegExp("\\b" + k + ":(\\[[^\\]]*\\])")); try { return m ? JSON.parse(m[1]) : null; } catch (e) { return null; } };
+    let meal = arr("meal") || [], home = arr("home") || [];
+    const pl = await db.prepare(`SELECT data FROM plans WHERE week = ? AND at > ?`).bind(nx.week, now() - 60 * 86400).first();
+    if (pl) { try { const d = JSON.parse(pl.data); if (Array.isArray(d.meal) && d.meal.length === 7) { meal = d.meal; home = d.home || home; } } catch (e) {} }
+    const rc = (await db.prepare(`SELECT id, data FROM recipes`).all()).results;
+    const nameOf = id => {
+      const own = rc.find(x => x.id === id); if (own) { try { const d = JSON.parse(own.data); if (d.n) return String(d.n); } catch (e) {} }
+      const m = html.match(new RegExp(`\\{id:"${id.replace(/[^a-z0-9_-]/gi, "")}"[^\\n]*?\\bn:"((?:[^"\\\\]|\\\\.)*)"`));
+      return m ? m[1].replace(/\\"/g, '"') : id;
+    };
+    return json({ next: nx, days: days.slice(0, 7).map((d, i) => ({ day: d[0], date: d[1], holiday: d[2] || "", home: home[i] ? 1 : 0, id: meal[i] || "", n: meal[i] ? nameOf(meal[i]) : "" })) });
   }
 
   if (path === "/api/wish") {
@@ -685,6 +727,7 @@ async function handle(ctx) {
     const st = await state(env.DB, u);
     // Next week's plan ("Næste uge"), built on Saturday as naeste.html; naeste.json says which week it is
     st.next = await nextWeek(env, url);
+    if (env.NO_POPUP) st.nopop = 1; // the local test server turns the 'new meal plan' pop-up off for the other test suites
     const html = await res.text();
     const tag = `<script>window.CF=${JSON.stringify(st).replace(/</g, "\\u003c")};</script>`;
     const out = html.replace(/<head>/i, m => m + tag);

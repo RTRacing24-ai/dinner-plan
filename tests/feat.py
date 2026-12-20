@@ -1,6 +1,14 @@
 # Ønskeret, the shared shopping list between phones, and cooking mode (Cloudflare version)
-import re, json
+import re, json, os
 from playwright.sync_api import sync_playwright
+R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+cur=open(R+"/index.html",encoding="utf-8").read(); W=int(re.search(r"const WEEK=(\d+)",cur).group(1))
+mine=not os.path.exists(R+"/naeste.html")
+if mine:  # a stand-in next week, like tests/next.py
+    NW=W%53+1
+    open(R+"/naeste.html","w",encoding="utf-8").write(cur.replace(f"const WEEK={W};",f"const WEEK={NW};").replace(f"-w{W}-",f"-w{NW}-"))
+    json.dump({"week":NW,"label":f"Uge {NW} · testuge"},open(R+"/naeste.json","w"))
+else: NW=json.load(open(R+"/naeste.json"))["week"]
 B="http://localhost:8788"; PW="testpass-12345"; errs=[]; F=[0]
 def ok(c,m): print(("PASS " if c else "FAIL ")+m); F[0]+=0 if c else 1
 H={"Content-Type":"application/json","X-MP":"1"}
@@ -13,11 +21,29 @@ with sync_playwright() as p:
     ca=br.new_context(viewport={"width":390,"height":844}); pa=page(ca,"RTJ")
     pa.goto(B+"/login"); pa.wait_for_timeout(300)
     pa.fill("#name","RTJ"); pa.fill("#user","rtj"); pa.fill("#pw",PW); pa.fill("#pw2",PW); pa.click("#go"); pa.wait_for_url(B+"/")
-    r=pa.request.post(B+"/api/admin/users",data=json.dumps({"create":1,"name":"CTJ","username":"ctj","p":{"rate":1,"shop":1,"add":1},"fam":True}),headers=H).json()
+    r=pa.request.post(B+"/api/admin/users",data=json.dumps({"create":1,"name":"CTJ","username":"ctj","p":{"rate":1,"attend":1,"shop":1,"add":1},"fam":True}),headers=H).json()
     cb=br.new_context(viewport={"width":390,"height":844}); pb=page(cb,"CTJ")
     pb.goto(B+r["link"] if r["link"].startswith("/") else r["link"]); pb.wait_for_timeout(400)
-    pb.fill("#pw",PW); pb.fill("#pw2",PW); pb.click("#go"); pb.wait_for_url(B+"/"); pb.wait_for_timeout(800)
-    pa.reload(); pa.wait_for_timeout(800)
+    pb.fill("#pw",PW); pb.fill("#pw2",PW); pb.click("#go"); pb.wait_for_url(B+"/"); pb.wait_for_timeout(1500)
+
+    # ---- "new meal plan" pop-up
+    pop=pb.locator("dialog#nwPop")
+    ok(pop.is_visible() and "Næste uges madplan er klar" in pop.inner_text() and "Husk at sætte dit navn" in pop.inner_text(),"a new meal plan shows a pop-up")
+    ok(pop.locator(".nwl li").count()==7,"the pop-up lists next week's 7 days")
+    b0=pop.locator("[data-nwa]").first; day=int(b0.get_attribute("data-nwa")); b0.click(); pb.wait_for_timeout(600)
+    st=pb.evaluate("fetch('/api/state').then(r=>r.json())")
+    ok("CTJ" in json.dumps(((st.get("attend") or {}).get(str(NW)) or {}).get(str(day),[])) and "ikke med" in pop.locator("#nwMsg").inner_text(),"'Spiser ikke med' in the pop-up is saved for next week")
+    pop.locator("[data-nwa]").first.click(); pb.wait_for_timeout(500)
+    dk=pop.locator("[data-nwd]").first; did=dk.get_attribute("data-nwd"); dk.click(); pb.wait_for_timeout(600)
+    info=br.new_context().request.get(B+"/api/recipesinfo").json()
+    ok(any(x["id"]==did for x in info.get("disliked",[])) and "CTJ" not in json.dumps(info),"'Kan ikke lide' is saved and shown to the Saturday plan without names")
+    pop.locator("[data-nwx=close]").click(); pb.wait_for_timeout(500)
+    ok(not pop.is_visible(),"Færdig closes the pop-up")
+    pb.reload(); pb.wait_for_timeout(1500)
+    ok(pb.locator("dialog#nwPop[open]").count()==0,"the pop-up comes only once per new plan")
+    pa.reload(); pa.wait_for_timeout(1500)
+    if pa.locator("dialog#nwPop[open]").count(): pa.keyboard.press("Escape"); pa.wait_for_timeout(400)
+    tab(pb,"opskrifter"); pb.fill("#recQ",""); pb.evaluate("RF='alle';renderRec()")
 
     # ---- Ønskeret
     tab(pb,"opskrifter"); pb.locator("#recList [data-ropen]").first.click(); pb.wait_for_timeout(200)
@@ -94,4 +120,6 @@ with sync_playwright() as p:
     pa.click("dialog#cook .ckx"); pa.wait_for_timeout(200)
     pa.set_viewport_size({"width":390,"height":844})
     br.close()
+if mine:
+    for f in ("naeste.html","naeste.json"): os.remove(R+"/"+f)
 print("errors",errs,"FAILS",F[0])
