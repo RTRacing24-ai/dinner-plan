@@ -657,6 +657,11 @@ async function api(req, env, path, u) {
     const b = await db.prepare(`SELECT COUNT(*) AS n FROM authfail WHERE until > ?`).bind(now()).first();
     return json({ log: r.results, blocked: b.n });
   }
+  if (path === "/api/admin/popup") {
+    // show the "Næste uges madplan er klar" pop-up again for everyone (next time they open the app)
+    const r = await db.prepare(`UPDATE users SET seen = 0`).run();
+    return json({ ok: true, n: r.meta?.changes ?? null });
+  }
   if (path === "/api/admin/logoutall") {
     await db.prepare(`DELETE FROM sessions`).run();
     await logAuth(db, req, u.name, true, "loggede alle ud");

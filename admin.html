@@ -98,6 +98,13 @@ input.i{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--l
   <div id="nLink"></div>
  </form>
 
+ <h2>Ny madplan</h2>
+ <div class="card">
+  <p style="margin:0">Når næste uges madplan er klar, får alle en pop-up første gang, de åbner madplanen. Tryk her for at vise den for alle igen.</p>
+  <div class="acts"><button class="b" type="button" id="popAll">Vis pop-up for alle igen</button></div>
+  <p class="msg" id="pMsg" role="status"></p>
+ </div>
+
  <h2>Sikkerhed</h2>
  <div class="card">
   <p style="margin:0">De seneste login-forsøg. Kig efter forsøg, I ikke kender. Efter 5 forkerte adgangskoder spærres brugeren i 5 minutter, og efter 20 forkerte forsøg fra samme netværk spærres det i 30 minutter.</p>
@@ -185,6 +192,7 @@ const when=t=>new Date(t*1000).toLocaleString("da-DK",{day:"numeric",month:"shor
 async function loadLog(){try{const j=await call("/api/admin/log");$("blk").textContent=j.blocked?`${j.blocked} netværk er spærret lige nu efter for mange forkerte forsøg.`:"";
  $("log").innerHTML=j.log.length?j.log.map(x=>`<li><span>${esc(when(x.at))}</span><span><b>${esc(x.who)}</b> · <span class="${x.ok?"ok":"bad"}">${esc(x.what)}</span></span><span class="w">${esc(dev(x.ua))}${x.ip?" · "+esc(x.ip):""}</span></li>`).join(""):`<li class="st">Ingen endnu.</li>`}catch(e){$("log").innerHTML=`<li class="msg bad">${esc(e.message)}</li>`}}
 $("logMore").onclick=loadLog;
+$("popAll").onclick=async()=>{const m=$("pMsg");try{await call("/api/admin/popup",{go:1});m.className="msg ok";m.textContent="✓ Alle får pop-uppen om næste uges madplan, næste gang de åbner madplanen."}catch(err){m.className="msg bad";m.textContent=err.message}};
 $("outAll").onclick=async e=>{const b=e.target;if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tryk igen: alle skal logge ind igen";setTimeout(()=>{b.classList.remove("sure");b.textContent="Log alle ud på alle enheder"},5000);return}
  try{await call("/api/admin/logoutall",{go:1});location.replace("/login")}catch(err){$("sMsg").className="msg bad";$("sMsg").textContent=err.message}};
 loadLog();
