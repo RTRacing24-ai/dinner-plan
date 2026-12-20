@@ -1173,7 +1173,7 @@ async function newPlanPop(force){if(!CF0||CF0.nopop&&!force)return;if(PUSHON===n
   <div class="nwbtns"><button type="button" class="btn" data-nwx="close">Færdig</button><a class="btn nwgo" href="/naeste" data-nwx="go">Se næste uge</a></div>`};
  draw();
  d.onclick=async e=>{const a=e.target.closest("[data-nwa]"),k=e.target.closest("[data-nwd]"),x=e.target.closest("[data-nwx]"),m=document.getElementById("nwMsg");
-  if(x){cfPost("/api/seen",{week:W}).then(()=>{CF0.me.seen=W}).catch(()=>{});if(x.dataset.nwx==="close"){e.preventDefault();d.close()}return}
+  if(x){e.preventDefault();const go=x.dataset.nwx==="go";if(!go)d.close();try{await cfPost("/api/seen",{week:W});CF0.me.seen=W}catch(er){}if(go)location.href="/naeste";return}
   try{if(a){const i=+a.dataset.nwa;const st=await cfPost("/api/attend",{name:ME(),week:W,day:i,out:!nwOut(W,i)});cfApply(st);draw();const nm=document.getElementById("nwMsg");if(nm)nm.textContent=`✓ Gemt: ${nwOut(W,i)?"du spiser ikke med":"du spiser med"} ${j.days[i].day.toLowerCase()}dag.`}
    if(k){const id=k.dataset.nwd,on=!dislikers(id).includes(ME());const st=await cfPost("/api/dislike",{mid:id,on});cfApply(st);draw();const nm=document.getElementById("nwMsg");if(nm)nm.textContent=on?"✓ Noteret. Familien kan se det og bytte retten.":"Fjernet."}}
   catch(err){if(m)m.textContent=err.message}};
