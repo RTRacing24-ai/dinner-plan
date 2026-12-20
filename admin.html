@@ -103,6 +103,12 @@ input.i{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--l
   <p style="margin:0">Når næste uges madplan er klar, får alle en pop-up første gang, de åbner madplanen. Tryk her for at vise den for alle igen.</p>
   <div class="acts"><button class="b" type="button" id="popAll">Vis pop-up for alle igen</button></div>
   <p class="msg" id="pMsg" role="status"></p>
+  <h3 style="margin:16px 0 4px;font-size:16px">Besked på telefonen</h3>
+  <p class="st" id="pushN" style="margin:0 0 8px">Henter…</p>
+  <label for="pushT" class="st">Besked</label>
+  <textarea id="pushT" rows="3" maxlength="200" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)">Husk at sætte dit navn på de dage, du er med til aftensmad i næste uge.</textarea>
+  <div class="acts"><button class="b" type="button" id="pushSend">Send besked til alle nu</button></div>
+  <p class="msg" id="pushMsg" role="status"></p>
  </div>
 
  <h2>Sikkerhed</h2>
@@ -192,6 +198,9 @@ const when=t=>new Date(t*1000).toLocaleString("da-DK",{day:"numeric",month:"shor
 async function loadLog(){try{const j=await call("/api/admin/log");$("blk").textContent=j.blocked?`${j.blocked} netværk er spærret lige nu efter for mange forkerte forsøg.`:"";
  $("log").innerHTML=j.log.length?j.log.map(x=>`<li><span>${esc(when(x.at))}</span><span><b>${esc(x.who)}</b> · <span class="${x.ok?"ok":"bad"}">${esc(x.what)}</span></span><span class="w">${esc(dev(x.ua))}${x.ip?" · "+esc(x.ip):""}</span></li>`).join(""):`<li class="st">Ingen endnu.</li>`}catch(e){$("log").innerHTML=`<li class="msg bad">${esc(e.message)}</li>`}}
 $("logMore").onclick=loadLog;
+async function loadPushN(){try{const j=await call("/api/admin/push",{count:1});$("pushN").textContent=j.n?`${j.names.join(", ")} får beskeder på telefonen (${j.n} ${j.n===1?"telefon":"telefoner"}).`:"Ingen har slået beskeder til endnu. Det gør man under Mere → Beskeder på telefonen i madplanen."}catch(e){$("pushN").textContent=e.message}}
+loadPushN();
+$("pushSend").onclick=async()=>{const m=$("pushMsg");try{const j=await call("/api/admin/push",{title:"Familiens madplan",text:$("pushT").value,url:"/"});m.className="msg ok";m.textContent=j.total?`✓ Sendt til ${j.sent} af ${j.total} telefoner.`+(j.gone?` ${j.gone} var ikke længere tilmeldt og er fjernet.`:""):"Ingen har slået beskeder til endnu.";loadPushN()}catch(err){m.className="msg bad";m.textContent=err.message}};
 $("popAll").onclick=async()=>{const m=$("pMsg");try{await call("/api/admin/popup",{go:1});m.className="msg ok";m.textContent="✓ Alle får pop-uppen om næste uges madplan, næste gang de åbner madplanen."}catch(err){m.className="msg bad";m.textContent=err.message}};
 $("outAll").onclick=async e=>{const b=e.target;if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tryk igen: alle skal logge ind igen";setTimeout(()=>{b.classList.remove("sure");b.textContent="Log alle ud på alle enheder"},5000);return}
  try{await call("/api/admin/logoutall",{go:1});location.replace("/login")}catch(err){$("sMsg").className="msg bad";$("sMsg").textContent=err.message}};

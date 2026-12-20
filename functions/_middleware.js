@@ -119,6 +119,8 @@ async function schema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS recipes(id TEXT PRIMARY KEY, data TEXT, hidden INTEGER DEFAULT 0, custom INTEGER DEFAULT 0, by TEXT, at INTEGER)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS watch(id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, term TEXT NOT NULL, max REAL, at INTEGER)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS wishes(id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, name TEXT NOT NULL, mid TEXT NOT NULL, at INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS pushsubs(endpoint TEXT PRIMARY KEY, uid INTEGER NOT NULL, name TEXT, p256dh TEXT NOT NULL, auth TEXT NOT NULL, at INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS dislikes(uid INTEGER NOT NULL, name TEXT NOT NULL, mid TEXT NOT NULL, at INTEGER, PRIMARY KEY(uid, mid))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS ticks(week INTEGER NOT NULL, k TEXT NOT NULL, by TEXT, at INTEGER, PRIMARY KEY(week, k))`),
   ]);
@@ -265,6 +267,11 @@ async function api(req, env, path, u) {
     return json({ ok: true }, 200, { "Set-Cookie": setCookie("x", 0) });
   }
 
+  if (path === "/api/pushnext") {
+    // Called by the Saturday plan task after it publishes: sends "Næste uges madplan er klar" once per new week
+    const r = await pushNextIfNew(env, new URL(req.url));
+    return json(r);
+  }
   if (path === "/api/wishes") {
     // The family's dish wishes for next week, without names (most wished first). The Saturday plan task reads this.
     const r = await db.prepare(`SELECT mid, COUNT(*) AS n, MIN(at) AS first FROM wishes WHERE at > ? GROUP BY mid ORDER BY n DESC, first`).bind(now() - WISH_DAYS * 86400).all();
@@ -291,7 +298,7 @@ async function api(req, env, path, u) {
   const p = perms(u);
   if (path === "/api/state") return json(await state(db, u));
 
-  if (req.method !== "POST" && path !== "/api/admin/users" && path !== "/api/admin/log" && path !== "/api/ticks" && path !== "/api/nextplan") return err("Ukendt adresse.", 404);
+  if (req.method !== "POST" && path !== "/api/admin/users" && path !== "/api/admin/log" && path !== "/api/ticks" && path !== "/api/nextplan" && path !== "/api/push") return err("Ukendt adresse.", 404);
 
   if (path === "/api/rate") {
     if (!p.rate) return err("Du må ikke give stjerner.", 403);
@@ -377,6 +384,20 @@ async function api(req, env, path, u) {
     if (body.on) await db.prepare(`INSERT OR REPLACE INTO dislikes(uid, name, mid, at) VALUES(?, ?, ?, ?)`).bind(u.id, u.name, mid, now()).run();
     else await db.prepare(`DELETE FROM dislikes WHERE uid = ? AND mid = ?`).bind(u.id, mid).run();
     return json(await state(db, u));
+  }
+
+  if (path === "/api/push") {
+    // phone notifications: get the public key, or save / remove this phone's subscription
+    if (body.key || req.method === "GET") return json({ key: (await vapid(db)).pub, on: !!(await db.prepare(`SELECT 1 FROM pushsubs WHERE uid = ?`).bind(u.id).first()) });
+    const sub = body.sub || {};
+    const ep = String(sub.endpoint || "").slice(0, 600);
+    if (!/^https:\/\//.test(ep) && !(env.PUSH_TEST && ep.startsWith("http://localhost"))) return err("Ugyldigt abonnement.");
+    if (body.on) {
+      const k = sub.keys || {};
+      if (!/^[A-Za-z0-9_-]{40,140}$/.test(k.p256dh || "") || !/^[A-Za-z0-9_-]{10,40}$/.test(k.auth || "")) return err("Ugyldigt abonnement.");
+      await db.prepare(`INSERT OR REPLACE INTO pushsubs(endpoint, uid, name, p256dh, auth, at) VALUES(?, ?, ?, ?, ?, ?)`).bind(ep, u.id, u.name, k.p256dh, k.auth, now()).run();
+    } else await db.prepare(`DELETE FROM pushsubs WHERE endpoint = ? AND uid = ?`).bind(ep, u.id).run();
+    return json({ ok: true });
   }
 
   if (path === "/api/seen") {
@@ -657,6 +678,14 @@ async function api(req, env, path, u) {
     const b = await db.prepare(`SELECT COUNT(*) AS n FROM authfail WHERE until > ?`).bind(now()).first();
     return json({ log: r.results, blocked: b.n });
   }
+  if (path === "/api/admin/push") {
+    // "Send besked til alle nu", or just count who gets notifications
+    const subs = (await db.prepare(`SELECT name FROM pushsubs`).all()).results;
+    if (body.count) return json({ n: subs.length, names: [...new Set(subs.map(x => x.name))] });
+    const title = clean(body.title, 60) || "Familiens madplan", text = clean(body.text, 200);
+    if (!text) return err("Skriv en besked.");
+    return json(await pushAll(env, { title, body: text, url: clean(body.url, 40) || "/" }));
+  }
   if (path === "/api/admin/popup") {
     // show the "Næste uges madplan er klar" pop-up again for everyone (next time they open the app)
     const r = await db.prepare(`UPDATE users SET seen = 0`).run();
@@ -732,6 +761,7 @@ async function handle(ctx) {
     const st = await state(env.DB, u);
     // Next week's plan ("Næste uge"), built on Saturday as naeste.html; naeste.json says which week it is
     st.next = await nextWeek(env, url);
+    if (st.next && ctx.waitUntil) ctx.waitUntil(pushNextIfNew(env, url).catch(() => {})); // in case the Saturday task's call didn't happen
     if (env.NO_POPUP) st.nopop = 1; // the local test server turns the 'new meal plan' pop-up off for the other test suites
     const html = await res.text();
     const tag = `<script>window.CF=${JSON.stringify(st).replace(/</g, "\\u003c")};</script>`;
@@ -745,4 +775,66 @@ async function handle(ctx) {
   const h = new Headers(res.headers);
   h.set("Cache-Control", "no-store");
   return new Response(res.body, { status: res.status, headers: h });
+}
+
+// ---- Phone notifications (Web Push, RFC 8030/8291/8292) with WebCrypto only.
+// The VAPID key pair is made on first use and kept in D1 (table kv), so nothing has to be set up by hand.
+const unb64u = str => Uint8Array.from(atob(str.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((str.length + 3) % 4)), c => c.charCodeAt(0));
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+const te = s => new TextEncoder().encode(s);
+async function vapid(db) {
+  const row = await db.prepare(`SELECT v FROM kv WHERE k = 'vapid'`).first();
+  if (row) return JSON.parse(row.v);
+  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const v = { pub: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)), jwk: await crypto.subtle.exportKey("jwk", kp.privateKey) };
+  await db.prepare(`INSERT OR IGNORE INTO kv(k, v) VALUES('vapid', ?)`).bind(JSON.stringify(v)).run();
+  return JSON.parse((await db.prepare(`SELECT v FROM kv WHERE k = 'vapid'`).first()).v);
+}
+async function hkdf(salt, ikm, info, len) {
+  const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, len * 8));
+}
+async function pushOne(v, sub, payload) {
+  const ep = new URL(sub.endpoint);
+  // VAPID: a signed token saying who sends
+  const head = b64u(te(JSON.stringify({ typ: "JWT", alg: "ES256" }))), claim = b64u(te(JSON.stringify({ aud: ep.origin, exp: now() + 12 * 3600, sub: "https://madplan-cfs.pages.dev" })));
+  const key = await crypto.subtle.importKey("jwk", v.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, te(head + "." + claim));
+  // encrypt the message for this phone (aes128gcm)
+  const ua = unb64u(sub.p256dh), auth = unb64u(sub.auth);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const as = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, eph.privateKey, 256));
+  const ikm = await hkdf(auth, shared, cat(te("WebPush: info\0"), ua, as), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, te("Content-Encoding: aes128gcm\0"), 16), nonce = await hkdf(salt, ikm, te("Content-Encoding: nonce\0"), 12);
+  const aes = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aes, cat(te(JSON.stringify(payload)), new Uint8Array([2]))));
+  const body = cat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([65]), as, ct);
+  const r = await fetch(sub.endpoint, { method: "POST", body, headers: { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "normal", Authorization: `vapid t=${head}.${claim}.${b64u(sig)}, k=${v.pub}` } });
+  return r.status;
+}
+async function pushAll(env, payload) {
+  const db = env.DB, v = await vapid(db);
+  const subs = (await db.prepare(`SELECT endpoint, p256dh, auth FROM pushsubs`).all()).results;
+  let sent = 0, gone = 0, failed = 0;
+  await Promise.all(subs.map(async sb => {
+    try {
+      const st = await pushOne(v, sb, payload);
+      if (st >= 200 && st < 300) sent++;
+      else if (st === 404 || st === 410) { gone++; await db.prepare(`DELETE FROM pushsubs WHERE endpoint = ?`).bind(sb.endpoint).run(); }
+      else failed++;
+    } catch (e) { failed++; }
+  }));
+  return { ok: true, sent, gone, failed, total: subs.length };
+}
+async function pushNextIfNew(env, url) {
+  const nx = await nextWeek(env, url);
+  if (!nx) return { ok: true, sent: 0, why: "ingen næste uge" };
+  const db = env.DB;
+  // claim this week first, so two calls at the same time can't both send
+  const r = await db.prepare(`INSERT INTO kv(k, v) VALUES('pushed', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v WHERE kv.v <> excluded.v`).bind(String(nx.week)).run();
+  if (!r.meta || !r.meta.changes) return { ok: true, sent: 0, why: "allerede sendt for uge " + nx.week };
+  return pushAll(env, { title: "Næste uges madplan er klar", body: `${nx.label || "Uge " + nx.week}. Sæt dit navn på de dage, du er med til aftensmad, og giv lyd, hvis der er en ret, du ikke kan lide.`, url: "/naeste" });
 }

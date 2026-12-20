@@ -50,6 +50,46 @@ with sync_playwright() as p:
     if pa.locator("dialog#nwPop[open]").count(): pa.keyboard.press("Escape"); pa.wait_for_timeout(400)
     tab(pb,"opskrifter"); pb.fill("#recQ",""); pb.evaluate("RF='alle';renderRec()")
 
+    # ---- phone notifications (Web Push): a stand-in phone subscription and the stand-in push service in tests/server.mjs
+    import base64, os as _os
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives import serialization, hashes
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+    b64u=lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode(); unb=lambda s: base64.urlsafe_b64decode(s+"="*(-len(s)%4))
+    uapriv=ec.generate_private_key(ec.SECP256R1()); uapub=uapriv.public_key().public_bytes(serialization.Encoding.X962,serialization.PublicFormat.UncompressedPoint); auth=_os.urandom(16)
+    k=pb.request.get(B+"/api/push").json()
+    ok(len(unb(k["key"]))==65 and k["on"] is False,"the app has a public key for notifications (made automatically)")
+    sub={"endpoint":B+"/__push/ctj","keys":{"p256dh":b64u(uapub),"auth":b64u(auth)}}
+    ok(pb.request.post(B+"/api/push",data=json.dumps({"on":True,"sub":sub}),headers=H).ok and pb.request.get(B+"/api/push").json()["on"],"a phone can turn notifications on")
+    pb.request.post(B+"/api/push",data=json.dumps({"on":True,"sub":{"endpoint":B+"/__push/gone","keys":sub["keys"]}}),headers=H)
+    ok(pb.request.post(B+"/api/admin/push",data=json.dumps({"text":"x"}),headers=H).status==403,"only the admin can send to everyone")
+    def decrypt(e):
+        body=base64.b64decode(e["body"]); salt,keyid,ct=body[:16],body[21:86],body[86:]
+        shared=uapriv.exchange(ec.ECDH(),ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(),keyid))
+        ikm=HKDF(hashes.SHA256(),32,auth,b"WebPush: info\0"+uapub+keyid).derive(shared)
+        cek=HKDF(hashes.SHA256(),16,salt,b"Content-Encoding: aes128gcm\0").derive(ikm); nonce=HKDF(hashes.SHA256(),12,salt,b"Content-Encoding: nonce\0").derive(ikm)
+        pt=AESGCM(cek).decrypt(nonce,ct,None); return json.loads(pt.rstrip(b"\x00")[:-1])
+    def vapid_ok(e):
+        a=e["headers"].get("authorization",""); m=re.match(r"vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(\S+)",a)
+        if not m: return False
+        pub=ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(),unb(m.group(4))); sig=unb(m.group(3))
+        try: pub.verify(encode_dss_signature(int.from_bytes(sig[:32],"big"),int.from_bytes(sig[32:],"big")),(m.group(1)+"."+m.group(2)).encode(),ec.ECDSA(hashes.SHA256())); return json.loads(unb(m.group(2)))["aud"]==B
+        except Exception: return False
+    r1=pa.request.post(B+"/api/admin/push",data=json.dumps({"text":"Husk Spiser med"}),headers=H).json()
+    log=pa.request.get(B+"/__pushlog").json(); e1=[e for e in log if e["path"]=="/__push/ctj"][-1]
+    ok(r1["sent"]==1 and r1["gone"]==1,"Administration sends to every phone and drops phones that are gone: "+json.dumps(r1))
+    ok(decrypt(e1)["body"]=="Husk Spiser med" and e1["headers"].get("content-encoding")=="aes128gcm" and vapid_ok(e1),"the message is encrypted for the phone (aes128gcm) and signed (VAPID)")
+    r2=br.new_context().request.get(B+"/api/pushnext").json(); r3=br.new_context().request.get(B+"/api/pushnext").json()
+    log=pa.request.get(B+"/__pushlog").json(); e2=[e for e in log if e["path"]=="/__push/ctj"][-1]
+    ok(r2.get("sent")==1 and "Næste uges madplan er klar"==decrypt(e2)["title"] and decrypt(e2)["url"]=="/naeste","a new plan sends 'Næste uges madplan er klar' to the phones")
+    ok(r3.get("sent")==0 and "allerede" in r3.get("why",""),"…only once per new plan")
+    pb.request.post(B+"/api/push",data=json.dumps({"on":False,"sub":sub}),headers=H)
+    ok(pb.request.get(B+"/api/push").json()["on"] is False,"a phone can turn notifications off")
+    tab(pb,"mere"); pb.wait_for_timeout(500)
+    ok("Beskeder på telefonen" in pb.locator("#pushCard").inner_text(),"Mere has a card for notifications")
+
     # ---- Ønskeret
     tab(pb,"opskrifter"); pb.locator("#recList [data-ropen]").first.click(); pb.wait_for_timeout(200)
     first=pb.locator("#recList li.rc.open b").first.inner_text()
