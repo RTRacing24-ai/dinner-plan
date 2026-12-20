@@ -72,7 +72,7 @@ The plan week is Monday–Sunday. Next week's plan is built on Saturday, when th
 ## Scheduled tasks (claude.ai scheduled tasks, Copenhagen time)
 
 - Sun 07:59 "Weekly meal plan from new ads": updates the old Claude artifact version (needs the owner's computer).
-- Sat 10:17 (Sun 10:17 as a fallback) "Weekly dinner plan to GitHub": builds next week's plan on the branch `naeste` from all Aalborg chains' offers, using only tested recipes; reads star averages and hidden dishes from the Cloudflare version (`/api/ratingsavg`, `/api/recipesinfo`) as well as `ratings.json`; runs `tests/ghtask.py`, then `tools/naeste.sh`. The Sunday run stops if `naeste` already holds the coming week.
+- Sat 10:17 (Sun 10:17 as a fallback) "Madplan: næste uge (Cloudflare-appen)" (recreated 20 Dec 2026; formerly "Weekly dinner plan to GitHub"): builds next week's plan on the branch `naeste` from all Aalborg chains' offers, using only tested recipes; reads star averages, hidden and disliked dishes and wishes from the Cloudflare version (`/api/ratingsavg`, `/api/recipesinfo`, `/api/wishes`) as well as `ratings.json`; runs `tests/ghtask.py`, then `tools/naeste.sh`. The Sunday run stops if `naeste` already holds the coming week.
 - Sat 08:43 "Prisjæger: ugens tilbud": reads `/api/watchterms`, checks the Aalborg chains' ads (current and the ones starting this weekend), writes only matches to `watch.json` on `main`.
 
 ## Testing
