@@ -126,7 +126,7 @@ with sync_playwright() as p:
     # opening the app puts today's day in the middle of the screen
     import datetime
     src=open("../index.html" if __import__("os").path.exists("../index.html") else "index.html",encoding="utf-8").read()
-    dd=re.search(r'const DAYS=\[\["[^"]+","(\d+)\. (\w+)\."\]',src); mo=["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"].index(dd.group(2))+1
+    dd=re.search(r'const DAYS=\[\[\s*"[^"]+",\s*"(\d+)\. (\w+?)\.?"',src); mo=["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"].index(dd.group(2))+1
     d0=datetime.datetime(datetime.date.today().year,mo,int(dd.group(1)),18,0)
     for k,h in((4,844),(0,844),(6,844)):
         c2=br.new_context(viewport={"width":390,"height":h},storage_state=c.storage_state()); p2=c2.new_page(); p2.route(re.compile(r"fonts\.(googleapis|gstatic)"),lambda r:r.abort())
