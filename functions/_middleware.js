@@ -644,7 +644,8 @@ async function api(req, env, path, u) {
     if (!t) return err("Ukendt bruger.", 404);
     if (body.del) {
       if (t.admin) return err("Administratoren kan ikke slettes.");
-      await db.batch([db.prepare(`DELETE FROM sessions WHERE uid = ?`).bind(id), db.prepare(`DELETE FROM users WHERE id = ?`).bind(id)]);
+      // also what is stored by user id: otherwise the phone keeps getting messages, and a new user could take over the id
+      await db.batch([...["sessions", "pushsubs", "watch", "wishes", "dislikes"].map(t => db.prepare(`DELETE FROM ${t} WHERE uid = ?`).bind(id)), db.prepare(`DELETE FROM users WHERE id = ?`).bind(id)]);
       return json({ users: await listUsers() });
     }
     if (body.rename) { // new name and/or username; stars, "Spiser med" etc. are stored by name and move along
@@ -655,7 +656,8 @@ async function api(req, env, path, u) {
       if (dup) return err(dup.name === name ? "Navnet er allerede brugt." : "Brugernavnet er allerede brugt.");
       const st = [db.prepare(`UPDATE users SET name = ?, username = ? WHERE id = ?`).bind(name, username, id)];
       if (name !== t.name) for (const q of [`UPDATE ratings SET name = ? WHERE name = ?`, `UPDATE attend SET name = ? WHERE name = ?`,
-        `UPDATE extras SET by = ? WHERE by = ?`, `UPDATE recipes SET by = ? WHERE by = ?`, `UPDATE plans SET by = ? WHERE by = ?`])
+        `UPDATE extras SET by = ? WHERE by = ?`, `UPDATE recipes SET by = ? WHERE by = ?`, `UPDATE plans SET by = ? WHERE by = ?`,
+        `UPDATE wishes SET name = ? WHERE name = ?`, `UPDATE dislikes SET name = ? WHERE name = ?`, `UPDATE ticks SET by = ? WHERE by = ?`, `UPDATE pushsubs SET name = ? WHERE name = ?`])
         st.push(db.prepare(q).bind(name, t.name));
       await db.batch(st);
       return json({ users: await listUsers() });
