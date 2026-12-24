@@ -1,5 +1,5 @@
 """Regression tests for errors found in the December 2026 review: weekday names, a deleted own dish on the plan,
-long dishes, renaming/deleting users, the offline copy and offers that haven't started yet."""
+the time limit, renaming/deleting users, the offline copy and offers that haven't started yet."""
 import re, json, datetime
 from playwright.sync_api import sync_playwright
 B = "http://localhost:8788"; PW = "testpass-12345"; errs = []; F = [0]
@@ -24,13 +24,10 @@ with sync_playwright() as p:
         js(f"toggleAtt({i},'RTJ')"); pg.wait_for_timeout(500)
         t = pg.locator("#rnote").text_content(); ok(t.endswith(name + "."), f"day name {name}: {t}")
 
-    # 2 a dish over the time limit that someone puts on the plan stays there
-    ok(js("okT(byId.mmcalzone)") is False, "test dish is over the time limit")
+    # 2 the owner's time limit (30 min): a longer dish doesn't stay on the plan
     js("S.home[0]=1;S.meal[0]='mmcalzone';all()"); pg.wait_for_timeout(200)
-    ok(js("S.meal[0]") == "mmcalzone", "a long dish put on the plan is not swapped away")
-    ok(pg.evaluate("document.getElementById('sel0').value") == "mmcalzone", "the dish menu shows the long dish")
-    pg.wait_for_timeout(2600); pg.reload(); pg.wait_for_timeout(1200)
-    ok(js("S.meal[0]") == "mmcalzone", "still there after opening the app again")
+    ok(js("okT(byId.mmcalzone)") is False and js("okT(byId[S.meal[0]])"), "dishes over the time limit are swapped out")
+    pg.wait_for_timeout(2600)
 
     # 3 deleting the family's own dish only replaces that day; the rest of the family's plan is kept
     st = post("/api/recipe", {"id": "", "data": {"n": "Testret", "en": "", "t": 20, "i": [["kart", 200, 1]], "s": ["Kog."]}}); own = st["saved"]

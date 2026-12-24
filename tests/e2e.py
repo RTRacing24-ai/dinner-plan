@@ -71,7 +71,7 @@ with sync_playwright() as p:
     pc.evaluate("localStorage.setItem('dinnerplan-showshop','1')");pc.reload();pc.wait_for_timeout(700)
     pc.click('.tabbar [data-v="indkob"]'); pc.wait_for_timeout(250)
     pc.fill("#xin","Mælk"); pc.click("#xadd button"); pc.wait_for_timeout(500)
-    ok("Mælk" in pc.locator("#xtra").inner_text(),"extra item added")
+    ok("Mælk" in pc.locator("#cols").inner_text(),"extra item added")
     # 4 ATJ restricted
     t=br.new_context(viewport={"width":390,"height":844}); pt=t.new_page(); watch(pt,"atj")
     pt.route(re.compile(r"fonts\.(googleapis|gstatic)"),lambda r:r.abort())
@@ -82,7 +82,7 @@ with sync_playwright() as p:
     ok(pt.locator(".tabs").is_hidden() and pt.locator('#recSec button[data-sub="b"]').count()==0,"ATJ: no breakfast in Opskrifter")
     pt.click('.tabbar [data-v="indkob"]'); pt.wait_for_timeout(250)
     ok(pt.locator("#xin").count()==0,"ATJ cannot add items")
-    ok("Mælk" in pt.locator("#xtra").inner_text() and pt.locator("[data-xdel]").count()==0,"ATJ sees extra but cannot delete")
+    ok("Mælk" in pt.locator("#cols").inner_text() and pt.locator("[data-xdel]").count()==0,"ATJ sees extra but cannot delete")
     pt.click('.tabbar [data-v="mere"]'); pt.wait_for_timeout(250); ok(pt.locator('label[for="showMac"]').is_hidden() and pt.locator('label[for="showPrice"]').is_hidden(),"ATJ: macro/price switches hidden")
     ok(pt.locator("#cfAdmin").is_hidden(),"ATJ: no admin button")
     # ATJ edits plan: swap tuesday
@@ -121,7 +121,7 @@ with sync_playwright() as p:
     pc.fill("#user","ctj"); pc.fill("#pw","nope-nope"); pc.click("#go"); pc.wait_for_timeout(400)
     print("   wrong login msg:",pc.locator("#msg").inner_text())
     pa.goto(B+"/"); pa.wait_for_timeout(300); openall(pa); pa.screenshot(path="/tmp/madplan-test-admin_home.png",full_page=False)
-    pt.goto(B+"/#shop"); pt.wait_for_timeout(400); pt.click('.tabbar [data-v="indkob"]'); pt.wait_for_timeout(250); pt.locator("#xtra").scroll_into_view_if_needed(); pt.screenshot(path="/tmp/madplan-test-atj_shop.png")
+    pt.goto(B+"/#shop"); pt.wait_for_timeout(400); pt.click('.tabbar [data-v="indkob"]'); pt.wait_for_timeout(250); pt.locator("#cols").scroll_into_view_if_needed(); pt.screenshot(path="/tmp/madplan-test-atj_shop.png")
     pa.goto(B+"/admin"); pa.wait_for_timeout(400); pa.screenshot(path="/tmp/madplan-test-admin_page.png",full_page=True)
     br.close()
 print("errors:",errs)

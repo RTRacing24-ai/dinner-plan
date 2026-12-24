@@ -719,7 +719,7 @@ document.getElementById("xlist").addEventListener("click",e=>{const b=e.target.c
 function renderRows(A){
  rowsEl.innerHTML=DAYS.map((d,i)=>{
   const home=!!S.home[i],m=byId[S.meal[i]];
-  const opts=(M.includes(m)?M.filter(x=>x===m||okT(x)):[m,...M.filter(okT)]).map(x=>`<option value="${x.id}"${x.id===m.id?" selected":""}>${esc(x.n)}</option>`).join("");
+  const opts=(M.includes(m)?M.filter(okT):[m,...M.filter(okT)]).map(x=>`<option value="${x.id}"${x.id===m.id?" selected":""}>${esc(x.n)}</option>`).join("");
   const c=perMeal(m,EP(i),A.main),ep=EP(i);
   const meal=home?`<h3>${esc(m.n)}</h3><p class="en">${esc(m.en)} · <span class="nw">${m.t} min</span>${m.own?` · <span class="nw">familiens egen ret</span>`:m.ins?` · <span class="nw">idé fra ${esc(m.ins)}</span>`:m.src?` · <span class="nw">testet opskrift fra ${esc(m.src)}</span>`:""}${m.edited?` · <span class="nw">rettet af familien</span>`:""}</p>
    ${starHTML(m.id)}
@@ -769,12 +769,25 @@ const areaOf=k=>AREA[k]||"Kolonial";
 const byArea=list=>AREAS.flatMap(a=>list.filter(x=>areaOf(x.k)===a));
 const colsEl=document.getElementById("cols");
 let LAST=null;
+const XLEFT=()=>EXTRAS.filter(x=>!x.got); // own items not bought yet
 const lc=t=>String(t||"").trim().toLowerCase().replace(/\s+/g," ");
-function quickHTML(){const on=new Set(EXTRAS.map(x=>lc(x.text)));const q=(CF0.quick||[]).filter(t=>!on.has(lc(t))).slice(0,12);
+function quickHTML(){const on=new Set(EXTRAS.filter(x=>!x.got).map(x=>lc(x.text)));const q=(CF0.quick||[]).filter(t=>!on.has(lc(t))).slice(0,12);
  return q.length?`<div class="quick" role="group" aria-label="Tilføj med ét tryk"><span class="ql">Tilføj med ét tryk:</span>${q.map(t=>`<button type="button" class="qchip" data-quick="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>`:""}
+// The family's own items are shown with the groceries: in the main store's card, or in the store a price-hunter offer comes from
+function xItems(){colsEl.querySelectorAll(".xg").forEach(e=>e.remove());if(!CF0||!EXTRAS.length)return;
+ const p=CF0.me.p,canDel=p.add||p.shop,order=LAST?LAST.order:[],by={};
+ for(const x of EXTRAS){const m=/\(([^()]+), [\d.,]+ kr\)$/.exec(x.text),s=m&&order.find(o=>lc(SN[o])===lc(m[1]))||order[0]||"";(by[s]=by[s]||[]).push(x)}
+ const li=x=>`<li class="xi xg${x.got?" done":""}"><label><input type="checkbox" data-x="${x.id}"${x.got?" checked":""}><span class="n">${esc(x.text)}<span class="p">${esc(x.by||"")}</span></span>${x.got&&x.got!==ME()?`<span class="tby">${esc(x.got)}</span>`:""}</label>${canDel?`<button type="button" class="xdel" data-xdel="${x.id}" aria-label="Fjern ${esc(x.text)}">✕</button>`:""}</li>`;
+ for(const s in by){const h=by[s].map(li).join("");const col=s&&colsEl.querySelector(`.col.${s} ul`);
+  if(col)col.insertAdjacentHTML("beforeend",`<li class="area xg">Ekstra varer</li>`+h);
+  else colsEl.insertAdjacentHTML("beforeend",`<div class="col xg"><ul><li class="area">Ekstra varer</li>${h}</ul></div>`)}}
 function renderXtra(){const el=document.getElementById("xtra");if(!el)return;if(!CF0){el.innerHTML="";return}
- const p=CF0.me.p,canDel=p.add||p.shop;
- el.innerHTML=`<h3>Ekstra varer <small>Det, familien selv har skrevet på listen</small></h3>${EXTRAS.length?`<ul>${EXTRAS.map(x=>`<li><span class="n">${esc(x.text)}<span class="p">${esc(x.by||"")}</span></span>${canDel?`<button type="button" class="xdel" data-xdel="${x.id}" aria-label="Fjern ${esc(x.text)}">✕</button>`:""}</li>`).join("")}</ul>`:`<p class="xnone">Ingen endnu.</p>`}${p.add?quickHTML():""}${p.add?`<form class="xadd" id="xadd"><label class="sr" for="xin">Tilføj en vare</label><input id="xin" maxlength="60" placeholder="Fx mælk, salt, peber" autocomplete="off"><button type="submit" class="btn">Tilføj</button></form>`:""}<p class="xmsg" id="xmsg" role="status"></p>`}
+ xItems();cfBadge();
+ if(!CF0.me.p.add){el.innerHTML="";return}
+ // keep what is being typed when another phone changes the list
+ const old=document.getElementById("xin"),val=old?old.value:"",foc=old&&document.activeElement===old;
+ el.innerHTML=`<h3>Tilføj til listen</h3>${quickHTML()}<form class="xadd" id="xadd"><label class="sr" for="xin">Tilføj en vare</label><input id="xin" maxlength="60" placeholder="Fx mælk, salt, peber" autocomplete="off"><button type="submit" class="btn">Tilføj</button></form><p class="xmsg" id="xmsg" role="status"></p>`;
+ const inp=document.getElementById("xin");inp.value=val;if(foc)inp.focus()}
 function renderList(A){
  const g=Object.fromEntries(ST.map(x=>[x,[]]));
  for(const r of A.rows){const b=r.b[r.at],P=r.P[r.at].p;g[r.at].push({k:r.k,name:IT[r.k][0],pack:P[0],n:b.n,loose:b.loose,q:fmtQ(r.q,IT[r.k][1]),cost:b.cost})}
@@ -799,7 +812,7 @@ const offerText=o=>`${o.n}${o.d?" "+o.d:""}`;
 function huntDeals(w){const r=WJ&&WJ.items?WJ.items[lc(w.term)]:undefined;if(!Array.isArray(r))return{checked:false,all:[],deals:[]};const td=new Date().toLocaleDateString("sv-SE");const deals=r.filter(o=>!o.to||o.to>=td).sort((a,b)=>a.p-b.p);return{checked:true,all:r,deals}}
 function renderHunt(){const sec=document.getElementById("huntSec"),el=document.getElementById("hunt"),note=document.getElementById("huntNote");
  if(!CF0||!CF0.me.p.watch){sec.hidden=true;note.hidden=true;return}sec.hidden=false;
- const W=CF0.watch||[],p=CF0.me.p,onList=new Set(EXTRAS.map(x=>lc(x.text)));let hits=0;
+ const W=CF0.watch||[],p=CF0.me.p,onList=new Set(EXTRAS.filter(x=>!x.got).map(x=>lc(x.text)));let hits=0;
  const rows=W.map(w=>{const h=huntDeals(w),nrm=WJ&&WJ.normal?WJ.normal[lc(w.term)]:null;if(h.deals.length)hits++;
   let body;
   if(!h.checked)body="";
@@ -822,13 +835,17 @@ async function huntSearch(){if(HSEARCH)return;HSEARCH=true;renderHunt();let msg=
  catch(err){msg=err.message}HSEARCH=false;renderHunt();const m=document.getElementById("wmsg");if(m)m.textContent=msg;document.getElementById("hSearch")?.focus()}
 if(CF0&&CF0.me.p.watch){fetch("watch.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{WJ=j;try{const l=JSON.parse(localStorage.getItem("mp-hunt-"+ME())||"null");if(l&&l.made&&(!j||!j.made||l.made>=j.made))huntMerge(l)}catch(e){}renderHunt()}).catch(()=>{})}
 document.getElementById("xtra").addEventListener("submit",async e=>{e.preventDefault();const inp=document.getElementById("xin"),t=inp.value.trim();if(!t)return;const m=document.getElementById("xmsg");
- try{cfApply(await cfPost("/api/extra",{add:t}));renderXtra();const i2=document.getElementById("xin");if(i2)i2.focus()}catch(err){if(m)m.textContent=err.message}});
+ try{cfApply(await cfPost("/api/extra",{add:t}));inp.value="";const i1=document.getElementById("xin");if(i1)i1.value="";renderXtra();const i2=document.getElementById("xin");if(i2)i2.focus()}catch(err){if(m)m.textContent=err.message}});
 document.getElementById("xtra").addEventListener("click",async e=>{const q=e.target.closest("[data-quick]");if(q){q.disabled=true;try{cfApply(await cfPost("/api/extra",{add:q.dataset.quick}));renderXtra();renderHunt()}catch(err){const m=document.getElementById("xmsg");if(m)m.textContent=err.message}return}
- const b=e.target.closest("[data-xdel]");if(!b)return;
- try{cfApply(await cfPost("/api/extra",{del:+b.dataset.xdel}));renderXtra()}catch(err){const m=document.getElementById("xmsg");if(m)m.textContent=err.message}});
-// Dishes over the time limit are swapped out; on Cloudflare only when the limit is changed, so a longer dish someone chose stays on the plan
-function dropLong(){S.meal.forEach((id,i)=>{if(!okT(byId[id]))S.meal[i]=nextMeal(i)})}
-function all(){if(!CF0&&!document.documentElement.classList.contains("ro"))dropLong();const A=analyse();LASTA=A;renderNut();try{renderExtra()}catch(e){}renderRows(A);renderCompare(A);renderList(A);renderXtra();renderHunt();totals();save();cfDecor()}
+});
+// tick or remove one of the family's own items
+let XBUSY=0;
+if(CF0){colsEl.addEventListener("click",async e=>{const b=e.target.closest("[data-xdel]");if(!b)return;b.disabled=true;XBUSY++;
+  try{cfApply(await cfPost("/api/extra",{del:+b.dataset.xdel}));renderXtra();renderHunt()}catch(err){b.disabled=false;say(err.message)}XBUSY--});
+ colsEl.addEventListener("change",async e=>{const c=e.target.closest("input[data-x]");if(!c)return;const id=+c.dataset.x,on=c.checked,x=EXTRAS.find(y=>y.id===id);if(!x)return;const was=x.got;x.got=on?ME():null;
+  c.closest("li").classList.toggle("done",on);cfBadge();XBUSY++;
+  try{await cfPost("/api/extra",{tick:id,on})}catch(err){x.got=was;renderXtra();say(err.message)}XBUSY--})}
+function all(){if(!document.documentElement.classList.contains("ro"))S.meal.forEach((id,i)=>{if(!okT(byId[id]))S.meal[i]=nextMeal(i)});const A=analyse();LASTA=A;renderNut();try{renderExtra()}catch(e){}renderRows(A);renderCompare(A);renderList(A);renderXtra();renderHunt();totals();save();cfDecor()}
 
 function nextMeal(i){
  const used=new Set(S.meal.filter((m,j)=>j!==i&&S.home[j]));
@@ -864,11 +881,11 @@ document.getElementById("reset").onclick=()=>{S=clone(DEF);feeEl.value=S.fee;doc
 document.getElementById("uncheck").onclick=()=>{S.tick={};all()};
 document.getElementById("copy").onclick=async()=>{
  const L=LAST||{g:{},order:[]},g=L.g;
- const txt=L.order.map(s=>SN[s].toUpperCase()+"\n"+byArea(g[s]).map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack} (${kr(x.cost)})`).join("\n")).join("\n\n")+(EXTRAS.length?"\n\nEKSTRA\n"+EXTRAS.map(x=>"- "+x.text).join("\n"):"");
+ const txt=L.order.map(s=>SN[s].toUpperCase()+"\n"+byArea(g[s]).map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack} (${kr(x.cost)})`).join("\n")).join("\n\n")+(XLEFT().length?"\n\nEKSTRA\n"+XLEFT().map(x=>"- "+x.text).join("\n"):"");
  const out=document.getElementById("copied");
  try{await navigator.clipboard.writeText(txt);out.textContent="Kopieret"}catch(e){out.textContent="Kopiering blokeret"}
  setTimeout(()=>out.textContent="",2500)};
-document.getElementById("tmax").onchange=e=>{S.tmax=+e.target.value;if(CF0&&TOKEN)dropLong();all()};
+document.getElementById("tmax").onchange=e=>{S.tmax=+e.target.value;all()};
 document.querySelectorAll("[data-tg]").forEach(inp=>{inp.value=S.tg[inp.dataset.tg];inp.addEventListener("input",()=>{const v=parseFloat(inp.value);if(isFinite(v)&&v>0){S.tg[inp.dataset.tg]=v;all()}})});
 document.getElementById("tmax").value=String(S.tmax);
 const bmsg=document.getElementById("bmsg");
@@ -880,17 +897,18 @@ async function handOff(txt,shared,copied){
 }
 document.getElementById("toRem").onclick=async()=>{
  const L=LAST||{g:{},order:[]};
- if(!L.order.length&&!EXTRAS.length){say("Indkøbslisten er tom.");return}
- const txt="Læg min indkøbsliste i Påmindelser, delt op efter butik:\n\n"+L.order.map(s=>SN[s]+"\n"+byArea(L.g[s]).map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack}`).join("\n")).join("\n\n")+(EXTRAS.length?"\n\nEkstra\n"+EXTRAS.map(x=>"- "+x.text).join("\n"):"");
+ if(!L.order.length&&!XLEFT().length){say("Indkøbslisten er tom.");return}
+ const txt="Læg min indkøbsliste i Påmindelser, delt op efter butik:\n\n"+L.order.map(s=>SN[s]+"\n"+byArea(L.g[s]).map(x=>`- ${x.name}: ${x.loose?x.q:x.n+" × "+x.pack}`).join("\n")).join("\n\n")+(XLEFT().length?"\n\nEkstra\n"+XLEFT().map(x=>"- "+x.text).join("\n"):"");
  await handOff(txt,"Vælg Claude i delingsmenuen og send beskeden. Claude lægger varerne i Påmindelser, delt op efter butik.","Listen er kopieret. Åbn Claude-appen, sæt den ind og send, så lægger Claude varerne i Påmindelser.");
 };
 document.getElementById("toRema").onclick=async()=>{
  const A=LASTA;if(!A)return;
  const rows=A.rows.filter(r=>S.tick[r.k]);
- if(!rows.length){say("Sæt først flueben ved de varer på indkøbslisten, du vil købe.");return}
+ const xt=CF0?EXTRAS.filter(x=>x.got):[],cnt=rows.length+xt.length;
+ if(!cnt){say("Sæt først flueben ved de varer på indkøbslisten, du vil købe.");return}
  const items=rows.map(r=>{const P=prod(r.k,"rema").p,b=buy(P,r.q);return{key:r.k,item:IT[r.k][0],product:P[0],packs:b.loose?Math.max(1,Math.round(r.q/120)):b.n,loose:!!b.loose,need:fmtQ(r.q,IT[r.k][1])||"1 pk",price:Math.round(b.cost*100)/100}});
  const total=items.reduce((a,x)=>a+x.price,0);
- if(!DB){const txt="Fyld min REMA-kurv (Køb & Hent) i Chrome med disse varer. Jeg går selv til kassen og betaler:\n"+items.map(x=>`- ${x.packs} × ${x.product}`).join("\n")+`\n(ca. ${kr0(total)})`;await handOff(txt,`Vælg Claude i delingsmenuen og send beskeden. Claude lægger ${items.length===1?"varen":`de ${items.length} varer`} i din REMA-kurv i Chrome på din computer, og du betaler selv.`,`${items.length} vare${items.length>1?"r":""} er kopieret. Åbn Claude, sæt dem ind og send, så fylder Claude din REMA-kurv. Du betaler selv.`);return}
+ if(!DB){const txt="Fyld min REMA-kurv (Køb & Hent) i Chrome med disse varer. Jeg går selv til kassen og betaler:\n"+items.map(x=>`- ${x.packs} × ${x.product}`).concat(xt.map(x=>"- "+x.text)).join("\n")+(items.length?`\n(ca. ${kr0(total)}${xt.length?" uden de ekstra varer":""})`:"");await handOff(txt,`Vælg Claude i delingsmenuen og send beskeden. Claude lægger ${cnt===1?"varen":`de ${cnt} varer`} i din REMA-kurv i Chrome på din computer, og du betaler selv.`,`${cnt} vare${cnt>1?"r":""} er kopieret. Åbn Claude, sæt dem ind og send, så fylder Claude din REMA-kurv. Du betaler selv.`);return}
  try{await DB.doc("basket/rema").set({items:JSON.stringify(items),count:items.length,total:Math.round(total),status:"waiting",savedAt:new Date().toLocaleString("da-DK")});say(`Gemte ${items.length} varer (ca. ${kr0(total)} med REMA-priser). Skriv nu "fyld min REMA-kurv" til Claude i chatten, så lægger den dem i din REMA-kurv i Chrome. Du går selv til kassen og betaler.`)}catch(e){say("Kunne ikke gemme listen lige nu. Prøv igen om lidt.")}
 };
 (async()=>{try{const d=await window.claude?.use?.("db");if(!d)return;DB=d;let had=false;try{had=!!localStorage.getItem(KEY)}catch(e){}if(!had){const snap=await DB.doc("plan/state").get();const v=snap&&(snap.data?snap.data():snap);if(v&&v.state){const o=JSON.parse(v.state);if(v.week!==WEEK){o.meal=clone(DEF.meal);o.tick={}}if(o.meal&&o.meal.length===7){S=Object.assign(clone(DEF),o);S.tg=Object.assign(clone(DEF.tg),o.tg||{});S.use=Object.assign(clone(DEF.use),o.use||{});document.querySelectorAll("[data-tg]").forEach(x=>x.value=S.tg[x.dataset.tg]);document.getElementById("tmax").value=String(S.tmax);feeEl.value=S.fee;all();return}}}syncDB()}catch(e){}})();
@@ -1055,8 +1073,10 @@ function cfDecor(){if(!CF0)return;document.documentElement.classList.toggle("gmo
  if(VIEW==="opskrifter")renderRec();
  tickDecor();wishNote();
  document.querySelectorAll("#rows > li").forEach((li,i)=>{const d=li.querySelector("details.rec");if(d&&!d.querySelector("[data-cook]"))d.querySelector("summary").insertAdjacentHTML("afterend",`<button type="button" class="btn cookbtn" data-cook="${i}">Start madlavning</button>`)});
- // badges: items left to buy, watched items on offer
- const left=document.querySelectorAll('#cols li input[type=checkbox]:not(:checked)').length+EXTRAS.length,hits=document.querySelectorAll("#hunt .wl>li.hit").length;
+ cfBadge()}
+// badges: items left to buy, watched items on offer
+function cfBadge(){
+ const left=document.querySelectorAll('#cols li input[type=checkbox]:not(:checked)').length,hits=document.querySelectorAll("#hunt .wl>li.hit").length;
  const set=(v,n)=>{const b=document.querySelector(`.tabbar [data-v="${v}"] .badge`);if(b){b.textContent=n>99?"99+":String(n);b.classList.toggle("on",n>0)}};
  set("indkob",left);set("tilbud",hits)}
 document.getElementById("rows").addEventListener("click",e=>{const b=e.target.closest("[data-cs]");if(!b)return;const i=+b.dataset.cs;OPEN.has(i)?OPEN.delete(i):OPEN.add(i);try{sessionStorage.setItem("mp-open",JSON.stringify([...OPEN]))}catch(x){}cfDecor()});
@@ -1107,10 +1127,10 @@ if(CF0&&CF0.me.p.shop){TBY=(CF0.ticks||{})[WEEK]||{};
  colsEl.addEventListener("change",e=>{const c=e.target.closest("input[data-t]");if(!c)return;const on=c.checked;
   if(on)TBY[c.dataset.t]=ME();else delete TBY[c.dataset.t];
   cfPost("/api/ticks",{week:WEEK,keys:[c.dataset.t],on}).then(j=>tickApply(j.ticks)).catch(()=>{})});
- document.getElementById("uncheck").addEventListener("click",()=>{TBY={};cfPost("/api/ticks",{week:WEEK,clear:true}).catch(()=>{})});
- let busy=false;const poll=async()=>{if(busy||document.hidden||VIEW!=="indkob")return;busy=true;
+ document.getElementById("uncheck").addEventListener("click",()=>{TBY={};EXTRAS.forEach(x=>{x.got=null});renderXtra();cfPost("/api/ticks",{week:WEEK,clear:true}).catch(()=>{})});
+ let busy=false;const poll=async()=>{if(busy||document.hidden||VIEW!=="indkob")return;busy=true;const xb=XBUSY;
   try{const r=await fetch("/api/ticks?week="+WEEK,{credentials:"same-origin",cache:"no-store"});if(r.ok){const j=await r.json();
-   if(JSON.stringify(j.extras)!==JSON.stringify(EXTRAS)){EXTRAS=j.extras;renderXtra()}tickApply(j.ticks)}}catch(e){}busy=false};
+   if(!XBUSY&&!xb&&JSON.stringify(j.extras)!==JSON.stringify(EXTRAS)){EXTRAS=j.extras;renderXtra()}tickApply(j.ticks)}}catch(e){}busy=false};
  setInterval(poll,4000);document.addEventListener("visibilitychange",poll)}
 // ---- Cooking mode: one step at a time in big text, the screen stays on, timers from the step text
 function cookMin(t){const out=[];for(const m of String(t).matchAll(/(\d+)(?:\s*[–-]\s*(\d+))?\s*min/gi))out.push(+(m[2]||m[1]));for(const h of String(t).matchAll(/(\d+(?:,\d+)?)\s*time/gi))out.push(Math.round(+h[1].replace(",",".")*60));return [...new Set(out)].filter(x=>x>0&&x<=600)}
@@ -1341,7 +1361,9 @@ html.noshopdo #cols li label{grid-template-columns:minmax(0,1fr) auto;cursor:def
 .xtra li{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--line)}
 .xtra li .n{flex:1;display:flex;flex-direction:column}
 .xtra li .p{font-size:13px;color:var(--mute)}
-.xtra .xdel{width:44px;height:44px;border:0;background:none;font-size:18px;color:var(--mute);cursor:pointer;border-radius:8px}
+.col li.xi{display:flex;align-items:center}
+.col li.xi label{flex:1;min-width:0}
+.xdel{flex:none;width:44px;height:44px;border:0;background:none;font-size:18px;color:var(--mute);cursor:pointer;border-radius:8px}
 .xtra .xnone{color:var(--mute);margin:8px 0 0}
 .xadd{display:flex;gap:8px;margin-top:12px}
 .xadd input{flex:1;min-height:46px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--bg)}

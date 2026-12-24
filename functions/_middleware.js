@@ -124,12 +124,16 @@ async function schema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS dislikes(uid INTEGER NOT NULL, name TEXT NOT NULL, mid TEXT NOT NULL, at INTEGER, PRIMARY KEY(uid, mid))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS ticks(week INTEGER NOT NULL, k TEXT NOT NULL, by TEXT, at INTEGER, PRIMARY KEY(week, k))`),
   ]);
+  // extras.got = who ticked the item (gotat = when); a ticked item leaves the list after a day
   // Added later: users.away = "normally not eating with us"; attend.inn = 1 marks a day such a person does eat with us
-  for (const q of [`ALTER TABLE users ADD COLUMN away INTEGER DEFAULT 0`, `ALTER TABLE attend ADD COLUMN inn INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`]) {
+  for (const q of [`ALTER TABLE users ADD COLUMN away INTEGER DEFAULT 0`, `ALTER TABLE attend ADD COLUMN inn INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN seen INTEGER DEFAULT 0`,
+    `ALTER TABLE extras ADD COLUMN got TEXT`, `ALTER TABLE extras ADD COLUMN gotat INTEGER`]) {
     try { await db.prepare(q).run(); } catch (e) { /* column exists */ }
   }
   ready = true;
 }
+
+const extrasQ = db => db.prepare(`SELECT id, text, by, got FROM extras WHERE got IS NULL OR gotat > ? ORDER BY id`).bind(now() - 86400);
 
 async function userFromReq(db, req) {
   const tok = cookieOf(req);
@@ -180,7 +184,7 @@ async function state(db, u) {
     db.prepare(`SELECT meal, name, score FROM ratings`).all(),
     db.prepare(`SELECT week, day, name, inn FROM attend WHERE at > ?`).bind(now() - 40 * 86400).all(),
     db.prepare(`SELECT week, data FROM plans WHERE at > ? ORDER BY at DESC LIMIT 4`).bind(now() - 60 * 86400).all(),
-    db.prepare(`SELECT id, text, by FROM extras ORDER BY id`).all(),
+    extrasQ(db).all(),
     db.prepare(`SELECT label FROM hist WHERE n > 0 ORDER BY n DESC, last DESC LIMIT 14`).all(),
     db.prepare(`SELECT id, term, max FROM watch WHERE uid = ? ORDER BY id`).bind(u.id).all(),
     db.prepare(`SELECT id, data, hidden, custom FROM recipes ORDER BY at`).all(),
@@ -338,6 +342,9 @@ async function api(req, env, path, u) {
       if (!p.add) return err("Du må ikke tilføje varer.", 403);
       const t = clean(body.add, 60);
       if (!t) return err("Skriv en vare.");
+      // adding something already ticked off puts it back on the list as a new item
+      const old = (await db.prepare(`SELECT id, text, gotat FROM extras WHERE got IS NOT NULL`).all()).results.filter(x => x.gotat <= now() - 86400 || norm(x.text) === norm(t));
+      if (old.length) await db.batch(old.map(x => db.prepare(`DELETE FROM extras WHERE id = ?`).bind(x.id)));
       const c = await db.prepare(`SELECT COUNT(*) AS n FROM extras`).first();
       if (c.n >= 60) return err("Listen er fuld. Slet nogle varer først.");
       await db.batch([
@@ -348,6 +355,9 @@ async function api(req, env, path, u) {
     } else if (body.del != null) {
       if (!(p.add || p.shop)) return err("Du må ikke slette varer.", 403);
       await db.prepare(`DELETE FROM extras WHERE id = ?`).bind(+body.del).run();
+    } else if (body.tick != null) {
+      if (!p.shop) return err("Du må ikke bruge indkøbslisten.", 403);
+      await db.prepare(`UPDATE extras SET got = ?, gotat = ? WHERE id = ?`).bind(body.on ? u.name : null, body.on ? now() : null, +body.tick).run();
     } else if (body.forget != null) {
       if (!p.add) return err("Du må ikke ændre listen.", 403);
       await db.prepare(`DELETE FROM hist WHERE k = ?`).bind(norm(clean(body.forget, 60))).run();
@@ -455,7 +465,7 @@ async function api(req, env, path, u) {
     const wk = Math.round(+(body.week ?? new URL(req.url).searchParams.get("week")));
     if (!(wk >= 1 && wk <= 53)) return err("Ugen ser forkert ud.");
     if (req.method === "POST") {
-      if (body.clear) await db.prepare(`DELETE FROM ticks WHERE week = ?`).bind(wk).run();
+      if (body.clear) await db.batch([db.prepare(`DELETE FROM ticks WHERE week = ?`).bind(wk), db.prepare(`UPDATE extras SET got = NULL, gotat = NULL WHERE gotat > ?`).bind(now() - 86400)]);
       else if (Array.isArray(body.keys)) {
         const keys = body.keys.slice(0, 200).map(k => clean(k, 40)).filter(Boolean);
         if (keys.length) await db.batch(keys.map(k => body.on
@@ -466,7 +476,7 @@ async function api(req, env, path, u) {
     }
     const [t, ex] = await Promise.all([
       db.prepare(`SELECT k, by FROM ticks WHERE week = ?`).bind(wk).all(),
-      db.prepare(`SELECT id, text, by FROM extras ORDER BY id`).all(),
+      extrasQ(db).all(),
     ]);
     return json({ week: wk, ticks: Object.fromEntries(t.results.map(x => [x.k, x.by])), extras: ex.results });
   }
@@ -656,7 +666,7 @@ async function api(req, env, path, u) {
       if (dup) return err(dup.name === name ? "Navnet er allerede brugt." : "Brugernavnet er allerede brugt.");
       const st = [db.prepare(`UPDATE users SET name = ?, username = ? WHERE id = ?`).bind(name, username, id)];
       if (name !== t.name) for (const q of [`UPDATE ratings SET name = ? WHERE name = ?`, `UPDATE attend SET name = ? WHERE name = ?`,
-        `UPDATE extras SET by = ? WHERE by = ?`, `UPDATE recipes SET by = ? WHERE by = ?`, `UPDATE plans SET by = ? WHERE by = ?`,
+        `UPDATE extras SET by = ? WHERE by = ?`, `UPDATE extras SET got = ? WHERE got = ?`, `UPDATE recipes SET by = ? WHERE by = ?`, `UPDATE plans SET by = ? WHERE by = ?`,
         `UPDATE wishes SET name = ? WHERE name = ?`, `UPDATE dislikes SET name = ? WHERE name = ?`, `UPDATE ticks SET by = ? WHERE by = ?`, `UPDATE pushsubs SET name = ? WHERE name = ?`])
         st.push(db.prepare(q).bind(name, t.name));
       await db.batch(st);

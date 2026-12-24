@@ -132,13 +132,13 @@ with sync_playwright() as p:
     pb.reload(); pb.wait_for_timeout(900); tab(pb,"indkob")
     ok(pb.locator("#cols input[data-t]:checked").count()==1,"ticks are kept after reopening the app")
     pa.fill("#xin","Kaffe"); pa.click("#xadd button"); pa.wait_for_timeout(500); pb.wait_for_timeout(5000)
-    ok("Kaffe" in pb.locator("#xtra").inner_text(),"an extra item added on one phone shows on the other")
+    ok("Kaffe" in pb.locator("#cols").inner_text(),"an extra item added on one phone shows on the other")
     pa.click("#uncheck"); pa.wait_for_timeout(600); pb.wait_for_timeout(5000)
     ok(pb.locator("#cols input[data-t]:checked").count()==0,"'Fjern alle flueben' clears every phone")
 
     # ---- Cooking mode
     tab(pa,"uge")
-    li=pa.locator("#rows > li.today").first if pa.locator("#rows > li.today").count() else pa.locator("#rows > li").first
+    li=pa.locator("#rows > li",has=pa.locator("details.rec")).first  # a day with dinner: today may have none (holidays)
     if li.locator(".csum[aria-expanded=false]").count(): li.locator(".csum").click(); pa.wait_for_timeout(200)
     li.locator("details.rec summary").click(); pa.wait_for_timeout(200)
     li.locator("[data-cook]").click(); pa.wait_for_timeout(400)
