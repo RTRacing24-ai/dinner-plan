@@ -1,13 +1,5 @@
-{"made":"2026-12-19","week":52,"checked":["netto","rema","bilka","foetex","lidl","coop365","kvickly","superbrugsen","meny","spar","minkobmand"],"items":{
-"faxe kondi free":[],
-"pepsi max":[
-{"s":"netto","n":"Faxe Kondi eller Pepsi Max sodavand","d":"24 × 33 cl","p":65,"from":"2026-12-19","to":"2026-12-23","lim":"Kun hele forpakninger. Maks. 6 rammer pr. variant pr. kunde pr. dag. + pant"},
-{"s":"bilka","n":"Faxe Kondi eller Pepsi Max sodavand","d":"24 × 33 cl dåser","p":59,"from":"2026-12-18","to":"2026-12-24","lim":"Kun lukkede forpakninger. Ekskl. pant"},
-{"s":"rema","n":"Pepsi Max eller Faxe Kondi","d":"33 cl","p":3,"from":"2026-12-20","to":"2026-12-23","lim":"Ekskl. pant. Over 72 stk. pr. variant pr. dag: op til 6,89 kr./stk."},
-{"s":"coop365","n":"Faxe Kondi eller Pepsi Max","d":"1,5 l","p":10,"from":"2026-12-17","to":"2026-12-24","lim":"+ pant"},
-{"s":"superbrugsen","n":"Faxe Kondi eller Pepsi Max","d":"24 × 33 cl","p":69,"from":"2026-12-18","to":"2026-12-24","lim":"Begrænset parti. + pant"},
-{"s":"superbrugsen","n":"Faxe Kondi eller Pepsi Max","d":"1,5 l","p":10,"from":"2026-12-18","to":"2026-12-24","lim":"+ pant"},
-{"s":"kvickly","n":"Faxe Kondi eller Pepsi Max","d":"24 × 33 cl","p":69,"from":"2026-12-18","to":"2026-12-24","lim":"Begrænset parti. + pant"},
-{"s":"kvickly","n":"Faxe Kondi eller Pepsi Max","d":"1,5 l","p":10,"from":"2026-12-18","to":"2026-12-24","lim":"+ pant"}
+{"made":"2026-12-26","week":53,"checked":["netto","rema","bilka","foetex","lidl","coop365","kvickly","superbrugsen","meny","spar","minkobmand"],"items":{
+"marabou premium chokolade 86%":[
+{"s":"minkobmand","n":"Marabou Premium","d":"100 g, 70 % eller 86 % kakao eller Dark Mint","p":30,"from":"2026-12-27","to":"2026-12-31"}
 ]},
-"normal":{"faxe kondi free":{"s":"rema","p":16,"d":"1,5 l, Faxe Kondi 0 kalorier"}}}
+"normal":{}}
