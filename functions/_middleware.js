@@ -55,6 +55,48 @@ function huntSizeOk(pt, q) {
 }
 const fmtN = n => String(Math.round(n * 100) / 100).replace(".", ",");
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
+
+// ---------- recipe search and import (approved recipe sites only) ----------
+const RSITES = { "valdemarsro.dk": "Valdemarsro", "mummum.dk": "Mummum", "madensverden.dk": "Madens Verden", "rema1000.dk": "REMA 1000", "shop.rema1000.dk": "REMA 1000", "arla.dk": "Arla", "arlafoods.co.uk": "Arla" };
+const rsite = u => { try { const x = new URL(u); if (x.protocol !== "https:") return null; return RSITES[x.hostname.replace(/^www\./, "")] || null; } catch (e) { return null; } };
+const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", aelig: "æ", AElig: "Æ", oslash: "ø", Oslash: "Ø", aring: "å", Aring: "Å", eacute: "é", ndash: "–", mdash: "—", hellip: "…", frac12: "½", frac14: "¼", frac34: "¾", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", deg: "°" };
+const unent = s => String(s || "").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] ?? m);
+const untag = s => unent(String(s || "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+const isoMin = s => { const m = /P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/i.exec(String(s || "")); return m ? (+m[1] || 0) * 1440 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; };
+const pageGet = async (env, u, accept) => {
+  const r = await fetch(env.RECIPE_PROXY ? env.RECIPE_PROXY + encodeURIComponent(u) : u, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Familiens-madplan/1.0)", "Accept": accept || "text/html,application/xhtml+xml", "Accept-Language": "da,en;q=0.8" }, redirect: "follow", signal: AbortSignal.timeout(9000) });
+  if (!r.ok) throw new Error("status " + r.status);
+  if (!env.RECIPE_PROXY && r.url && !rsite(r.url)) throw new Error("redirect");
+  return (await r.text()).slice(0, 3000000);
+};
+// find a schema.org Recipe in the page: JSON-LD first, then microdata, then WP Recipe Maker markup
+const findRecipe = html => {
+  const walk = o => { if (!o || typeof o !== "object") return null; if (Array.isArray(o)) { for (const x of o) { const r = walk(x); if (r) return r; } return null; }
+    const t = o["@type"]; if (t === "Recipe" || (Array.isArray(t) && t.includes("Recipe"))) return o; return walk(o["@graph"]) || walk(o.mainEntity); };
+  for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) { try { const r = walk(JSON.parse(m[1].trim())); if (r) return r; } catch (e) {} }
+  const ip = (name, all) => { const re = new RegExp(`<(\\w+)[^>]*itemprop=["']${name}["'][^>]*?(?:content=["']([^"']*)["'][^>]*)?(?:\\/>|>([\\s\\S]*?)<\\/\\1>)`, "gi"); const out = []; for (const m of html.matchAll(re)) { out.push(m[2] != null ? unent(m[2]) : m[3] || ""); if (!all) break; } return all ? out : out[0]; };
+  const ing = ip("recipeIngredient", 1).concat(ip("ingredients", 1)).map(untag).filter(Boolean);
+  if (ing.length) {
+    const ins = ip("recipeInstructions", 1), steps = [];
+    for (const b of ins) { const li = [...b.matchAll(/<(li|p)[^>]*>([\s\S]*?)<\/\1>/gi)].map(m => untag(m[2])).filter(Boolean); steps.push(...(li.length ? li : [untag(b)])); }
+    const dt = n => { const m = new RegExp(`itemprop=["']${n}["'][^>]*(?:content|datetime)=["']([^"']+)["']|(?:content|datetime)=["']([^"']+)["'][^>]*itemprop=["']${n}["']`, "i").exec(html); return m ? m[1] || m[2] : ""; };
+    return { name: untag(ip("name") || ""), recipeIngredient: ing, recipeInstructions: steps, prepTime: dt("prepTime"), totalTime: dt("totalTime"), cookTime: dt("cookTime"), recipeYield: untag(ip("recipeYield") || "") };
+  }
+  const cls = c => [...html.matchAll(new RegExp(`<(li|div|span|h2)[^>]*class=["'][^"']*\\b${c}\\b[^"']*["'][^>]*>([\\s\\S]*?)<\\/\\1>`, "gi"))].map(m => untag(m[2])).filter(Boolean);
+  const wi = cls("wprm-recipe-ingredient");
+  if (wi.length) return { name: cls("wprm-recipe-name")[0] || "", recipeIngredient: wi, recipeInstructions: cls("wprm-recipe-instruction-text"), recipeYield: cls("wprm-recipe-servings")[0] || "" };
+  return null;
+};
+const recipeSteps = x => {
+  const out = [], add = v => { if (!v) return; if (typeof v === "string") { const t = untag(v); if (t) out.push(t); return; } if (Array.isArray(v)) return v.forEach(add);
+    if (v.itemListElement) return add(v.itemListElement); add(v.text || v.name || ""); };
+  add(x); return out;
+};
+// split long steps at sentence ends so each one fits (max 600 characters)
+const fitSteps = a => { const out = []; for (const s of a) { if (s.length <= 600) { out.push(s); continue; } let cur = ""; for (const p of s.split(/(?<=[.!?])\s+/)) { if (cur && (cur + " " + p).length > 600) { out.push(cur); cur = ""; } cur = (cur ? cur + " " : "") + p; } if (cur) out.push(cur.slice(0, 600)); } return out.slice(0, 20); };
+const NAVSLUG = new Set(["opskrifter", "om", "kontakt", "privatlivspolitik", "cookiepolitik", "nyhedsbrev", "shop", "blog", "kategorier", "madplan", "madplaner", "search", "soeg", "wp-admin", "wp-login", "feed", "tilbud"]);
+const dkAscii = s => s.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "oe").replace(/å/g, "aa").replace(/é/g, "e");
+const NOTRECIPE = /madplan|nyhedsbrev|konkurrence|vind |giveaway/i;
 const okName = s => /^[\p{L}\p{N} ._-]{1,20}$/u.test(s);
 const okUser = s => /^[a-z0-9._-]{2,30}$/.test(s);
 const norm = t => String(t || "").trim().toLowerCase().replace(/\s+/g, " ");
@@ -566,6 +608,55 @@ async function api(req, env, path, u) {
     return json({ made: today, live: true, checked: [...new Set(Object.values(HUNT_DEALERS))], items });
   }
 
+  if (path === "/api/recipefind") {
+    // search Valdemarsro, Mummum and Madens Verden for dishes (REMA 1000 and Arla have no search we can use)
+    const q = clean(body.q, 60).replace(/[^\p{L}\p{N} -]/gu, " ").replace(/\s+/g, " ").trim();
+    if (q.length < 2) return err("Skriv mindst 2 bogstaver.");
+    const words = q.toLowerCase().split(" ").filter(w => w.length > 1 && !["og", "med", "i", "eller", "på"].includes(w));
+    const wp = async (host, name) => {
+      const j = JSON.parse(await pageGet(env, `https://${host}/wp-json/wp/v2/search?search=${encodeURIComponent(q)}&per_page=10&subtype=post`, "application/json"));
+      return (Array.isArray(j) ? j : []).map(x => ({ n: untag(x.title), url: String(x.url || ""), src: name }));
+    };
+    const html = async (host, name) => {
+      const h = await pageGet(env, `https://${host}/?s=${encodeURIComponent(q)}`), out = [], seen = new Set();
+      const re = new RegExp(`<a\\s[^>]*href=["'](https://(?:www\\.)?${host.replace(/^www\./, "").replace(/\./g, "\\.")}/([a-z0-9-]+)/?)["'][^>]*>([\\s\\S]*?)</a>`, "gi");
+      for (const m of h.matchAll(re)) {
+        const url = m[1], slug = m[2], n = untag(m[3]);
+        if (!n || /^https?:/.test(n) || NAVSLUG.has(slug) || seen.has(slug) || n.length < 4) continue;
+        const hay = dkAscii(slug + " " + n);
+        if (words.length && !words.some(w => hay.includes(dkAscii(w)))) continue;
+        seen.add(slug); out.push({ n, url: url.endsWith("/") ? url : url + "/", src: name });
+      }
+      return out;
+    };
+    const sites = [["www.valdemarsro.dk", "Valdemarsro", [html]], ["mummum.dk", "Mummum", [wp, html]], ["madensverden.dk", "Madens Verden", [wp, html]]];
+    const failed = [];
+    const lists = await Promise.all(sites.map(async ([host, name, ways]) => {
+      for (const w of ways) { try { return (await w(host, name)).filter(r => rsite(r.url) && r.n && !NOTRECIPE.test(r.n)).slice(0, 8); } catch (e) {} }
+      failed.push(name); return [];
+    }));
+    return json({ q, results: lists.flat(), failed });
+  }
+
+  if (path === "/api/recipeimport") {
+    // read a recipe page on an approved site and return its name, times, servings, ingredient lines and steps
+    if (!p.recipes) return err("Du må ikke rette retter.", 403);
+    const url = String(body.url || "").trim().replace(/#.*$/, "");
+    const src = rsite(url);
+    if (!src || url.length > 300) return err("Linket skal være til en opskrift hos Valdemarsro, Mummum, Madens Verden, REMA 1000 eller Arla.");
+    let h;
+    try { h = await pageGet(env, url); } catch (e) { return err(`Kunne ikke hente siden hos ${src} lige nu. Prøv igen om lidt.`, 502); }
+    const r = findRecipe(h);
+    if (!r || !r.recipeIngredient) return err(`Fandt ingen opskrift på siden. Er det linket til selve opskriften hos ${src}?`, 422);
+    const ing = (Array.isArray(r.recipeIngredient) ? r.recipeIngredient : [r.recipeIngredient]).map(untag).filter(Boolean).slice(0, 40).map(x => x.slice(0, 160));
+    const y = Array.isArray(r.recipeYield) ? r.recipeYield.join(" ") : String(r.recipeYield || "");
+    const serv = +((/(\d+)/.exec(y) || [])[1] || 0);
+    const prep = isoMin(r.prepTime), cook = isoMin(r.cookTime), total = isoMin(r.totalTime) || prep + cook;
+    const og = (/<meta[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["']/i.exec(h) || [])[1];
+    return json({ url, src, n: clean(untag(r.name) || unent(og || "").split(/ [-|–] /)[0], 60), en: clean(untag(r.description), 240), t: prep || total || 0, total,
+      serv: serv > 0 && serv <= 20 ? serv : 0, ing, s: fitSteps(recipeSteps(r.recipeInstructions)) });
+  }
+
   if (path === "/api/recipe") {
     if (!p.recipes) return err("Du må ikke rette retter.", 403);
     const okId = x => /^[a-z0-9_-]{1,40}$/.test(x);
@@ -604,7 +695,7 @@ async function api(req, env, path, u) {
       if (!/^[A-Za-z0-9_]{1,24}$/.test(k) || !(q > 0 && q <= 5000)) return err("En ingrediens mangler en mængde.");
       ing.push([k, Math.round(q * 1000) / 1000, r[2] ? 1 : 0]);
     }
-    const steps = (Array.isArray(d.s) ? d.s : []).map(x => clean(x, 300)).filter(Boolean).slice(0, 12);
+    const steps = (Array.isArray(d.s) ? d.s : []).map(x => clean(x, 600)).filter(Boolean).slice(0, 20);
     const url = /^https:\/\/[^\s<>"]{3,290}$/.test(String(d.url || "")) ? String(d.url) : "";
     const data = { n, en, t, i: ing, s: steps };
     if (url) { data.url = url; data.src = clean(d.src, 40) || new URL(url).hostname.replace(/^www\./, ""); }

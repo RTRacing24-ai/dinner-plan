@@ -36,6 +36,12 @@ http.createServer(async (req, res) => {
     PUSHLOG.push({ path: url.pathname, headers: req.headers, body: Buffer.concat(chunks).toString("base64") });
     res.writeHead(url.pathname.endsWith("/gone") ? 410 : 201); res.end(); return;
   }
+  if (url.pathname === "/__site") { // stand-in for the recipe sites (search and recipe pages), see fixtures/sites/index.json
+    const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "sites");
+    const f = JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf8"))[url.searchParams.get("u") || ""];
+    if (!f) { res.writeHead(404); res.end("not found"); return; }
+    res.writeHead(200, { "Content-Type": f.endsWith(".json") ? "application/json" : "text/html; charset=utf-8" }); res.end(fs.readFileSync(path.join(dir, f))); return;
+  }
   if (url.pathname === "/__tjek") { // stand-in for the eTilbudsavis offer search (price hunter "Søg nu")
     const all = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "tjek.json"), "utf8"));
     const q = (url.searchParams.get("query") || "").toLowerCase().split(/\s+/).filter(Boolean); // like the real search: every word must be in the name
@@ -46,7 +52,7 @@ http.createServer(async (req, res) => {
   const body = chunks.length ? Buffer.concat(chunks) : undefined;
   const request = new Request(url, { method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : body });
   let r;
-  try { r = await onRequest({ request, env: { DB, PUSH_TEST: "1", NO_POPUP: process.env.POPUP ? "" : "1", HUNT_API: process.env.HUNT_API || `http://localhost:${process.env.PORT || 8788}/__tjek`, ASSETS: { fetch: r => asset(new URL(r.url)) } }, next: () => asset(url) }); } catch (e) { console.error(e); r = new Response("ERR " + e.message, { status: 500 }); }
+  try { r = await onRequest({ request, env: { DB, PUSH_TEST: "1", NO_POPUP: process.env.POPUP ? "" : "1", HUNT_API: process.env.HUNT_API || `http://localhost:${process.env.PORT || 8788}/__tjek`, RECIPE_PROXY: `http://localhost:${process.env.PORT || 8788}/__site?u=`, ASSETS: { fetch: r => asset(new URL(r.url)) } }, next: () => asset(url) }); } catch (e) { console.error(e); r = new Response("ERR " + e.message, { status: 500 }); }
   const h = {}; r.headers.forEach((v, k) => { h[k] = v; });
   const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : []; if (sc.length) h["set-cookie"] = sc;
   res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer()));

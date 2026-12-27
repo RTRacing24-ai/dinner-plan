@@ -1,0 +1,9 @@
+{
+  "https://www.valdemarsro.dk/?s=kylling": "vr_search.html",
+  "https://mummum.dk/wp-json/wp/v2/search?search=kylling&per_page=10&subtype=post": "mm_search.json",
+  "https://madensverden.dk/?s=kylling": "mv_search.html",
+  "https://www.valdemarsro.dk/kyllingefrikadeller/": "vr_recipe.html",
+  "https://mummum.dk/orzo-med-kylling-og-citron/": "mm_recipe.html",
+  "https://madensverden.dk/kyllingelaar-i-hvidvin/": "mv_recipe.html",
+  "https://madensverden.dk/ugens-madplan-uge-53/": "mv_norecipe.html"
+}
