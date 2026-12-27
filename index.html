@@ -237,6 +237,7 @@ tr.move td{background:color-mix(in srgb,var(--good) 10%,transparent)}
 
 <style>
 .shophead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:end;margin-bottom:22px}
+.shopdays{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:14px}.shopdays p{margin:0;flex:1 1 220px;color:var(--ink);font-size:14px}.shopdays .mini{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--plumhi);font-weight:600;font-size:14px;cursor:pointer}.shopdays[hidden]{display:none}
 .shophead h2{font-size:clamp(28px,4vw,38px)}
 .shophead p{margin:6px 0 0;color:var(--mute)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
@@ -475,7 +476,7 @@ const buy=(p,q)=>{const[l,size,price,f]=p;if(f==="l"){return{n:q/size,cost:q/siz
 
 function need(){
  const agg={};
- DAYS.forEach((d,i)=>{if(!S.home[i])return;const p=EP(i);for(const[k,q,pp]of byId[S.meal[i]].i){agg[k]=(agg[k]||0)+(pp?q*p:q)}});
+ const f=cfShopFrom();DAYS.forEach((d,i)=>{if(!S.home[i]||i<f)return;const p=EP(i);for(const[k,q,pp]of byId[S.meal[i]].i){agg[k]=(agg[k]||0)+(pp?q*p:q)}});
  return agg;
 }
 function analyse(){
@@ -533,6 +534,22 @@ let JOINMSG="";
  const cols=document.getElementById("cols");if(cols&&!document.getElementById("xtra"))cols.after(mk("div",{class:"xtra",id:"xtra"}));
  const shop=document.getElementById("shop");if(shop&&!document.getElementById("huntSec"))shop.after(mk("section",{class:"band huntsec",id:"huntSec",hidden:""},'<div class="wrap"><div class="hunt" id="hunt"></div></div>'))})();
 const CF0=window.CF||null;
+// Cloudflare: the shopping list and store comparison cover only the days from today on (days that are over are left out);
+// "Vis hele ugen" brings the whole week back on this phone
+const MOS=["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"];
+function cfTodayIdx(){const d=new Date(),tk=`${d.getDate()} ${MOS[d.getMonth()]}`;return DAYS.findIndex(x=>String(x[1]||"").replace(/\./g,"").trim()===tk)}
+function cfShopAll(){try{return localStorage.getItem("mp-shopall-"+WEEK)==="1"}catch(e){return false}}
+function cfShopFrom(){if(!CF0||CF0.shopall)return 0;const t=cfTodayIdx();return t>0&&!cfShopAll()?t:0}
+function cfShopDays(){let el=document.getElementById("shopDays");const sub=document.getElementById("shopSub");if(!CF0||!sub)return;
+ if(!el){el=document.createElement("div");el.className="shopdays";el.id="shopDays";sub.after(el);
+  el.addEventListener("click",e=>{const b=e.target.closest("[data-shopall]");if(!b)return;try{b.dataset.shopall==="1"?localStorage.setItem("mp-shopall-"+WEEK,"1"):localStorage.removeItem("mp-shopall-"+WEEK)}catch(x){}all()})}
+ const t=cfTodayIdx();if(t<=0){el.hidden=true;el.innerHTML="";return}el.hidden=false;
+ const f=cfShopFrom(),din=S.home.filter((h,i)=>h&&i>=t).length,gone=S.home.filter((h,i)=>h&&i<t).length;
+ if(!f){el.innerHTML=`<p>Listen dækker hele ugen, også de dage, der er gået.</p><button type="button" class="mini" data-shopall="0">Kun fra i dag</button>`;return}
+ const span=t===DAYS.length-1?`${dayName(DAYS[t][0])} ${DAYS[t][1]}`:`${dayName(DAYS[t][0])} ${DAYS[t][1]} til ${dayName(DAYS[DAYS.length-1][0])} ${DAYS[DAYS.length-1][1]}`;
+ el.innerHTML=`<p>${din?`Listen dækker kun fra i dag: ${span} (${din} ${din===1?"aftensmåltid":"aftensmåltider"}).`:"Der er ikke flere aftensmåltider hjemme i denne uge."}${gone?` ${gone===1?"Den dag":"De "+gone+" dage"}, der er gået, er taget ud.`:""}</p><button type="button" class="mini" data-shopall="1">Vis hele ugen</button>`}
+// the app may stay open past midnight: when it comes back, drop the day that is over
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&CF0&&cfShopDays.f!==cfShopFrom())all()});
 let VIEW="uge",SUB="d";const OPEN=new Set(),ROPEN=new Set(),RPPL={};let RF="alle",RQ="";
 // Light/dark mode, chosen per phone ("auto" follows the phone's setting)
 const THK="mp-theme",getTheme=()=>{try{return localStorage.getItem(THK)||"auto"}catch(e){return "auto"}};
@@ -1053,7 +1070,7 @@ function rowSum(i,isToday){const d=DAYS[i],home=!!S.home[i],m=byId[S.meal[i]],o=
 rowsEl.addEventListener("click",e=>{const b=e.target.closest("[data-chg]");if(!b)return;e.stopImmediatePropagation();const i=+b.dataset.chg;CHG.has(i)?CHG.delete(i):CHG.add(i);cfDecor();document.querySelector(`[data-chg="${i}"]`)?.focus()},true);
 rowsEl.addEventListener("change",e=>{const s=e.target.closest("select[data-xday]");if(!s||s.value==="")return;e.stopImmediatePropagation();
  const i=+s.dataset.xday,j=+s.value;[S.meal[i],S.meal[j]]=[S.meal[j],S.meal[i]];XMSG={i,t:`✓ Byttet: ${dayName(DAYS[i][0])} får ${byId[S.meal[i]].n}, ${dayName(DAYS[j][0])} får ${byId[S.meal[j]].n}.`};OPEN.add(j);clearTimeout(XMSG.tm);XMSG.tm=setTimeout(()=>{XMSG={};document.querySelectorAll(".xmsg").forEach(e=>e.remove())},8000);all();document.getElementById("xday"+i)?.focus()},true);
-function cfDecor(){if(!CF0)return;document.documentElement.classList.toggle("gmode",GMODE());applyTheme();
+function cfDecor(){if(!CF0)return;cfShopDays.f=cfShopFrom();cfShopDays();document.documentElement.classList.toggle("gmode",GMODE());applyTheme();
  // today's day gets a frame
  const mo=["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"],d=new Date(),tk=`${d.getDate()} ${mo[d.getMonth()]}`;
  document.querySelectorAll("#rows > li").forEach((li,i)=>{const dd=String((DAYS[i]||[])[1]||"").replace(/\./g,"").trim(),t=dd===tk;li.classList.toggle("today",t);

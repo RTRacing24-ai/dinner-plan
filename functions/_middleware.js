@@ -865,6 +865,7 @@ async function handle(ctx) {
     // Next week's plan ("Næste uge"), built on Saturday as naeste.html; naeste.json says which week it is
     st.next = await nextWeek(env, url);
     if (st.next && ctx.waitUntil) ctx.waitUntil(pushNextIfNew(env, url).catch(() => {})); // in case the Saturday task's call didn't happen
+    if (env.SHOP_ALLDAYS) st.shopall = 1; // the local test server: shopping list covers the whole week (tests/shopdays.py checks "from today")
     if (env.NO_POPUP) st.nopop = 1; // the local test server turns the 'new meal plan' pop-up off for the other test suites
     const html = await res.text();
     const tag = `<script>window.CF=${JSON.stringify(st).replace(/</g, "\\u003c")};</script>`;

@@ -14,9 +14,9 @@ stop() { for p in $PIDS; do kill "$p" 2>/dev/null; wait "$p" 2>/dev/null; done; 
 trap stop EXIT
 
 if [ -f "$REPO/functions/_middleware.js" ]; then
-  for t in e2e e2e2 e2e3 rec sw sec next feat fix xtra imp; do
+  for t in e2e e2e2 e2e3 rec sw sec next feat fix xtra imp shopdays; do
     stop
-    POPUP=$([ "$t" = feat ] && echo 1) WATCH="$TESTS/fixtures/watch.json" node --no-warnings "$TESTS/server.mjs" > "/tmp/madplan-test-server-$t.log" 2>&1 &
+    POPUP=$([ "$t" = feat ] && echo 1) SHOPDAYS=$([ "$t" = shopdays ] && echo 1) WATCH="$TESTS/fixtures/watch.json" node --no-warnings "$TESTS/server.mjs" > "/tmp/madplan-test-server-$t.log" 2>&1 &
     PIDS=$!
     sleep 1.3
     out=$(timeout 280 python3 "$TESTS/$t.py" 2>&1)
