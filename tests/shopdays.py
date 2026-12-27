@@ -44,5 +44,12 @@ with sync_playwright() as p:
     c.close(); c, pg = at(5)
     pg.clock.fast_forward("12:00:00"); pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(500)
     ok(pg.evaluate("cfShopFrom()") == 6 and pg.evaluate("need()") == p6, "past midnight, the app drops the day that is over")
+    c.close()
+    # main store: only REMA 1000 or Netto; other chains are extra stops for their offers
+    c, pg = at(0); pg.click('.tabbar [data-v="mere"]'); pg.evaluate("document.getElementById('showPrice').click()"); pg.wait_for_timeout(300); pg.click('#mainSw [data-m="auto"]'); pg.wait_for_timeout(300)
+    ok([b.inner_text() for b in pg.locator("#mainSw button:visible").all()] == ["Billigst", "Netto", "REMA 1000"], "main store choices: Billigst, Netto, REMA 1000")
+    bd = pg.locator("#boards .board"); ok(bd.count() == 2 and "priser kendt" in pg.locator("#boards").inner_text(), "totals only for REMA 1000 and Netto, with how many prices are known")
+    ok("bruges kun som ekstra stop" in pg.locator("#verdict").inner_text(), "the other chains are named as extra stops")
+    ok(pg.locator("#tbody td.na").count() > 0 and "REMA-pris" not in pg.locator("#tbody").inner_text(), "unknown prices show as '–', not as a borrowed REMA price")
     c.close(); br.close()
 ok(not errs, "no page errors"); print("errors:", errs); print("FAILS", F[0])

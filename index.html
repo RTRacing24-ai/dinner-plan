@@ -190,7 +190,7 @@ details.rec ol{margin:6px 0 0;padding-left:1.3em;max-width:68ch}
 .board.netto{border-color:var(--netto)}.board.rema{border-color:var(--rema)}.board.bilka{border-color:var(--bilka)}
 .board .lab{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .board big{display:block;font-size:clamp(40px,7vw,64px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;margin-top:8px}
-.board small{color:var(--mute);font-size:14px}
+.board small{color:var(--mute);font-size:14px}.board small.known{display:block;margin-top:4px;font-size:13px}.onlyoff{display:block;margin-top:8px;font-size:14px;color:var(--mute)}td.na .num{color:var(--mute)}#mainSw button[hidden]{display:none}
 .board.win{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--good)}
 .win-badge{font-size:13px;font-weight:700;color:#fff;background:var(--good);padding:2px 8px;border-radius:4px}
 .knobs{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -489,7 +489,12 @@ function analyse(){
   rows.push({k,q,P,b});
  }
  if(rows.length)tot.bilka+=S.fee;
- const main=(S.main!=="auto"&&used.includes(S.main))?S.main:used.reduce((a,x)=>tot[x]<tot[a]?x:a,used[0]);
+ // Cloudflare: the owner's main store is REMA 1000 or Netto ("Billigst" picks the cheaper); every other chain is only an extra stop
+ // for its own offers, because only the offers are known there (the rest would be REMA prices)
+ const known=Object.fromEntries(ST.map(x=>[x,rows.filter(r=>r.P[x].chk).length])),sure=x=>!rows.length||known[x]>=rows.length*.75;
+ let pool=CF0?used.filter(x=>x==="rema"||x==="netto"):used;if(!pool.length)pool=used.filter(sure);if(!pool.length)pool=used;
+ const win=pool.reduce((a,x)=>tot[x]<tot[a]?x:a,pool[0]);
+ const main=(S.main!=="auto"&&pool.includes(S.main))?S.main:win;
  const others=used.filter(x=>x!==main);
  for(const r of rows){
   const c=x=>r.b[x].cost;
@@ -502,7 +507,7 @@ function analyse(){
  const stops=[...new Set(rows.map(r=>r.at))].filter(x=>x!==main);
  let split=rows.reduce((a,r)=>a+r.b[r.at].cost,0)+((main==="bilka"||stops.includes("bilka"))&&rows.length?S.fee:0);
  rows.sort((a,b)=>b.diff-a.diff||IT[a.k][0].localeCompare(IT[b.k][0],"da"));
- return{rows,tot,used,main,others,stops,split,moved:rows.filter(r=>r.at!==main).length,save:tot[main]-split};
+ return{rows,tot,used,main,others,stops,split,moved:rows.filter(r=>r.at!==main).length,save:tot[main]-split,known,sure,win,pool};
 }
 const perMeal=(m,p,store)=>m.i.reduce((s,[k,q,pp])=>{if(S.pantry&&IT[k][2])return s;const pr=prod(k,store).p;return s+(pp?q*p:q)/pr[1]*pr[2]},0);
 
@@ -757,23 +762,25 @@ function renderRows(A){
 }
 
 function renderCompare(A){
- const win=A.used.reduce((a,x)=>A.tot[x]<A.tot[a]?x:a,A.used[0]);
- document.getElementById("boards").innerHTML=A.used.map(s=>`<div class="board ${s}${s===win?" win":""}"><div class="lab"><span class="tag ${s}">${SN[s]}</span>${s===win?`<span class="win-badge">Billigst</span>`:""}</div><big>${kr0(A.tot[s])}</big><small>Alt i ${SN[s]}${s==="bilka"?(S.fee?`, inkl. ${kr0(S.fee)} afhentningsgebyr`:", afhentning"):""}</small></div>`).join("");
+ const win=A.win,n=A.rows.length;
+ document.getElementById("boards").innerHTML=A.pool.map(s=>{const ok=A.sure(s);return `<div class="board ${s}${s===win?" win":""}${ok?"":" unsure"}"><div class="lab"><span class="tag ${s}">${SN[s]}</span>${s===win?`<span class="win-badge">Billigst</span>`:""}</div><big>${ok?"":"≈ "}${kr0(A.tot[s])}</big><small>Alt i ${SN[s]}${s==="bilka"?(S.fee?`, inkl. ${kr0(S.fee)} afhentningsgebyr`:", afhentning"):""}</small>${n&&CF0?`<small class="known">${A.known[s]} af ${n} priser kendt${ok?"":`. Resten er REMA-priser, så totalen er et skøn`}</small>`:""}</div>`}).join("");
  let v;
  if(!A.rows.length)v="Ingen er hjemme denne uge, så der er intet at købe.";
  else{
   const gap=A.tot[A.main]-Math.min(...A.used.filter(x=>x!==A.main).map(x=>A.tot[x]).concat([A.tot[A.main]]));
-  const head=A.main===win?`Det er billigst for hele ugen`:`Det koster ${kr0(A.tot[A.main]-A.tot[win])} mere end ${SN[win]} for hele ugen`;
+  const head=A.main===win?(CF0&&A.pool.length>1?`Det er billigst af REMA 1000 og Netto`:`Det er billigst for hele ugen`):`Det koster ${kr0(A.tot[A.main]-A.tot[win])} mere end ${SN[win]} for hele ugen`;
   if(!A.stops.length)v=`Køb det hele i <b>${SN[A.main]}</b>. ${head}, og ingen vare sparer mere end ${S.th} kr andre steder${A.used.includes("bilka")&&A.main!=="bilka"?" (besparelser i BilkaToGo skal også være større end afhentningsgebyret)":""}.`;
   else v=`Køb ind i <b>${SN[A.main]}</b>, og køb ${A.moved} vare${A.moved>1?"r":""} i ${A.stops.map(x=>SN[x]).join(" og ")} for at spare <b>${kr0(A.save)}</b> mere (i alt ${kr0(A.split)}). ${head}. Er det ikke det ekstra stop værd? Hæv grænsen.`;
  }
+ const only=A.used.filter(x=>!A.pool.includes(x)&&A.known[x]>0);
+ if(A.rows.length&&only.length)v+=` <span class="onlyoff">${only.map(x=>SN[x]).join(", ")} bruges kun som ekstra stop for deres tilbud, når et tilbud sparer mere end ${S.th} kr. Hovedbutikken er REMA 1000 eller Netto.</span>`;
  document.getElementById("verdict").innerHTML=v;
  document.getElementById("thV").textContent=S.th+" kr";
- document.querySelectorAll("#mainSw button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===S.main)));
+ document.querySelectorAll("#mainSw button").forEach(b=>{b.hidden=b.dataset.m!=="auto"&&!A.pool.includes(b.dataset.m);b.setAttribute("aria-pressed",String(b.dataset.m===S.main||(b.dataset.m==="auto"&&S.main!=="auto"&&!A.pool.includes(S.main))))});
  document.querySelectorAll("[data-use]").forEach(c=>c.checked=S.use[c.dataset.use]!==0&&S.use[c.dataset.use]!==false);
  document.getElementById("pantry").checked=!!S.pantry;
  document.getElementById("thead").innerHTML=`<tr><th>Vare</th><th class="r">Du skal bruge</th>${A.used.map(x=>`<th class="r">${SN[x]}</th>`).join("")}<th>Køb i</th></tr>`;
- const cell=(b,P,best,lab)=>`<td class="r${best?" best":""}" data-l="${lab}"><span class="num">${P.chk?"":"≈ "}${kr(b.cost)}</span><span class="sub">${P.chk?`${b.loose?"":b.n+" × "}${esc(P.p[0])}${P.p[3]==="o"?" (tilbud)":""}`:"ikke tjekket, REMA-pris"}</span></td>`;
+ const cell=(b,P,best,lab)=>!CF0&&!P.chk?`<td class="r" data-l="${lab}"><span class="num">≈ ${kr(b.cost)}</span><span class="sub">ikke tjekket, REMA-pris</span></td>`:P.chk?`<td class="r${best?" best":""}" data-l="${lab}"><span class="num">${kr(b.cost)}</span><span class="sub">${b.loose?"":b.n+" × "}${esc(P.p[0])}${P.p[3]==="o"?" (tilbud)":""}</span></td>`:`<td class="r na" data-l="${lab}"><span class="num">–</span><span class="sub">pris ukendt</span></td>`;
  document.getElementById("tbody").innerHTML=A.rows.map(r=>{
   const it=IT[r.k],q=fmtQ(r.q,it[1]);
   return `<tr class="${r.at!==A.main?"move":""}"><td>${esc(it[0])}</td><td class="r num" data-l="Du skal bruge">${q||"1 pk"}</td>${A.used.map(x=>cell(r.b[x],r.P[x],r.cheaper===x,SN[x])).join("")}<td data-l="Køb i"><span class="tag ${r.at}">${SN[r.at]}</span>${r.at!==A.main?` <span class="diff">−${kr0(r.save)}</span>`:""}</td></tr>`}).join("");
