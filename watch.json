@@ -1,5 +1,11 @@
-{"made":"2026-12-26","week":53,"checked":["netto","rema","bilka","foetex","lidl","coop365","kvickly","superbrugsen","meny","spar","minkobmand"],"items":{
-"marabou premium chokolade 86%":[
-{"s":"minkobmand","n":"Marabou Premium","d":"100 g, 70 % eller 86 % kakao eller Dark Mint","p":30,"from":"2026-12-27","to":"2026-12-31"}
-]},
+{"made":"2027-01-02","week":1,"checked":["netto","rema","bilka","foetex","lidl","coop365","kvickly","superbrugsen","meny","spar","minkobmand"],"items":{
+"marabou premium chokolade 86%":[],
+"pepsi max 150 cl":[
+{"s":"superbrugsen","n":"Faxe Kondi eller Pepsi Max","d":"150 cl","p":19,"from":"2027-01-01","to":"2027-01-14","lim":"+ pant"},
+{"s":"kvickly","n":"Faxe Kondi eller Pepsi Max","d":"150 cl","p":19,"from":"2027-01-01","to":"2027-01-14","lim":"+ pant"},
+{"s":"bilka","n":"Faxe Kondi eller Pepsi Max","d":"1,5 l","p":19,"from":"2027-01-01","to":"2027-01-07","lim":"+ pant"}
+],
+"pepsi max 24x33":[],
+"schweppes lemon 150 cl":[]
+},
 "normal":{}}
